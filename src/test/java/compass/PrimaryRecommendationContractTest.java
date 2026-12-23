@@ -15,7 +15,7 @@ public class PrimaryRecommendationContractTest
     @Test
     public void verifiedButVagueTrainingMethodStillCannotLead()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "mining_test",
                 Skill.MINING,
                 1,
@@ -35,7 +35,7 @@ public class PrimaryRecommendationContractTest
                 "test",
                 Confidence.VERIFIED,
                 Collections.emptyList());
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "skill:mining",
                 "Train Mining to 80",
                 "test",
@@ -52,7 +52,7 @@ public class PrimaryRecommendationContractTest
     @Test
     public void structuredActionMakesVerifiedTrainingEligible()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "mining_test",
                 Skill.MINING,
                 1,
@@ -72,7 +72,7 @@ public class PrimaryRecommendationContractTest
                 "test",
                 Confidence.VERIFIED,
                 Collections.emptyList());
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "skill:mining",
                 "Train Mining to 80",
                 "test",

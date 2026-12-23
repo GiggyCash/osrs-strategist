@@ -197,101 +197,72 @@ class FarmingRunCatalog extends CatalogStore<FarmingRunPatchDefinition>
     }
 }
 
-/** Level-aware Farming resource definitions. */
+/** Reviewed skill-supply identities; selection and account policy stay in Java. */
 @Singleton
-class FarmingSupplyCatalog
+class SkillSupplyCatalog extends IndexedCatalog<SkillSupplyCatalog.Definition>
 {
-    private static final SupplyOption[] HERB_SEEDS = {
-            option(9, GUAM_SEED),
-            option(14, MARRENTILL_SEED),
-            option(19, TARROMIN_SEED),
-            option(26, HARRALANDER_SEED),
-            option(32, RANARR_SEED),
-            option(38, TOADFLAX_SEED),
-            option(44, IRIT_SEED),
-            option(50, AVANTOE_SEED),
-            option(56, KWUARM_SEED),
-            option(62, SNAPDRAGON_SEED),
-            option(67, CADANTINE_SEED),
-            option(73, LANTADYME_SEED),
-            option(79, DWARF_WEED_SEED),
-            option(85, TORSTOL_SEED)
-    };
-
-    private static final SupplyOption[] TREE_SAPLINGS = {
-            option(15, PLANTPOT_OAK_SAPLING),
-            option(30, PLANTPOT_WILLOW_SAPLING),
-            option(45, PLANTPOT_MAPLE_SAPLING),
-            option(60, PLANTPOT_YEW_SAPLING),
-            option(75, PLANTPOT_MAGIC_TREE_SAPLING)
-    };
-
-    public ResourceRequirement rake()
+    SkillSupplyCatalog()
     {
-        return new ResourceRequirement("resource:rake", "Rake", 1, RAKE);
+        super("/content/catalogs/skill-supplies.json", Definition[].class,
+                value -> value.key);
+        for (Definition value : values) value.validate();
     }
 
-    public ResourceRequirement dibber()
+    ResourceRequirement rake() { return fixed("rake"); }
+    ResourceRequirement dibber() { return fixed("dibber"); }
+    ResourceRequirement spade() { return fixed("spade"); }
+    ResourceRequirement potatoSeeds() { return fixed("potato-seeds"); }
+    ResourceRequirement watermelonSeeds() { return fixed("watermelon-seeds"); }
+    ResourceRequirement runeEssence() { return fixed("rune-essence"); }
+    ResourceRequirement herbSeedsForLevel(int level)
+    { return unlocked("herb-seeds", level); }
+    ResourceRequirement treeSaplingsForLevel(int level)
+    { return unlocked("tree-saplings", level); }
+
+    ResourceRequirement altarEntryFor(String methodId)
     {
-        return new ResourceRequirement("resource:dibber", "Seed dibber", 1, DIBBER);
+        Definition value = indexed(methodId);
+        return value == null || !methodId.startsWith("runecraft_f2p_")
+                ? null : value.requirement();
     }
 
-    public ResourceRequirement spade()
+    private ResourceRequirement fixed(String key)
     {
-        return new ResourceRequirement("resource:spade", "Spade", 1, SPADE);
+        return indexed(key).requirement();
     }
 
-    public ResourceRequirement herbSeedsForLevel(int level)
+    private ResourceRequirement unlocked(String key, int level)
     {
-        return new ResourceRequirement(
-                Text.get(1698), Text.get(1699), 1,
-                unlockedItemIds(HERB_SEEDS, level));
+        Definition value = indexed(key);
+        if (value == null || value.minimumLevels == null)
+            throw new IllegalStateException("Invalid skill supply");
+        int count = 0;
+        while (count < value.minimumLevels.length
+                && level >= value.minimumLevels[count]) count++;
+        return new ResourceRequirement(value.id, value.label, value.quantity,
+                Arrays.copyOf(value.itemIds, count));
     }
 
-    public ResourceRequirement potatoSeeds()
+    static final class Definition
     {
-        return new ResourceRequirement(
-                Text.get(1700), Text.get(1133), 3,
-                POTATO_SEED);
-    }
+        String key, id, label, provenance;
+        int quantity;
+        int[] itemIds, minimumLevels;
 
-    public ResourceRequirement watermelonSeeds()
-    {
-        return new ResourceRequirement(
-                Text.get(1701), Text.get(1134), 3,
-                WATERMELON_SEED);
-    }
+        ResourceRequirement requirement()
+        { return new ResourceRequirement(id, label, quantity, itemIds); }
 
-    public ResourceRequirement treeSaplingsForLevel(int level)
-    {
-        return new ResourceRequirement(
-                Text.get(1702), Text.get(1135), 1,
-                unlockedItemIds(TREE_SAPLINGS, level));
-    }
-
-    private static int[] unlockedItemIds(SupplyOption[] options, int level)
-    {
-        List<Integer> ids = new ArrayList<>();
-        for (SupplyOption option : options)
+        void validate()
         {
-            if (level >= option.level) ids.add(option.itemId);
+            if (Arrays.asList(key, id, label, provenance).stream()
+                    .anyMatch(value -> value == null || value.isBlank())
+                    || quantity < 1 || itemIds == null || itemIds.length == 0
+                    || Arrays.stream(itemIds).anyMatch(itemId -> itemId <= 0)
+                    || minimumLevels != null
+                    && (minimumLevels.length != itemIds.length
+                    || Arrays.stream(minimumLevels).anyMatch(level -> level < 1)))
+                throw new IllegalStateException("Invalid skill-supply definition");
         }
-        var result = new int[ids.size()];
-        for (int i = 0; i < ids.size(); i++) result[i] = ids.get(i);
-        return result;
-    }
-
-    private static SupplyOption option(int level, int itemId)
-    {
-        return new SupplyOption(level, itemId);
-    }
-
-    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-
-    private static final class SupplyOption
-    {
-        private final int level;
-        private final int itemId;
     }
 }
 
@@ -321,31 +292,29 @@ class GearProgressionCatalog extends CatalogStore<GearProgressionEntry>
  * Executable subset of the pinned authoritative quest item evidence.
  * Complex prose remains visible as explicit verification rather than guessed.
  */
-final class ImportedQuestItemRequirementCatalog
+final class ImportedQuestItemRequirementCatalog extends IndexedCatalog<
+        ImportedQuestItemRequirementCatalog.Entry>
 {
     private static final String RESOURCE = Text.get(1725);
-    private final Map<String, Result> requirements;
 
     public ImportedQuestItemRequirementCatalog()
     {
-        Map<String, Result> result = new LinkedHashMap<>();
-        for (Entry entry : BundledCatalogLoader.array(RESOURCE, Entry[].class))
+        super(RESOURCE, Entry[].class, entry -> entry.quest, Names::words);
+        for (Entry entry : values)
         {
-            if (entry.quest == null || entry.result == null)
+            if (entry.result == null)
                 throw new IllegalStateException(Text.get(1137) + RESOURCE);
             entry.result.freeze();
-            if (result.put(Names.words(entry.quest), entry.result) != null)
-                throw new IllegalStateException(Text.get(1138) + entry.quest);
         }
-        requirements = unmodifiableMap(result);
     }
 
     public Result resultFor(String questName)
     {
-        return requirements.get(Names.words(questName));
+        Entry entry = indexed(Names.words(questName));
+        return entry == null ? null : entry.result;
     }
 
-    private static final class Entry
+    static final class Entry
     {
         private String quest;
         private Result result;
@@ -370,6 +339,7 @@ final class ImportedQuestItemRequirementCatalog
 /** Audited infrastructure milestones loaded from the bundled catalog. */
 @Singleton
 final class InfrastructureMilestoneCatalog
+        extends IndexedCatalog<InfrastructureMilestone>
 {
     public static final String AUDITED_AT = "2026-08-29";
     public static final List<String> PROVENANCE_URLS = unmodifiableList(Arrays.asList(
@@ -382,27 +352,20 @@ final class InfrastructureMilestoneCatalog
             Text.get(324),
             Text.get(325),
             Text.get(326)));
-    private final Map<String, InfrastructureMilestone> milestones;
-
     public InfrastructureMilestoneCatalog()
     {
-        Map<String, InfrastructureMilestone> values = new LinkedHashMap<>();
-        for (InfrastructureMilestone value : BundledCatalogLoader.array(
-                Text.get(318),
-                InfrastructureMilestone[].class))
-            if (values.put(value.id, value) != null)
-                throw new IllegalStateException(Text.get(1258) + value.id);
-        milestones = unmodifiableMap(values);
+        super(Text.get(318), InfrastructureMilestone[].class,
+                InfrastructureMilestone::getId);
     }
 
     public InfrastructureMilestone get(String id)
     {
-        return id == null ? null : milestones.get(id);
+        return indexed(id);
     }
 
     public List<InfrastructureMilestone> all()
     {
-        return unmodifiableList(new ArrayList<>(milestones.values()));
+        return unmodifiableList(new ArrayList<>(values));
     }
 }
 
@@ -417,8 +380,7 @@ class MethodExecutionProfileCatalog extends IndexedCatalog<MethodProfile>
         ReviewedActionRecipeCatalog recipes = new ReviewedActionRecipeCatalog();
         for (MethodProfile profile : values)
         {
-            if (profile.actionTerms == null || profile.inputs == null
-                    || profile.reviewedRecipes != null && !profile.inputs.isEmpty())
+            if (!profile.validDefinition())
                 throw new IllegalStateException(Text.get(1224) + RESOURCE);
             if (profile.reviewedRecipes != null)
             {
@@ -427,6 +389,10 @@ class MethodExecutionProfileCatalog extends IndexedCatalog<MethodProfile>
                     if (recipes.recipe(key) == null || !seen.add(key))
                         throw new IllegalStateException("Invalid profile recipe reference: " + key);
             }
+            profile.actionTerms = List.copyOf(profile.actionTerms);
+            profile.inputs = List.copyOf(profile.inputs);
+            if (profile.reviewedRecipes != null)
+                profile.reviewedRecipes = List.copyOf(profile.reviewedRecipes);
         }
     }
 
@@ -463,27 +429,6 @@ final class MethodStrategyKnowledgeCatalog
 {
     private static final Set<AccountMode> ALL_KNOWN =
             EnumSet.allOf(AccountMode.class);
-    private static final Set<String> CONVENTIONAL_BANK_LOOPS =
-            unmodifiableSet(new HashSet<>(Arrays.asList(
-                    Text.get(1863),
-                    Text.get(1735), Text.get(1864),
-                    Text.get(1577), "cooking_wines",
-                    Text.get(1771), "mining_mlm",
-                    Text.get(1636),
-                    Text.get(1865),
-                    Text.get(1866), Text.get(1867),
-                    Text.get(1868), Text.get(1631),
-                    Text.get(1869),
-                    Text.get(1870), Text.get(1871),
-                    "crafting_gems", "crafting_dhide", "fletching_bows",
-                    Text.get(1872), Text.get(1873),
-                    Text.get(1874),
-                    Text.get(1579), Text.get(1875),
-                    Text.get(1876), Text.get(1877),
-                    Text.get(1878), Text.get(1879),
-                    Text.get(1880), Text.get(1633),
-                    Text.get(1634), "thieving_vyres")));
-
     private final Map<String, List<MethodStrategyProfile>> exact =
             new HashMap<>();
     private final Map<String, MethodStrategyProfile> generated =
@@ -506,6 +451,13 @@ final class MethodStrategyKnowledgeCatalog
     public MethodStrategyProfile profileFor(TrainingMethod method,
             TrainingMethodMetadata metadata, AccountMode mode)
     {
+        return profileFor(method, metadata, mode, null);
+    }
+
+    public MethodStrategyProfile profileFor(TrainingMethod method,
+            TrainingMethodMetadata metadata, AccountMode mode,
+            BankingMode reviewedBanking)
+    {
         if (method == null || metadata == null || mode == null) return null;
         List<MethodStrategyProfile> specific = exact.get(
                 method.id);
@@ -517,12 +469,17 @@ final class MethodStrategyKnowledgeCatalog
                         && (selected == null || profile.tier.ordinal()
                                 < selected.tier.ordinal()))
                     selected = profile;
-            return selected;
+            if (selected == null || reviewedBanking == null
+                    || selected.bankingBehavior == reviewedBanking) return selected;
+            return new MethodStrategyProfile(selected.methodId, selected.tier,
+                    selected.accountModes, reviewedBanking, selected.inventoryFootprint,
+                    selected.accountValueFit, selected.playerReason, selected.sources);
         }
 
-        var bankLoop = CONVENTIONAL_BANK_LOOPS.contains(method.id);
+        var bankLoop = reviewedBanking == BankingMode.CONVENTIONAL_BANK_LOOP
+                || reviewedBanking == null && method.conventionalBankLoop;
         if (mode == AccountMode.UNKNOWN && bankLoop) return null;
-        if (mode == AccountMode.ULTIMATE_IRONMAN
+        if (mode.isUltimateIronman()
                 && (bankLoop || !metadata.uimFriendly)) return null;
 
         var modes = EnumSet.copyOf(ALL_KNOWN);
@@ -530,15 +487,18 @@ final class MethodStrategyKnowledgeCatalog
             modes.remove(AccountMode.ULTIMATE_IRONMAN);
         if (!modes.contains(mode)) return null;
 
-        var key = mode.name() + ':' + method.id;
+        var banking = reviewedBanking == null
+                ? bankLoop ? BankingMode.CONVENTIONAL_BANK_LOOP : BankingMode.NONE
+                : reviewedBanking;
+        var key = mode.name() + ':' + banking + ':' + method.id;
         return generated.computeIfAbsent(key, ignored -> genericProfile(
-                method, metadata, mode, bankLoop, modes,
+                method, metadata, mode, banking, modes,
                 executionProfiles.forMethod(method.id)));
     }
 
     private static MethodStrategyProfile genericProfile(TrainingMethod method,
             TrainingMethodMetadata metadata, AccountMode mode,
-            boolean bankLoop, Set<AccountMode> modes,
+            BankingMode banking, Set<AccountMode> modes,
             MethodProfile executionProfile)
     {
         Source source = accountSkillSource(
@@ -548,8 +508,7 @@ final class MethodStrategyKnowledgeCatalog
                 : Text.get(387);
         return new MethodStrategyProfile(method.id,
                 KnowledgeTier.VERIFIED_SHARED, modes,
-                bankLoop ? BankingMode.CONVENTIONAL_BANK_LOOP
-                        : BankingMode.NONE,
+                banking,
                 typedFootprint(method, metadata, executionProfile),
                 metadata.selfSourceFriendly && mode.isIronLike() ? 0.55 : 0.35,
                 reason, singletonList(source));
@@ -606,7 +565,7 @@ final class MethodStrategyKnowledgeCatalog
         if (skill == null || mode == null || !mode.isIronLike())
             return f2p ? Source.F2P_SKILL_TRAINING
                     : Source.GENERAL_SKILL_TRAINING;
-        var prefix = mode == AccountMode.ULTIMATE_IRONMAN
+        var prefix = mode.isUltimateIronman()
                 ? "UIM_" : "IRONMAN_";
         try
         {
@@ -614,7 +573,7 @@ final class MethodStrategyKnowledgeCatalog
         }
         catch (IllegalArgumentException absentSpecializedGuide)
         {
-            return mode == AccountMode.ULTIMATE_IRONMAN
+            return mode.isUltimateIronman()
                     ? Source.UIM_SKILL_GUIDES
                     : Source.IRONMAN_SKILL_GUIDES;
         }
@@ -676,61 +635,51 @@ class ProgressionObjectiveCatalog extends CatalogStore<ProgressionObjectiveDefin
 
 /** RuneLite boss identities enriched by the audited bundled safety catalog. */
 @Singleton
-class PvmActivityCatalog
+class PvmActivityCatalog extends IndexedCatalog<PvmActivity>
 {
-    private static final Set<String> PROFILED = unmodifiableSet(
-            new HashSet<>(Arrays.asList(
-                    "pvm:brutus", "pvm:obor", "pvm:bryophyta", Text.get(1815),
-                    "pvm:scurrius", "pvm:giant_mole", "pvm:sarachnis", "pvm:hespori",
-                    "pvm:lunar_chests",
-                    "pvm:zulrah", "pvm:vorkath", Text.get(1816),
-                    Text.get(1817), Text.get(1818),
-                    Text.get(1819), Text.get(1820),
-                    Text.get(1821), "pvm:cerberus", "pvm:araxxor", "pvm:kraken",
-                    "pvm:tztok_jad", "pvm:tzkal_zuk", "pvm:sol_heredit", "pvm:nex",
-                    Text.get(1822), Text.get(1823), "pvm:kreearra",
-                    Text.get(1824), Text.get(1825), Text.get(1826),
-                    "pvm:vardorvis", Text.get(1827),
-                    Text.get(1828),
-                    Text.get(1829), Text.get(1830))));
-    private final List<PvmActivity> activities;
-    private final Map<String, PvmActivity> byId;
-
+    private static final Set<String> PREPARATION_IDS =
+            new PvmPreparationProfileCatalog().index.keySet();
     public PvmActivityCatalog()
     {
-        Map<String, PvmActivity> values = new LinkedHashMap<>();
-        for (PvmActivity value : BundledCatalogLoader.array(
-                Text.get(1831), PvmActivity[].class))
-            if (value.id == null || values.put(value.id, value) != null)
-                throw new IllegalStateException(Text.get(1199));
+        super(Text.get(1831), PvmActivity[].class, PvmActivity::getId);
         Set<String> currentBosses = new HashSet<>();
         for (HiscoreSkill skill : HiscoreSkill.values())
             if (skill.getType() == HiscoreSkillType.BOSS)
                 currentBosses.add("pvm:" + skill.name().toLowerCase(Locale.ROOT));
         // New RuneLite identities stay unavailable until reviewed; a removed
         // identity still fails so stale bundled guidance cannot silently ship.
-        if (!currentBosses.containsAll(values.keySet()))
+        if (!currentBosses.containsAll(index.keySet()))
             throw new IllegalStateException(Text.get(1201));
-        byId = unmodifiableMap(values);
-        activities = unmodifiableList(new ArrayList<>(values.values()));
+        for (PvmActivity value : values)
+            if (value.curatedReadinessProfile
+                    && !PREPARATION_IDS.contains(value.id))
+                throw new IllegalStateException(value.id);
     }
 
-    public List<PvmActivity> all() { return activities; }
-    public PvmActivity byId(String id) { return byId.get(id); }
+    public List<PvmActivity> all() { return values; }
+    public PvmActivity byId(String id) { return indexed(id); }
     public PvmActivity match(String raw)
     {
         if (raw == null) return null;
         var key = normalize(raw);
-        for (PvmActivity value : activities)
+        for (PvmActivity value : values)
             if (normalize(value.id).equals(key)
                     || normalize(value.getName()).equals(key)) return value;
         return null;
     }
     public boolean hasCuratedReadinessProfile(String id)
     {
-        return id != null && PROFILED.contains(id.toLowerCase(Locale.ROOT));
+        PvmActivity value = id == null ? null
+                : indexed(id.toLowerCase(Locale.ROOT));
+        return value != null && value.curatedReadinessProfile;
     }
-    public int curatedReadinessProfileCount() { return PROFILED.size(); }
+    public int curatedReadinessProfileCount()
+    {
+        int count = 0;
+        for (PvmActivity value : values)
+            if (value.curatedReadinessProfile) count++;
+        return count;
+    }
     private static String normalize(String value)
     {
         return value.toLowerCase(Locale.ROOT).replace("pvm:", "")
@@ -741,33 +690,23 @@ class PvmActivityCatalog
 
 /** Fully locally-verifiable subset; other encounters retain readiness floors. */
 @Singleton
-class PvmEvidenceProfileCatalog
+class PvmEvidenceProfileCatalog extends IndexedCatalog<PvmEvidenceProfile>
 {
-    private final Map<String, PvmEvidenceProfile> profiles = new LinkedHashMap<>();
-
     public PvmEvidenceProfileCatalog()
     {
-        add(new PvmEvidenceProfile("pvm:brutus", "melee",
-                emptyList(), 5, 0));
-        add(new PvmEvidenceProfile("pvm:obor", "melee",
-                singletonList("Giant key"), 5, 0));
-        add(new PvmEvidenceProfile("pvm:bryophyta", "melee",
-                singletonList("Mossy key"), 5, 0));
-        add(new PvmEvidenceProfile("pvm:scurrius", "melee",
-                emptyList(), 5, 1));
+        super("/content/catalogs/pvm-evidence-profiles.json",
+                PvmEvidenceProfile[].class,
+                PvmEvidenceProfile::getActivityId,
+                value -> value.toLowerCase(Locale.ROOT));
+        for (PvmEvidenceProfile profile : values) profile.freeze();
     }
 
     public PvmEvidenceProfile forActivity(String id)
     {
-        return id == null ? null : profiles.get(id.toLowerCase());
+        return id == null ? null : indexed(id.toLowerCase(Locale.ROOT));
     }
 
-    public int size() { return profiles.size(); }
-
-    private void add(PvmEvidenceProfile profile)
-    {
-        profiles.put(profile.activityId, profile);
-    }
+    public int size() { return values.size(); }
 }
 
 /** Reviewable PvM preparation evidence loaded from the bundled catalog. */
@@ -781,58 +720,59 @@ class PvmPreparationProfileCatalog extends IndexedCatalog<PvmPreparationProfile>
     {
         super(RESOURCE, PvmPreparationProfile[].class,
                 PvmPreparationProfile::getActivityId);
-        for (PvmPreparationProfile profile : values) if (profile.getChecks() == null)
+        for (PvmPreparationProfile profile : values) if (profile.getChecks() == null
+                || invalidLevels(profile.readinessSkills)
+                || invalidLevels(profile.alternativeReadinessSkills))
             throw new IllegalStateException(Text.get(1164) + RESOURCE);
     }
 
     public PvmPreparationProfile forActivity(String id) { return indexed(id); }
     public Map<String, PvmPreparationProfile> all() { return index; }
+
+    private static boolean invalidLevels(Map<Skill, Integer> levels)
+    {
+        return levels != null && (levels.isEmpty() || levels.entrySet().stream()
+                .anyMatch(entry -> entry.getKey() == null
+                        || entry.getValue() == null || entry.getValue() <= 1));
+    }
 }
 
 /** Curated quest knowledge plus fail-closed authoritative enrichment. */
 @Singleton
-class QuestKnowledgeCatalog
+class QuestKnowledgeCatalog extends IndexedCatalog<QuestDefinition>
 {
     private static final String RESOURCE = Text.get(558);
-    private final Map<String, QuestDefinition> definitions = new LinkedHashMap<>();
 
     public QuestKnowledgeCatalog()
     {
-        for (QuestDefinition definition
-                : BundledCatalogLoader.array(RESOURCE, QuestDefinition[].class))
-            add(definition);
+        super(RESOURCE, QuestDefinition[].class,
+                QuestDefinition::getName, Names::words);
     }
 
-    public QuestDefinition definitionFor(String name) { return definitions.get(Names.words(name)); }
-    public Map<String, QuestDefinition> all() { return unmodifiableMap(definitions); }
-
-    private void add(QuestDefinition definition)
+    public QuestDefinition definitionFor(String name)
     {
-        if (definition == null || definition.getName() == null)
-            throw new IllegalStateException(Text.get(1167) + RESOURCE);
-        var id = Names.words(definition.getName());
-        if (definitions.put(id, definition) != null)
-            throw new IllegalStateException(Text.get(1168) + definition.getName());
+        return indexed(Names.words(name));
     }
+    public Map<String, QuestDefinition> all() { return index; }
 
 }
 
 /** High-value quest weighting loaded from the bundled catalog. */
 @Singleton
 class QuestPriorityCatalog
+        extends IndexedCatalog<QuestPriorityCatalog.QuestPriority>
 {
-    private final Map<String, QuestPriority> priorities = new HashMap<>();
-
     public QuestPriorityCatalog()
     {
-        for (QuestPriority priority : BundledCatalogLoader.array(
-                Text.get(559), QuestPriority[].class))
-            if (priorities.put(Names.words(priority.getName()), priority) != null)
-                throw new IllegalStateException(Text.get(1169) + priority.getName());
+        super(Text.get(559), QuestPriority[].class,
+                QuestPriority::getName, Names::words);
     }
 
-    public QuestPriority priorityFor(String questName) { return priorities.get(Names.words(questName)); }
-    public Map<String, QuestPriority> snapshot() { return unmodifiableMap(priorities); }
+    public QuestPriority priorityFor(String questName)
+    {
+        return indexed(Names.words(questName));
+    }
+    public Map<String, QuestPriority> snapshot() { return index; }
 
 
     @Getter
@@ -886,28 +826,24 @@ class ResourceDependencyCatalog
 
 /** Common progression resource routes loaded from the bundled catalog. */
 @Singleton
-class ResourceSourceCatalog
+class ResourceSourceCatalog extends CatalogStore<ResourceSource>
 {
     private static final String RESOURCE = Text.get(708);
-    private final List<ResourceSource> sources;
 
     public ResourceSourceCatalog()
     {
-        sources = unmodifiableList(Arrays.asList(
-                BundledCatalogLoader.array(RESOURCE, ResourceSource[].class)));
-        for (ResourceSource source : sources)
+        super(RESOURCE, ResourceSource[].class);
+        for (ResourceSource source : values)
             if (source.id == null || source.getNameTokens() == null)
                 throw new IllegalStateException(Text.get(1171) + RESOURCE);
     }
-
-    public List<ResourceSource> all() { return sources; }
 
     public List<ResourceSource> match(String itemName)
     {
         var normalized = normalize(itemName);
         if (normalized.isEmpty()) return emptyList();
         List<ResourceSource> result = new ArrayList<>();
-        for (ResourceSource source : sources)
+        for (ResourceSource source : values)
         {
             if ("raw-fish".equals(source.id) && !normalized.startsWith("raw ")) continue;
             if ("cooked-food".equals(source.id) && normalized.startsWith("raw ")) continue;
@@ -921,11 +857,6 @@ class ResourceSourceCatalog
         return unmodifiableList(result);
     }
 
-    public List<String> suggestions(String itemName, AccountMode mode, boolean allowWilderness)
-    {
-        return suggestions(itemName, mode, Membership.P2P, allowWilderness);
-    }
-
     public List<String> suggestions(String itemName, AccountMode mode,
             Membership membership, boolean allowWilderness)
     {
@@ -933,8 +864,7 @@ class ResourceSourceCatalog
         for (ResourceSource source : match(itemName))
         {
             if (source.wilderness && !allowWilderness) continue;
-            if ((mode == AccountMode.HARDCORE_IRONMAN
-                    || mode == AccountMode.HARDCORE_GROUP_IRONMAN)
+            if (mode.isHardcore()
                     && source.riskLevel == RiskLevel.HIGH) continue;
             String route = membership == Membership.P2P
                     ? memberRoute(source, mode) : freeToPlayRoute(source, itemName, mode);
@@ -947,7 +877,7 @@ class ResourceSourceCatalog
 
     private static String memberRoute(ResourceSource source, AccountMode mode)
     {
-        if (mode == AccountMode.ULTIMATE_IRONMAN) return source.getUimRoute();
+        if (mode.isUltimateIronman()) return source.getUimRoute();
         if (mode != null && mode.isIronLike()) return source.getIronRoute();
         return source.getMainRoute();
     }
@@ -964,7 +894,7 @@ class ResourceSourceCatalog
                 break;
             }
         if (!explicitlySafe) return null;
-        if (mode == AccountMode.ULTIMATE_IRONMAN) return source.getFreeToPlayUimRoute();
+        if (mode.isUltimateIronman()) return source.getFreeToPlayUimRoute();
         if (mode != null && mode.isIronLike()) return source.getFreeToPlayIronRoute();
         return source.getFreeToPlayMainRoute();
     }
@@ -1017,7 +947,7 @@ class RuneLiteSkillActionCatalog
             var enumValue = (Enum<?>) action;
             String id = "runelite:" + skill.name().toLowerCase(Locale.ROOT)
                     + ":" + enumValue.name().toLowerCase(Locale.ROOT);
-            String name = itemManager == null ? pretty(enumValue.name())
+            String name = itemManager == null ? pretty(skill, enumValue.name())
                     : action.getName(itemManager);
             Membership membership = itemManager == null
                     ? Membership.UNKNOWN
@@ -1057,75 +987,14 @@ class RuneLiteSkillActionCatalog
         actionsBySkill.put(Skill.WOODCUTTING, WoodcuttingAction.values());
     }
 
-    private static String pretty(String value)
+    private static String pretty(Skill skill, String value)
     {
         var text = value.toLowerCase(Locale.ROOT).replace('_', ' ');
+        if (skill == HERBLORE
+                && (text.endsWith(" 3") || text.endsWith(" 4")))
+            text = text.substring(0, text.length() - 2)
+                    + "(" + text.charAt(text.length() - 1) + ")";
         return Character.toUpperCase(text.charAt(0)) + text.substring(1);
-    }
-}
-
-/**
- * Concrete resource definitions for conventional F2P Runecraft routes.
- *
- * <p>Keeping item IDs here lets the generic readiness engine prove supplies
- * from equipment, inventory, an observed bank, or safe verified UIM storage
- * instead of leaving Runecraft requirements as permanent free-text questions.</p>
- */
-@Singleton
-class RunecraftSupplyCatalog
-{
-    public ResourceRequirement runeEssence()
-    {
-        return new ResourceRequirement(
-                Text.get(1941),
-                Text.get(1172),
-                1,
-                BLANKRUNE,
-                BLANKRUNE_HIGH
-        );
-    }
-
-    public ResourceRequirement altarEntryFor(String methodId)
-    {
-        if (Text.get(1875).equals(methodId))
-            return entry("air", Text.get(1173),
-                    AIR_TALISMAN, TIARA_AIR);
-        if (Text.get(1876).equals(methodId))
-            return entry("mind", Text.get(1174),
-                    MIND_TALISMAN, TIARA_MIND);
-        if (Text.get(1877).equals(methodId))
-            return entry("water", Text.get(1175),
-                    WATER_TALISMAN, TIARA_WATER);
-        if (Text.get(1878).equals(methodId))
-            return entry("earth", Text.get(1176),
-                    EARTH_TALISMAN, TIARA_EARTH);
-        if (Text.get(1879).equals(methodId))
-            return entry("fire", Text.get(1177),
-                    FIRE_TALISMAN, TIARA_FIRE);
-        if (Text.get(1880).equals(methodId))
-            return entry("body", Text.get(1178),
-                    BODY_TALISMAN, TIARA_BODY);
-        return null;
-    }
-
-    public boolean supports(String methodId)
-    {
-        return altarEntryFor(methodId) != null;
-    }
-
-    private static ResourceRequirement entry(
-            String rune,
-            String label,
-            int talismanId,
-            int tiaraId)
-    {
-        return new ResourceRequirement(
-                Text.get(1942) + rune + "_entry",
-                label,
-                1,
-                talismanId,
-                tiaraId
-        );
     }
 }
 
@@ -1137,22 +1006,22 @@ class RunecraftSupplyCatalog
  * Diary point boosts are intentionally not assumed without live diary state.</p>
  */
 @Singleton
-class SlayerMasterCatalog
+class SlayerMasterCatalog extends CatalogStore<SlayerMasterProfile>
 {
-    private final List<SlayerMasterProfile> profiles =
-            unmodifiableList(Arrays.asList(BundledCatalogLoader.array(
-                    Text.get(1948),
-                    SlayerMasterProfile[].class)));
+    public SlayerMasterCatalog()
+    {
+        super(Text.get(1948), SlayerMasterProfile[].class);
+    }
 
     public List<SlayerMasterProfile> all()
     {
-        return profiles;
+        return values;
     }
 
     public SlayerMasterProfile byId(String id)
     {
         var key = Names.words(id);
-        for (SlayerMasterProfile profile : profiles)
+        for (SlayerMasterProfile profile : values)
             if (Names.words(profile.id).equals(key)) return profile;
         return null;
     }
@@ -1161,7 +1030,7 @@ class SlayerMasterCatalog
     {
         var key = Names.words(name);
         if (key.isEmpty()) return null;
-        for (SlayerMasterProfile profile : profiles)
+        for (SlayerMasterProfile profile : values)
         {
             if (Names.words(profile.id).equals(key)) return profile;
             for (String alias : profile.getNames())
@@ -1181,7 +1050,7 @@ class SlayerMasterCatalog
         var slayer = account.level(SLAYER);
         var quests = context.data().quests();
         List<SlayerMasterProfile> result = new ArrayList<>();
-        for (SlayerMasterProfile profile : profiles)
+        for (SlayerMasterProfile profile : values)
         {
             // Spria has Turael's zero-point pool plus Sourhogs but cannot
             // replace another master's task. Without a proximity goal Turael's
@@ -1215,7 +1084,7 @@ class SlayerMasterCatalog
                 && status == QuestStatus.IN_PROGRESS;
     }
 
-    private static int combatLevel(AccountSnapshot account)
+    static int combatLevel(AccountSnapshot account)
     {
         double base = .25 * (account.level(DEFENCE) + account.level(HITPOINTS)
                 + Math.floor(account.level(PRAYER) / 2.0));
@@ -1229,16 +1098,14 @@ class SlayerMasterCatalog
 
 /** Stable task mechanics loaded from the required bundled catalog. */
 @Singleton
-class SlayerTaskProfileCatalog
+class SlayerTaskProfileCatalog extends CatalogStore<SlayerTaskProfile>
 {
     private static final String RESOURCE = Text.get(892);
-    private final List<SlayerTaskProfile> profiles;
 
     public SlayerTaskProfileCatalog()
     {
-        profiles = unmodifiableList(Arrays.asList(
-                BundledCatalogLoader.array(RESOURCE, SlayerTaskProfile[].class)));
-        for (SlayerTaskProfile profile : profiles)
+        super(RESOURCE, SlayerTaskProfile[].class);
+        for (SlayerTaskProfile profile : values)
             if (profile.id == null || profile.getAliases() == null
                     || profile.getAliases().isEmpty())
                 throw new IllegalStateException(Text.get(1184) + RESOURCE);
@@ -1248,46 +1115,35 @@ class SlayerTaskProfileCatalog
     {
         var normalized = Names.lower(taskName);
         if (normalized.isEmpty()) return null;
-        for (SlayerTaskProfile profile : profiles)
+        // Exact aliases must win globally before compatibility substring
+        // matching, otherwise "Hobgoblins" can resolve as "Goblins".
+        for (SlayerTaskProfile profile : values)
             for (String alias : profile.getAliases())
-            {
-                var candidate = Names.lower(alias);
-                if (normalized.equals(candidate) || normalized.contains(candidate)
-                        || candidate.contains(normalized)) return profile;
-            }
+                if (normalized.equals(Names.lower(alias))) return profile;
+        for (SlayerTaskProfile profile : values)
+            for (String alias : profile.getAliases())
+                if (normalized.contains(Names.lower(alias))
+                        || Names.lower(alias).contains(normalized)) return profile;
         return null;
     }
 
-    public List<SlayerTaskProfile> all() { return profiles; }
+    public List<SlayerTaskProfile> all() { return values; }
 
 }
 
 /** Reviewed Slayer task strategy loaded from the bundled catalog. */
 @Singleton
-class SlayerTaskStrategicCatalog
+class SlayerTaskStrategicCatalog extends IndexedCatalog<SlayerStrategy>
 {
     private static final String RESOURCE = Text.get(893);
-    private static final Set<String> INTRINSIC_WILDERNESS = ids(
-            "black-knights", "dark-warriors", "earth-warriors", "ents", "green-dragons",
-            "lava-dragons", "magic-axes", "mammoths", "revenants", "rogues");
     private final SlayerTaskProfileCatalog taskProfiles;
-    private final Map<String, SlayerStrategy> byProfileId;
 
     @Inject
     public SlayerTaskStrategicCatalog(SlayerTaskProfileCatalog taskProfiles)
     {
+        super(RESOURCE, SlayerStrategy[].class,
+                SlayerStrategy::getTaskProfileId);
         this.taskProfiles = taskProfiles == null ? new SlayerTaskProfileCatalog() : taskProfiles;
-        Map<String, SlayerStrategy> values = new HashMap<>();
-        for (SlayerStrategy profile
-                : BundledCatalogLoader.array(RESOURCE, SlayerStrategy[].class))
-        {
-            if (profile.getTaskProfileId() == null)
-                throw new IllegalStateException(Text.get(1185) + RESOURCE);
-            if (values.put(profile.getTaskProfileId(), profile) != null)
-                throw new IllegalStateException(Text.get(1186)
-                        + profile.getTaskProfileId());
-        }
-        byProfileId = unmodifiableMap(values);
     }
 
     public SlayerTaskStrategicCatalog() { this(new SlayerTaskProfileCatalog()); }
@@ -1295,27 +1151,20 @@ class SlayerTaskStrategicCatalog
     public SlayerStrategy profileFor(String taskName)
     {
         var mechanics = taskProfiles.profileFor(taskName);
-        return mechanics == null ? null : byProfileId.get(mechanics.id);
+        return mechanics == null ? null : indexed(mechanics.id);
     }
 
-    public int size() { return byProfileId.size(); }
-    public Collection<SlayerStrategy> all() { return byProfileId.values(); }
+    public int size() { return index.size(); }
+    public Collection<SlayerStrategy> all() { return index.values(); }
 
     public boolean isWildernessBound(String taskName)
     {
         var mechanics = taskProfiles.profileFor(taskName);
         if (mechanics == null) return false;
-        var profile = byProfileId.get(mechanics.id);
-        return INTRINSIC_WILDERNESS.contains(mechanics.id)
+        var profile = indexed(mechanics.id);
+        return mechanics.isIntrinsicWilderness()
                 || (profile != null && profile.isDirectEncounter()
                         && profile.inherentRisk == RiskLevel.HIGH);
-    }
-
-    private static Set<String> ids(String... values)
-    {
-        Set<String> result = new HashSet<>();
-        addAll(result, values);
-        return unmodifiableSet(result);
     }
 }
 

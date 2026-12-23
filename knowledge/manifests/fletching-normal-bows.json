@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "domain": "fletching-normal-bows",
+  "reviewedDate": "2026-12-06",
+  "license": "OSRS Wiki text: CC BY-NC-SA 3.0",
+  "wikiApi": "https://oldschool.runescape.wiki/api.php",
+  "retrievalMethod": "MediaWiki Action API latest revision candidate, locally pinned after review",
+  "sourceConfidence": "DIRECT_SOURCE_REVIEWED",
+  "runtimeNetworking": false,
+  "toolPage": "Knife",
+  "materialPageMembership": {
+    "Logs": false,
+    "Oak logs": false,
+    "Willow logs": false,
+    "Maple logs": false,
+    "Yew logs": false,
+    "Magic logs": true
+  },
+  "records": [
+    {"recipeId": "shortbow_cutting", "match": "shortbow (u)", "outputPage": "Shortbow (u)", "materialPage": "Logs"},
+    {"recipeId": "longbow_cutting", "match": "longbow (u)", "outputPage": "Longbow (u)", "materialPage": "Logs"},
+    {"recipeId": "oak_shortbow_cutting", "match": "oak shortbow (u)", "outputPage": "Oak shortbow (u)", "materialPage": "Oak logs"},
+    {"recipeId": "oak_longbow_cutting", "match": "oak longbow (u)", "outputPage": "Oak longbow (u)", "materialPage": "Oak logs"},
+    {"recipeId": "willow_shortbow_cutting", "match": "willow shortbow (u)", "outputPage": "Willow shortbow (u)", "materialPage": "Willow logs"},
+    {"recipeId": "willow_longbow_cutting", "match": "willow longbow (u)", "outputPage": "Willow longbow (u)", "materialPage": "Willow logs"},
+    {"recipeId": "maple_shortbow_cutting", "match": "maple shortbow (u)", "outputPage": "Maple shortbow (u)", "materialPage": "Maple logs"},
+    {"recipeId": "maple_longbow_cutting", "match": "maple longbow (u)", "outputPage": "Maple longbow (u)", "materialPage": "Maple logs"},
+    {"recipeId": "yew_shortbow_cutting", "match": "yew shortbow (u)", "outputPage": "Yew shortbow (u)", "materialPage": "Yew logs"},
+    {"recipeId": "yew_longbow_cutting", "match": "yew longbow (u)", "outputPage": "Yew longbow (u)", "materialPage": "Yew logs"},
+    {"recipeId": "magic_shortbow_cutting", "match": "magic shortbow (u)", "outputPage": "Magic shortbow (u)", "materialPage": "Magic logs"},
+    {"recipeId": "magic_longbow_cutting", "match": "magic longbow (u)", "outputPage": "Magic longbow (u)", "materialPage": "Magic logs"}
+  ]
+}

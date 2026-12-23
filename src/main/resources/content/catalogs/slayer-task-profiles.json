@@ -1028,6 +1028,7 @@
   },
   {
     "id": "black-knights",
+    "intrinsicWilderness": true,
     "aliases": [
       "Black Knights"
     ],
@@ -1118,6 +1119,7 @@
   },
   {
     "id": "dark-warriors",
+    "intrinsicWilderness": true,
     "aliases": [
       "Dark warriors"
     ],
@@ -1163,6 +1165,7 @@
   },
   {
     "id": "earth-warriors",
+    "intrinsicWilderness": true,
     "aliases": [
       "Earth warriors"
     ],
@@ -1178,6 +1181,7 @@
   },
   {
     "id": "ents",
+    "intrinsicWilderness": true,
     "aliases": [
       "Ents"
     ],
@@ -1268,6 +1272,7 @@
   },
   {
     "id": "green-dragons",
+    "intrinsicWilderness": true,
     "aliases": [
       "Green dragons"
     ],
@@ -1392,6 +1397,7 @@
   },
   {
     "id": "lava-dragons",
+    "intrinsicWilderness": true,
     "aliases": [
       "Lava Dragons"
     ],
@@ -1437,6 +1443,7 @@
   },
   {
     "id": "magic-axes",
+    "intrinsicWilderness": true,
     "aliases": [
       "Magic axes"
     ],
@@ -1546,6 +1553,7 @@
   },
   {
     "id": "revenants",
+    "intrinsicWilderness": true,
     "aliases": [
       "Revenants"
     ],
@@ -1561,6 +1569,7 @@
   },
   {
     "id": "rogues",
+    "intrinsicWilderness": true,
     "aliases": [
       "Rogues"
     ],
@@ -1870,6 +1879,7 @@
   },
   {
     "id": "mammoths",
+    "intrinsicWilderness": true,
     "aliases": [
       "Mammoths"
     ],

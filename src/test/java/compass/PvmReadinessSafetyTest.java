@@ -44,7 +44,7 @@ public class PvmReadinessSafetyTest
                         weapon("Rune scimitar", 1))),
                 new ItemsState(Arrays.asList(
                         item("Shark", 5), item("Prayer potion(4)", 1))),
-                null, null).readinessFor("pvm:callisto");
+                null, null, null).readinessFor("pvm:callisto");
         assertFalse(readiness.isReadyForRecommendation());
         assertTrue(readiness.getMissingRequirements().stream()
                 .anyMatch(value -> value.contains("encounter-specific")));
@@ -68,7 +68,7 @@ public class PvmReadinessSafetyTest
                 Confidence.VERIFIED, Collections.emptyList()));
         PvmReadiness rechecked = analyzer.analyze(account(),
                 new QuestSnapshot(Collections.emptyMap()), null,
-                new ItemsState(Collections.emptyList()), null,
+                new ItemsState(Collections.emptyList()), null, null,
                 new PvmSnapshot(observedMap)).readinessFor("pvm:obor");
         assertFalse(rechecked.isReadyForRecommendation());
         assertTrue(rechecked.getConfidence() == Confidence.CHECK_NEEDED);
@@ -78,7 +78,7 @@ public class PvmReadinessSafetyTest
                 Collections.singletonList("Known unsafe state")));
         PvmReadiness blocked = analyzer.analyze(account(),
                 new QuestSnapshot(Collections.emptyMap()), null,
-                new ItemsState(Collections.emptyList()), null,
+                new ItemsState(Collections.emptyList()), null, null,
                 new PvmSnapshot(observedMap)).readinessFor("pvm:obor");
         assertTrue(blocked.getConfidence() == Confidence.BLOCKED);
     }
@@ -102,6 +102,40 @@ public class PvmReadinessSafetyTest
     }
 
     @Test
+    public void uncookedBurntAndIncompleteFoodCannotProveReadiness()
+    {
+        ItemsState equipment = new ItemsState(
+                Collections.singletonList(weapon("Rune scimitar", 1)));
+        ItemsState inventory = new ItemsState(Arrays.asList(
+                item("Raw shark", 5),
+                item("Burnt lobster", 5),
+                item("Pizza base", 5),
+                item("Giant key", 1)));
+
+        PvmReadiness readiness = analyze(equipment, inventory, null);
+
+        assertFalse(readiness.isReadyForRecommendation());
+        assertTrue(readiness.getMissingRequirements().stream()
+                .anyMatch(value -> value.contains("token food")));
+    }
+
+    @Test
+    public void notedFoodCannotProveCarriedReadiness()
+    {
+        ItemsState equipment = new ItemsState(
+                Collections.singletonList(weapon("Rune scimitar", 1)));
+        ItemsState inventory = new ItemsState(Arrays.asList(
+                new ItemState(386, "Shark", 5, -1, true),
+                item("Giant key", 1)));
+
+        PvmReadiness readiness = analyze(equipment, inventory, null);
+
+        assertFalse(readiness.isReadyForRecommendation());
+        assertTrue(readiness.getMissingRequirements().stream()
+                .anyMatch(value -> value.contains("token food")));
+    }
+
+    @Test
     public void exactProfileRecomputesAndClearsStalePreparationEvidence()
     {
         Map<String, PvmReadiness> observed = new java.util.HashMap<>();
@@ -114,7 +148,8 @@ public class PvmReadinessSafetyTest
                         weapon("Rune scimitar", 1))),
                 new ItemsState(Arrays.asList(
                         item("Shark", 5), item("Giant key", 1))),
-                null, new PvmSnapshot(observed)).readinessFor("pvm:obor");
+                null, null,
+                new PvmSnapshot(observed)).readinessFor("pvm:obor");
         assertTrue(ready.isReadyForRecommendation());
         assertFalse(ready.getMissingRequirements().contains("Old missing setup"));
     }
@@ -129,7 +164,7 @@ public class PvmReadinessSafetyTest
                 new ItemsState(Collections.singletonList(
                         weapon("Rune scimitar", 1))),
                 new ItemsState(Collections.singletonList(
-                        item("Lobster", 5))), null, null)
+                        item("Lobster", 5))), null, null, null)
                 .readinessFor("pvm:brutus");
         assertFalse(blocked.isReadyForRecommendation());
         assertTrue(blocked.getMissingRequirements().stream()
@@ -141,7 +176,7 @@ public class PvmReadinessSafetyTest
                 new ItemsState(Collections.singletonList(
                         weapon("Rune scimitar", 1))),
                 new ItemsState(Collections.singletonList(
-                        item("Lobster", 5))), null, null)
+                        item("Lobster", 5))), null, null, null)
                 .readinessFor("pvm:brutus");
         assertTrue(ready.isReadyForRecommendation());
     }
@@ -150,7 +185,8 @@ public class PvmReadinessSafetyTest
             ItemsState inventory, ItemsState bank)
     {
         return analyzer.analyze(account(), new QuestSnapshot(Collections.emptyMap()),
-                equipment, inventory, bank, null).readinessFor("pvm:obor");
+                equipment, inventory, null, bank, null)
+                .readinessFor("pvm:obor");
     }
 
     private static ItemState item(String name, int quantity)

@@ -84,7 +84,7 @@ public class ActivityStrategyKnowledgeServiceTest
     {
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false,
+                GoalType.AUTOMATIC, false, false, false,
                 new PreferenceProfile());
     }
 

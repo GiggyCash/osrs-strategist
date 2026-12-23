@@ -32,6 +32,9 @@ documentation debt.
 
 ## Manual live QA required
 
+- [ ] Review the [release-readiness defect register](RELEASE_READINESS_DEFECT_REGISTER.md):
+  no unresolved P0 entry, and every P1 entry is resolved, explicitly excluded,
+  or accepted by the owner with current evidence.
 - [ ] Complete the short [final live QA checklist](FINAL_LIVE_QA.md) in a real
   RuneLite session. Record any unavailable account types as covered only by the
   automated scenario matrix.

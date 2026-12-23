@@ -67,7 +67,7 @@ public class UimResourceRoutingTest
         return new StrategyContext(
                 data, StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.MAX, false, false,
-                new PreferenceProfile());
+                false, new PreferenceProfile());
     }
 
     private static AccountSnapshot uim()

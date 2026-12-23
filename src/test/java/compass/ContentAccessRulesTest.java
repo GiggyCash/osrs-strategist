@@ -1,10 +1,11 @@
 package compass;
 
-import java.util.Collections;
+import java.util.*;
 import net.runelite.api.Skill;
 import org.junit.Test;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class ContentAccessRulesTest
@@ -51,11 +52,10 @@ public class ContentAccessRulesTest
     @Test
     public void f2pBlocksMembersActivityInsideFreeSkill()
     {
-        TrainingMethod motherlode = method(
-                "mining_mlm",
-                Skill.MINING,
-                false
-        );
+        TrainingMethod motherlode = new TrainingMethodCatalog()
+                .legacyFor(Skill.MINING).stream()
+                .filter(method -> "mining_mlm".equals(method.id))
+                .findFirst().orElseThrow(AssertionError::new);
         TrainingMethod normalOre = method(
                 "mining_ore",
                 Skill.MINING,
@@ -66,6 +66,10 @@ public class ContentAccessRulesTest
                 motherlode,
                 Membership.F2P
         ));
+        assertFalse(ContentAccessRules.isMethodAvailable(
+                motherlode,
+                Membership.UNKNOWN
+        ));
         assertTrue(ContentAccessRules.isMethodAvailable(
                 normalOre,
                 Membership.F2P
@@ -74,6 +78,37 @@ public class ContentAccessRulesTest
                 motherlode,
                 Membership.P2P
         ));
+    }
+
+    @Test
+    public void migratedMembersActivitiesHaveCompleteCatalogFlags()
+    {
+        Set<String> expected = Set.of(
+                "runecraft_gotr", "mining_mlm", "smithing_foundry",
+                "smithing_giants_foundry", "fishing_tempoross",
+                "firemaking_wintertodt", "construction_homes",
+                "construction_mahogany_homes", "herblore_mixology",
+                "farming_tithe", "hunter_rumours", "hunter_herbiboar",
+                "woodcutting_forestry", "thieving_pyramid",
+                "thieving_varlamore");
+        Set<String> found = new HashSet<>();
+        TrainingMethodCatalog catalog = new TrainingMethodCatalog();
+        for (Skill skill : Skill.values())
+        {
+            List<TrainingMethod> values = new ArrayList<>(
+                    catalog.legacyFor(skill));
+            catalog.curatedFor(skill).forEach(
+                    value -> values.add(value.method()));
+            catalog.f2pFor(skill).forEach(
+                    value -> values.add(value.method()));
+            for (TrainingMethod method : values)
+                if (expected.contains(method.id))
+                {
+                    assertTrue(method.id, method.membersOnly);
+                    found.add(method.id);
+                }
+        }
+        assertEquals(expected, found);
     }
 
     @Test
@@ -100,7 +135,7 @@ public class ContentAccessRulesTest
             Skill skill,
             boolean membersOnly)
     {
-        return new TrainingMethod(
+        return TestFixtures.trainingMethod(
                 id,
                 skill,
                 1,

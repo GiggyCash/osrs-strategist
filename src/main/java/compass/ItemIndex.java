@@ -34,10 +34,10 @@ public final class ItemIndex
         if (observed >= need.getRequiredQuantity())
             return new EvidenceCheck(need.id, need.getLabel(),
                     RequirementState.VERIFIED, get(1435) + observed
-                    + (accountMode() == AccountMode.ULTIMATE_IRONMAN
+                    + (accountMode().isUltimateIronman()
                             ? get(703) : get(704)
                             + (usesGroupStorage() ? get(1436) : ".")));
-        if (accountMode() == AccountMode.ULTIMATE_IRONMAN)
+        if (accountMode().isUltimateIronman())
         {
             var restricted = restrictedQuantity(need.getItemIds());
             if (observed + restricted >= need.getRequiredQuantity())
@@ -69,22 +69,14 @@ public final class ItemIndex
 
     public int quantity(int... itemIds)
     {
-        if (data == null || itemIds == null) return 0;
-        var total = 0;
-        for (Iterable<ItemState> items : usableItems())
-            total = safeAdd(total, quantityIn(items, itemIds));
-        return total;
+        if (itemIds == null) return 0;
+        return total(items(false), values -> quantityIn(values, itemIds));
     }
 
     public int restrictedQuantity(int... itemIds)
     {
-        if (data == null || itemIds == null
-                || accountMode() != AccountMode.ULTIMATE_IRONMAN
-                || data.storage() == null) return 0;
-        var total = 0;
-        for (Iterable<ItemState> items : restrictedItems())
-            total = safeAdd(total, quantityIn(items, itemIds));
-        return total;
+        if (itemIds == null) return 0;
+        return total(items(true), values -> quantityIn(values, itemIds));
     }
 
     private EvidenceCheck checkNeeded(ResourceRequirement need, String evidence)
@@ -107,11 +99,8 @@ public final class ItemIndex
      */
     public int quantity(String... names)
     {
-        if (data == null || names == null || names.length == 0) return 0;
-        var total = 0;
-        for (Iterable<ItemState> items : usableItems())
-            total = safeAdd(total, quantityIn(items, names));
-        return total;
+        if (names == null) return 0;
+        return total(items(false), values -> quantityIn(values, names));
     }
 
     /**
@@ -120,45 +109,30 @@ public final class ItemIndex
      */
     public int restrictedQuantity(String... names)
     {
-        if (data == null || names == null || names.length == 0
-                || accountMode() != AccountMode.ULTIMATE_IRONMAN
-                || data.storage() == null)
-        {
-            return 0;
-        }
-
-        var total = 0;
-        for (Iterable<ItemState> items : restrictedItems())
-            total = safeAdd(total, quantityIn(items, names));
-        return total;
+        if (names == null) return 0;
+        return total(items(true), values -> quantityIn(values, names));
     }
 
     public int quantityMatching(ItemRequirementClass itemClass,
             Iterable<String> excludedNames)
     {
-        if (data == null || itemClass == null) return 0;
-        var total = 0;
-        for (Iterable<ItemState> items : usableItems())
-            total = safeAdd(total, quantityMatching(items, itemClass, excludedNames));
-        return total;
+        if (itemClass == null) return 0;
+        return total(items(false), values ->
+                quantityMatching(values, itemClass, excludedNames));
     }
 
     public int restrictedQuantityMatching(ItemRequirementClass itemClass,
             Iterable<String> excludedNames)
     {
-        if (data == null || itemClass == null
-                || accountMode() != AccountMode.ULTIMATE_IRONMAN
-                || data.storage() == null) return 0;
-        var total = 0;
-        for (Iterable<ItemState> items : restrictedItems())
-            total = safeAdd(total, quantityMatching(items, itemClass, excludedNames));
-        return total;
+        if (itemClass == null) return 0;
+        return total(items(true), values ->
+                quantityMatching(values, itemClass, excludedNames));
     }
 
     /** Highest-ranked observed usable item name, or null when none match. */
     public String bestName(ToIntFunction<String> rank)
     {
-        return bestName(rank, usableItems());
+        return bestName(rank, items(false));
     }
 
     public String bestInventoryName(ToIntFunction<String> rank)
@@ -175,7 +149,7 @@ public final class ItemIndex
         for (Iterable<ItemState> items : sources)
             if (items != null) for (ItemState item : items)
             {
-                if (item == null || item.quantity <= 0) continue;
+                if (item == null || item.isNoted() || item.quantity <= 0) continue;
                 int value = rank.applyAsInt(Names.lower(item.getName()));
                 if (value > bestRank) { bestRank = value; best = item.getName(); }
             }
@@ -209,6 +183,19 @@ public final class ItemIndex
                 : quantityIn(data.inventory().getItems(), names);
     }
 
+    /** Observed conventional-bank quantity; UIM bank payloads are never usable evidence. */
+    public int bankQuantity(String... names)
+    {
+        return !bankObserved() ? 0 : quantityIn(data.bank().getItems(), names);
+    }
+
+    /** Quantity in opted-in, freshly observed GIM Group Storage. */
+    public int groupStorageQuantity(String... names)
+    {
+        return !usesGroupStorage() ? 0
+                : quantityIn(data.groupStorage().getItems(), names);
+    }
+
     public int inventoryQuantityMatching(ItemRequirementClass itemClass,
             Iterable<String> excludedNames)
     {
@@ -224,7 +211,7 @@ public final class ItemIndex
     public boolean bankObserved()
     {
         return data != null && data.account() != null
-                && accountMode() != AccountMode.ULTIMATE_IRONMAN
+                && !accountMode().isUltimateIronman()
                 && observed(data.bank());
     }
 
@@ -239,7 +226,7 @@ public final class ItemIndex
         if (data == null || data.account() == null) return false;
         if (!observed(data.inventory()) || !observed(data.equipment()))
             return false;
-        if (accountMode() == AccountMode.ULTIMATE_IRONMAN)
+        if (accountMode().isUltimateIronman())
             return true;
         return bankObserved();
     }
@@ -262,7 +249,7 @@ public final class ItemIndex
         if (data == null || data.account() == null
                 || !observed(data.inventory())) return false;
         var mode = accountMode();
-        if (mode == AccountMode.ULTIMATE_IRONMAN) return true;
+        if (mode.isUltimateIronman()) return true;
         if (!bankObserved()) return false;
         return !mode.isGroupIronman() || !useGroupStorage
                 || groupStorageObserved();
@@ -276,40 +263,29 @@ public final class ItemIndex
 
     private AccountMode accountMode()
     {
-        return data == null || data.account() == null
-                ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(data.account().modeCode());
+        return AccountMode.from(data);
     }
 
-    private List<Iterable<ItemState>> usableItems()
+    private List<Iterable<ItemState>> items(boolean restricted)
     {
         List<Iterable<ItemState>> result = new ArrayList<>();
         if (data == null) return result;
-        if (observed(data.inventory())) result.add(data.inventory().getItems());
-        if (observed(data.equipment())) result.add(data.equipment().getEquippedItems());
         var mode = accountMode();
-        if (mode != AccountMode.ULTIMATE_IRONMAN && observed(data.bank()))
-            result.add(data.bank().getItems());
-        if (usesGroupStorage()) result.add(data.groupStorage().getItems());
+        if (!restricted)
+        {
+            if (observed(data.inventory())) result.add(data.inventory().getItems());
+            if (observed(data.equipment())) result.add(data.equipment().getEquippedItems());
+            if (!mode.isUltimateIronman() && observed(data.bank()))
+                result.add(data.bank().getItems());
+            if (usesGroupStorage()) result.add(data.groupStorage().getItems());
+        }
         if (data.storage() != null)
             for (Map.Entry<StorageKind, List<ItemState>> entry
                     : data.storage().getObservedContents().entrySet())
+                // UIM storage is partitioned into usable and retrieval-only evidence.
                 if (data.storage().verified(entry.getKey())
-                        && (mode != AccountMode.ULTIMATE_IRONMAN
-                        || !isRestrictedUimStorage(entry.getKey())))
-                    result.add(entry.getValue());
-        return result;
-    }
-
-    private List<Iterable<ItemState>> restrictedItems()
-    {
-        List<Iterable<ItemState>> result = new ArrayList<>();
-        if (data != null && accountMode() == AccountMode.ULTIMATE_IRONMAN
-                && data.storage() != null)
-            for (Map.Entry<StorageKind, List<ItemState>> entry
-                    : data.storage().getObservedContents().entrySet())
-                if (data.storage().verified(entry.getKey())
-                        && isRestrictedUimStorage(entry.getKey()))
+                        && restricted == (mode.isUltimateIronman()
+                        && isRestrictedUimStorage(entry.getKey())))
                     result.add(entry.getValue());
         return result;
     }
@@ -327,7 +303,7 @@ public final class ItemIndex
         var total = 0;
         for (ItemState item : items)
         {
-            if (item == null || item.getName() == null) continue;
+            if (item == null || item.isNoted() || item.getName() == null) continue;
             var actual = Names.lower(item.getName());
             for (String name : names)
             {
@@ -346,7 +322,7 @@ public final class ItemIndex
         if (items == null) return 0;
         var total = 0;
         for (ItemState item : items)
-            if (item != null)
+            if (item != null && !item.isNoted())
                 for (int id : ids)
                     if (item.itemId == id)
                     {
@@ -363,7 +339,7 @@ public final class ItemIndex
         var total = 0;
         for (ItemState item : items)
         {
-            if (item == null || item.getName() == null
+            if (item == null || item.isNoted() || item.getName() == null
                     || !itemClass.matches(item.getName())
                     || excluded(item.getName(), excludedNames)) continue;
             total = safeAdd(total, max(0, item.quantity));
@@ -378,6 +354,15 @@ public final class ItemIndex
         for (String excluded : excludedNames)
             if (excluded != null && actual.equals(Names.lower(excluded))) return true;
         return false;
+    }
+
+    private static int total(List<Iterable<ItemState>> sources,
+            ToIntFunction<Iterable<ItemState>> quantity)
+    {
+        var total = 0;
+        for (Iterable<ItemState> items : sources)
+            total = safeAdd(total, quantity.applyAsInt(items));
+        return total;
     }
 
     private static int safeAdd(int a, int b)

@@ -11,7 +11,7 @@ public class ProgressionProtectedMilestoneTest
     @Test
     public void gracefulStyleMethodProtectsTrackedCheckpointFromVarietyRotation()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "agility_rooftop", Skill.AGILITY, 1, 99,
                 "Rooftops", "Keep earning marks.",
                 10, 10, 10, AttentionLevel.ACTIVE, 20, 2,
@@ -20,7 +20,7 @@ public class ProgressionProtectedMilestoneTest
         TrainingPlan plan = new TrainingPlan(
                 method, "Graceful progression", Confidence.VERIFIED,
                 Collections.emptyList());
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "skill:agility", "Train Agility to 60", "Graceful",
                 50.0, plan, Confidence.VERIFIED, 59, 60, null);
 

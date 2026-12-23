@@ -129,30 +129,8 @@ public class OsrsStrategistPlugin extends Plugin
         uiGeneration.invalidate();
         if (navButton != null) clientToolbar.removeNavigation(navButton);
         unregisterOverlays();
-        milestoneRewardOverlay.clear();
-        methodGuidanceOverlay.clear();
-        recommendationDetailsOverlay.clear();
-        preferenceProfile.clear();
-        recommendationHistory.clear();
-        archiveProgressSession();
-        progressHistory.clear();
-        progressAnalyticsService.reset();
-        progressMilestoneDetector.clear();
-        trainingFatigueTracker.clear();
-        strategyDataAssembler.clearForAccountChange();
-        loadedProfileKey = null;
-        loadedProgressProfileKey = null;
+        clearCharacterState(false);
         savingProfileConfiguration = false;
-        strategyProfile = null;
-        trackedMilestone = null;
-        latestData = null;
-        latestRecommendations = emptyList();
-        latestPlan = null;
-        varbitRefreshPending = false;
-        accountRefreshPending = false;
-        lastStrategyRefreshAtMillis = Long.MIN_VALUE;
-        lastPohObservationAtMillis = Long.MIN_VALUE;
-        lastFarmingObservationAtMillis = Long.MIN_VALUE;
         pohRefreshPending = false;
         diaryRefreshPending = false;
         panel = null;
@@ -337,33 +315,17 @@ public class OsrsStrategistPlugin extends Plugin
         // cached bundle, preference weight, or strategy choice from the prior
         // character may survive even for a single refresh generation.
         uiGeneration.invalidate();
-        loadedProfileKey = null;
-        if (Objects.equals(loadedProgressProfileKey,
-                accountProfileStore.activeProfileKey()))
-            archiveProgressSession();
-        loadedProgressProfileKey = null;
-        progressCheckpointPending = false;
-        lastProgressCheckpointAtMillis = 0L;
-        lastStrategyRefreshAtMillis = Long.MIN_VALUE;
-        lastPohObservationAtMillis = Long.MIN_VALUE;
-        lastFarmingObservationAtMillis = Long.MIN_VALUE;
-        latestRecommendations = emptyList();
-        latestPlan = null;
-        latestData = null;
-        preferenceProfile.clear();
-        strategyProfile = null;
-        trackedMilestone = null;
-        recommendationHistory.clear();
-        progressHistory = new ProgressHistory();
-        progressAnalyticsService.reset();
-        progressMilestoneDetector.clear();
-        trainingFatigueTracker.clear();
-        strategyDataAssembler.clearForAccountChange();
-        varbitRefreshPending = false;
-        accountRefreshPending = false;
-        methodGuidanceOverlay.clear();
-        recommendationDetailsOverlay.clear();
+        clearCharacterState(true);
         syncProfileState();
+        var requestedPanel = panel;
+        var profile = effectiveStrategyProfile();
+        final long generation = uiGeneration.next();
+        if (requestedPanel != null) SwingUtilities.invokeLater(() ->
+        {
+            if (uiGeneration.isCurrent(generation)
+                    && panel == requestedPanel)
+                requestedPanel.showWaiting(profile);
+        });
         // RuneScapeProfileChanged and LOGGED_IN commonly arrive in the same
         // burst. State above is already cleared fail-closed; defer the one
         // expensive account assembly/rank to the coalesced game-tick path.
@@ -379,10 +341,7 @@ public class OsrsStrategistPlugin extends Plugin
         if (CompassConfigKeys.SIDEBAR_TEXT_SIZE.equals(key))
         {
             if (panel != null)
-            {
                 SidebarAccessibility.apply(panel, config.sidebarTextSize());
-                updateAccountPanel();
-            }
             return;
         }
         if (CompassConfigKeys.acknowledgesFirstUse(key)) acknowledgeFirstUse();
@@ -417,11 +376,8 @@ public class OsrsStrategistPlugin extends Plugin
         }
         if (!CompassConfigKeys.changesPlanning(key)) return;
 
-        if (CompassConfigKeys.changesStrategyProfile(key))
-        {
-            strategyProfile = PlayerStrategyProfile.fromConfig(config);
-            saveStrategyProfile();
-        }
+        strategyProfile = PlayerStrategyProfile.fromConfig(config);
+        saveStrategyProfile();
         // A deliberate strategy-setting change is allowed to replace the plan
         // immediately; stability is for incidental game events only.
         latestRecommendations = emptyList();
@@ -602,13 +558,16 @@ public class OsrsStrategistPlugin extends Plugin
 
     private void updateProgressPanel()
     {
-        if (panel == null || !progressUiUpdatePending.compareAndSet(false, true))
+        var requestedPanel = panel;
+        var requestedHistory = progressHistory;
+        if (requestedPanel == null
+                || !progressUiUpdatePending.compareAndSet(false, true))
             return;
         Runnable update = () ->
         {
             progressUiUpdatePending.set(false);
-            if (panel != null)
-                panel.updateProgress(progressAnalyticsService.snapshot(),
+            if (panel == requestedPanel && progressHistory == requestedHistory)
+                requestedPanel.updateProgress(progressAnalyticsService.snapshot(),
                         latestPlan, progressHistory);
         };
         if (SwingUtilities.isEventDispatchThread()) update.run();
@@ -736,19 +695,12 @@ public class OsrsStrategistPlugin extends Plugin
         {
             latestData = null;
             latestRecommendations = emptyList();
-            methodGuidanceOverlay.clear();
-            recommendationDetailsOverlay.clear();
+            clearCharacterOverlays();
             var profile = effectiveStrategyProfile();
             SwingUtilities.invokeLater(() ->
             {
                 if (!uiGeneration.isCurrent(generation) || panel == null) return;
-                panel.updateAccount("Waiting for login...", "Unknown", 0);
-                panel.updateGoal(profile.goal());
-                panel.updateStrategy(profile.mode(),
-                        profile.intent(), profile.questTolerance);
-            panel.updateRecommendations(emptyList());
-            panel.updateOpportunities(emptyList());
-            panel.updateProgress(null, null, null);
+                panel.showWaiting(profile);
             });
             return;
         }
@@ -815,7 +767,7 @@ public class OsrsStrategistPlugin extends Plugin
             panel.updateAccount(
                     account.playerName,
                     account.getAccountTypeName(),
-                    account.membership(),
+                    account.membership().getDisplayName(),
                     account.getTotalLevel());
             panel.updateGoal(profile.goal());
             panel.updateStrategy(
@@ -877,6 +829,43 @@ public class OsrsStrategistPlugin extends Plugin
         if (latestData != null && !latestRecommendations.isEmpty())
             methodGuidanceOverlay.update(methodGuidanceService.build(
                     latestRecommendations.get(0), latestData));
+    }
+
+    private void clearCharacterOverlays()
+    {
+        milestoneRewardOverlay.clear();
+        methodGuidanceOverlay.clear();
+        recommendationDetailsOverlay.clear();
+    }
+
+    private void clearCharacterState(boolean replaceProgressHistory)
+    {
+        loadedProfileKey = null;
+        archiveProgressSession();
+        loadedProgressProfileKey = null;
+        progressCheckpointPending = false;
+        lastProgressCheckpointAtMillis = 0L;
+        preferenceProfile.clear();
+        recommendationHistory.clear();
+        if (replaceProgressHistory)
+            progressHistory = new ProgressHistory();
+        else
+            progressHistory.clear();
+        progressAnalyticsService.reset();
+        progressMilestoneDetector.clear();
+        trainingFatigueTracker.clear();
+        strategyDataAssembler.clearForAccountChange();
+        strategyProfile = null;
+        trackedMilestone = null;
+        latestData = null;
+        latestRecommendations = emptyList();
+        latestPlan = null;
+        varbitRefreshPending = false;
+        accountRefreshPending = false;
+        lastStrategyRefreshAtMillis = Long.MIN_VALUE;
+        lastPohObservationAtMillis = Long.MIN_VALUE;
+        lastFarmingObservationAtMillis = Long.MIN_VALUE;
+        clearCharacterOverlays();
     }
 
     private void registerOverlays()

@@ -47,15 +47,17 @@ public class PlayerFacingScenarioQualityTest
         for (Scenario scenario : scenarios)
         {
             StrategyResult result = engine.evaluate(data(scenario),
-                    scenario.mode, scenario.session, new PreferenceProfile());
+                    scenario.mode, scenario.session, QuestTolerance.NORMAL,
+                    GoalType.MAX, true, false, false,
+                    new PreferenceProfile());
             assertFalse(scenario.name, result.getRecommendations().isEmpty());
             Recommendation top = result.getRecommendations().get(0);
             assertTrue(scenario.name + ": "
-                            + Presentation.compactText(top),
+                            + Presentation.compactText(top, null),
                     policy.canLeadQueue(top));
             assertNotNull(scenario.name, top.getGuidance());
             assertFalse(scenario.name, top.getGuidance().getLocation().trim().isEmpty());
-            String compact = Presentation.compactText(top);
+            String compact = Presentation.compactText(top, null);
             assertTrue(scenario.name, compact.contains("WHERE"));
             assertTrue(scenario.name, compact.contains("DO"));
         }
@@ -63,14 +65,14 @@ public class PlayerFacingScenarioQualityTest
 
     private static StrategyEngine engine()
     {
-        TrainingMethodSelector selector = new TrainingMethodSelector(
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
                 new TrainingMethodCatalog(),
-                new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new FarmingSupplyCatalog(), new RunecraftSupplyCatalog()),
+                new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new SkillSupplyCatalog()),
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService());
         return TestFixtures.strategyEngine(TestFixtures.recommendationEngine(selector), null,
                 null, null, new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
     }
 
     private static GameData data(Scenario scenario)

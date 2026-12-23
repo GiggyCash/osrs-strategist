@@ -6,6 +6,7 @@ import static java.util.Collections.*;
 import static compass.Text.get;
 
 import java.util.*;
+import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Skill;
 
 /** Verified prerequisites for a prayer, spell, or spellbook unlock. */
@@ -389,21 +390,50 @@ final class PvmActivity
     boolean freeToPlay;
     RiskLevel riskLevel;
     boolean hardcoreSafeByDefault;
+    boolean curatedReadinessProfile;
 
 }
 
 /** Complete evidence contract for encounters simple enough to verify locally. */
-@RequiredArgsConstructor
 @Getter
 final class PvmEvidenceProfile
 {
-    final String activityId;
-    final String weaponStyle;
-    final List<String> accessItems;
-    final int minimumFood;
-    final int minimumRestoration;
+    private String activityId;
+    private String weaponStyle;
+    private List<String> accessItems;
+    private int minimumFood;
+    private int minimumRestoration;
+    private Map<String, List<String>> weaponOptionGroups;
+    private Map<EquipmentInventorySlot, String> requiredEquippedSlots;
+    private Map<EquipmentInventorySlot, List<String>> requiredEquippedOptions;
+    private boolean inventoryWeaponOptions;
+    private String provenance;
 
+    void freeze()
+    {
+        if (activityId == null || activityId.isBlank()
+                || weaponStyle == null || weaponStyle.isBlank()
+                || provenance == null || provenance.isBlank()
+                || minimumFood < 0 || minimumRestoration < 0)
+            throw new IllegalStateException("Invalid PvM evidence profile");
+        accessItems = accessItems == null ? emptyList() : List.copyOf(accessItems);
+        weaponOptionGroups = immutableLists(weaponOptionGroups);
+        requiredEquippedOptions = immutableLists(requiredEquippedOptions);
+        requiredEquippedSlots = requiredEquippedSlots == null ? emptyMap()
+                : Map.copyOf(requiredEquippedSlots);
+        if (!requiredEquippedSlots.keySet().equals(
+                requiredEquippedOptions.keySet())
+                || inventoryWeaponOptions && weaponOptionGroups.isEmpty())
+            throw new IllegalStateException("Incomplete PvM evidence profile");
+    }
 
+    private static <K> Map<K, List<String>> immutableLists(
+            Map<K, List<String>> source)
+    {
+        if (source == null) return emptyMap();
+        source.replaceAll((key, values) -> List.copyOf(values));
+        return Map.copyOf(source);
+    }
 }
 
 /** Reviewable preparation evidence that may produce actions but never READY. */
@@ -416,6 +446,8 @@ final class PvmPreparationProfile
     String accountValue;
     String provenance;
     int attack, strength, defence, ranged, magic, prayer, slayer;
+    Map<Skill, Integer> readinessSkills;
+    Map<Skill, Integer> alternativeReadinessSkills;
     String preferredStyle;
     String requiredQuest;
     boolean questMayBeInProgress;
@@ -514,6 +546,7 @@ final class SlayerTaskProfile
     String mechanicsNote;
     Capability cannonEligibility;
     Capability multiTargetMagicEligibility;
+    boolean intrinsicWilderness;
     boolean wildernessVariantKnown;
     List<String> ironObjectives;
     String taskDecisionGuidance;
@@ -569,6 +602,7 @@ final class RouteEvidence
 final class UimStorageMechanicProfile
 {
     final StorageKind capability;
+    final String displayName;
     final String location;
     final String accessRequirements;
     final String eligibleItems;

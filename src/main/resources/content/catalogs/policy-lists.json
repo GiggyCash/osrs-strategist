@@ -213,6 +213,12 @@
     "inventory-slot preparation is unresolved",
     "choose the",
     "whichever"
+  ],
+  "universal_route_stop_words": [
+    "train", "training", "best", "sensible", "practical", "use",
+    "f2p", "p2p", "expanded", "method", "route", "for", "with",
+    "and", "the", "from", "into", "while", "when", "your", "account",
+    "high", "low", "level", "fast", "active", "relaxed", "efficient"
   ]
 }
 ]

@@ -13,7 +13,7 @@ import static org.junit.Assert.assertTrue;
 public class TrainingMethodSelectorTest
 {
     private final TrainingMethodSelector selector =
-            new TrainingMethodSelector(new TrainingMethodDatabase(), null, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
+            TestFixtures.trainingMethodSelector(new TrainingMethodDatabase(), null, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
 
     @Test
     public void balancedHerbloreReturnsPlan()

@@ -76,7 +76,7 @@ public class ContextualGearDecisionServiceTest
         if (bank != null) data.bank(bank);
         return new StrategyContext(data.build(), StrategyMode.BALANCED,
                 SessionIntent.ONE_HOUR, QuestTolerance.NORMAL,
-                GoalType.GEAR_TARGET, false, false,
+                GoalType.GEAR_TARGET, false, false, false,
                 new PreferenceProfile());
     }
 }

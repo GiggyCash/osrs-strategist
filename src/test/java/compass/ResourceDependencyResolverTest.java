@@ -20,6 +20,34 @@ public class ResourceDependencyResolverTest
     {
         assertEquals(41, new ResourceDependencyCatalog().size());
     }
+
+    @Test
+    public void standardArrowDependenciesUsePlayerFacingArrowtipNames()
+    {
+        int[] arrows = {ItemID.BRONZE_ARROW, ItemID.IRON_ARROW,
+                ItemID.STEEL_ARROW, ItemID.MITHRIL_ARROW,
+                ItemID.ADAMANT_ARROW, ItemID.RUNE_ARROW};
+        int[] tips = {ItemID.BRONZE_ARROWHEADS, ItemID.IRON_ARROWHEADS,
+                ItemID.STEEL_ARROWHEADS, ItemID.MITHRIL_ARROWHEADS,
+                ItemID.ADAMANT_ARROWHEADS, ItemID.RUNE_ARROWHEADS};
+        String[] names = {"Bronze arrowtips", "Iron arrowtips",
+                "Steel arrowtips", "Mithril arrowtips",
+                "Adamant arrowtips", "Rune arrowtips"};
+        ResourceDependencyCatalog catalog = new ResourceDependencyCatalog();
+        for (int i = 0; i < arrows.length; i++)
+        {
+            int tipId = tips[i];
+            ResourceDependency dependency = catalog.forItem(arrows[i]);
+            assertTrue(dependency.getAction().contains("arrowtips"));
+            DependencyRequirement requirement = dependency.getPrerequisites()
+                    .stream().filter(value -> value.getResource() != null
+                            && value.getResource().itemId == tipId)
+                    .findFirst().orElseThrow(AssertionError::new);
+            assertEquals(names[i], requirement.getLabel());
+            assertEquals(names[i], requirement.getResource().itemName);
+        }
+    }
+
     @Test
     public void simpleAndMultiHopIronChainsResolveInPrerequisiteOrder()
     {
@@ -44,9 +72,9 @@ public class ResourceDependencyResolverTest
         int root = 900001, leaf = 900002;
         ResourceDependency definition = dependency(
                 root, "Make root.", 1, Arrays.asList(
-                DependencyRequirement.resource(new ResourceNeed(leaf, "Leaf", 1)),
-                DependencyRequirement.resource(new ResourceNeed(leaf, "Leaf", 1)),
-                DependencyRequirement.gear("Hammer")));
+                TestFixtures.dependencyResource(new ResourceNeed(leaf, "Leaf", 1)),
+                TestFixtures.dependencyResource(new ResourceNeed(leaf, "Leaf", 1)),
+                TestFixtures.dependencyGear("Hammer")));
         DependencyResolution result = resolver(definition).resolve(
                 context(1, false, null, null, null),
                 new ResourceNeed(root, "Root", 1));
@@ -68,7 +96,8 @@ public class ResourceDependencyResolverTest
 
         DependencyResolution depth = new ResourceDependencyResolver(
                 new ResourceSourceCatalog(),
-                new ResourceDependencyCatalog(Arrays.asList(first, second)), 1)
+                new ResourceDependencyCatalog(Arrays.asList(first, second)),
+                1, ResourceDependencyResolver.DEFAULT_MAX_NODES)
                 .resolve(context(1, false, null, null, null),
                         new ResourceNeed(a, "A", 1));
         assertTrue(depth.isDepthLimited() || depth.isCycleDetected());
@@ -85,7 +114,7 @@ public class ResourceDependencyResolverTest
         for (int i = 1; i <= 40; i++)
         {
             int child = root + i;
-            children.add(DependencyRequirement.resource(
+            children.add(TestFixtures.dependencyResource(
                     new ResourceNeed(child, "Child " + i, 1)));
             definitions.add(dependency(child,
                     "Resolve child " + i + ".", 1,
@@ -168,6 +197,30 @@ public class ResourceDependencyResolverTest
     }
 
     @Test
+    public void typedWildernessPreferenceControlsReviewedSourceNotes()
+    {
+        ResourceNeed bones = new ResourceNeed(-1, "Dragon bones", 10);
+        String risk = "Green dragons are optional Wilderness sourcing";
+
+        DependencyResolution disabled = resolver().resolveKnownShortfall(
+                context(1, false, null, null, null,
+                        new ItemsState(Collections.emptyList()), false), bones);
+        DependencyResolution enabled = resolver().resolveKnownShortfall(
+                context(1, false, null, null, null,
+                        new ItemsState(Collections.emptyList()), true), bones);
+        DependencyResolution hardcore = resolver().resolveKnownShortfall(
+                context(3, false, null, null, null,
+                        new ItemsState(Collections.emptyList()), true), bones);
+
+        assertFalse(disabled.nextAction().getAction(),
+                disabled.nextAction().getAction().contains(risk));
+        assertTrue(enabled.nextAction().getAction(),
+                enabled.nextAction().getAction().contains(risk));
+        assertFalse(hardcore.nextAction().getAction(),
+                hardcore.nextAction().getAction().contains(risk));
+    }
+
+    @Test
     public void expensiveDetourIsRejectedForShortSession()
     {
         int root = 950001;
@@ -234,8 +287,8 @@ public class ResourceDependencyResolverTest
         int root = 960001, leaf = 960002;
         ResourceDependency combined = dependency(
                 root, "Combine leaf parts.", 1, Arrays.asList(
-                DependencyRequirement.resource(new ResourceNeed(leaf, "Leaf", 2)),
-                DependencyRequirement.resource(new ResourceNeed(leaf, "Leaf", 3))));
+                TestFixtures.dependencyResource(new ResourceNeed(leaf, "Leaf", 2)),
+                TestFixtures.dependencyResource(new ResourceNeed(leaf, "Leaf", 3))));
         ItemsState inventory = new ItemsState(
                 Collections.singletonList(new ItemState(leaf, "Leaf", 4)));
         DependencyResolution result = resolver(combined).resolve(
@@ -253,12 +306,12 @@ public class ResourceDependencyResolverTest
         int root = 970001, left = 970002, right = 970003, leaf = 970004;
         ResourceDependency rootDefinition = dependency(
                 root, "Assemble root.", 1, Arrays.asList(
-                DependencyRequirement.resource(new ResourceNeed(left, "Left", 1)),
-                DependencyRequirement.resource(new ResourceNeed(right, "Right", 1))));
+                TestFixtures.dependencyResource(new ResourceNeed(left, "Left", 1)),
+                TestFixtures.dependencyResource(new ResourceNeed(right, "Right", 1))));
         ResourceDependency leftDefinition = definition(left, leaf, 1);
         ResourceDependency rightDefinition = dependency(
                 right, "Make right.", 1, Collections.singletonList(
-                DependencyRequirement.resource(new ResourceNeed(leaf, "Leaf", 2))));
+                TestFixtures.dependencyResource(new ResourceNeed(leaf, "Leaf", 2))));
         DependencyResolution result = resolver(rootDefinition,
                 leftDefinition, rightDefinition).resolve(
                 context(1, false, null, null, null),
@@ -274,7 +327,7 @@ public class ResourceDependencyResolverTest
             int cost)
     {
         return dependency(item, "Make " + item, cost,
-                Collections.singletonList(DependencyRequirement.resource(
+                Collections.singletonList(TestFixtures.dependencyResource(
                         new ResourceNeed(child, "Child", 1))));
     }
 
@@ -297,7 +350,7 @@ public class ResourceDependencyResolverTest
                 ? new ResourceDependencyCatalog()
                 : new ResourceDependencyCatalog(Arrays.asList(definitions));
         return new ResourceDependencyResolver(new ResourceSourceCatalog(),
-                catalog, 8);
+                catalog, 8, ResourceDependencyResolver.DEFAULT_MAX_NODES);
     }
 
     private static StrategyContext context(int type, boolean groupEnabled,
@@ -312,6 +365,15 @@ public class ResourceDependencyResolverTest
             ItemsState bank, ItemsState group,
             StorageSnapshot storage, ItemsState inventory)
     {
+        return context(type, groupEnabled, bank, group, storage,
+                inventory, false);
+    }
+
+    private static StrategyContext context(int type, boolean groupEnabled,
+            ItemsState bank, ItemsState group,
+            StorageSnapshot storage, ItemsState inventory,
+            boolean allowWilderness)
+    {
         Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
         Map<Skill, Integer> xp = new EnumMap<>(Skill.class);
         for (Skill skill : Skill.values()) { levels.put(skill, 50); xp.put(skill, 0); }
@@ -322,7 +384,8 @@ public class ResourceDependencyResolverTest
                 .quests(new QuestSnapshot(Collections.emptyMap())).build();
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.QUICK_20_MIN, QuestTolerance.NORMAL, GoalType.MAX,
-                groupEnabled, false, false, new PreferenceProfile());
+                groupEnabled, false, allowWilderness,
+                new PreferenceProfile());
     }
 
     private static List<String> ids(DependencyResolution result)

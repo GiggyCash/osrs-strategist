@@ -51,7 +51,7 @@ class IndexedCatalog<T>
         {
             String raw = value == null ? null : key.apply(value);
             String id = raw == null ? null : normalize.apply(raw);
-            if (id == null || result.put(id, value) != null)
+            if (id == null || id.trim().isEmpty() || result.put(id, value) != null)
                 throw new IllegalStateException("Invalid or duplicate catalog key in " + resource);
         }
         index = unmodifiableMap(result);

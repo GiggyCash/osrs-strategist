@@ -23,23 +23,12 @@ public class PvmReadinessAnalyzer
             QuestSnapshot quests,
             ItemsState equipment,
             ItemsState inventory,
-            ItemsState bank,
-            PvmSnapshot observed)
-    {
-        return analyze(account, quests, equipment, inventory, null, bank, observed);
-    }
-
-    public PvmSnapshot analyze(
-            AccountSnapshot account,
-            QuestSnapshot quests,
-            ItemsState equipment,
-            ItemsState inventory,
             StorageSnapshot storage,
             ItemsState bank,
             PvmSnapshot observed)
     {
         if (account == null) return observed;
-        var mode = AccountMode.fromTypeCode(account.modeCode());
+        var mode = AccountMode.from(account);
         Map<String, PvmReadiness> result = new HashMap<>();
         for (PvmActivity activity : catalog.all())
         {
@@ -74,6 +63,7 @@ public class PvmReadinessAnalyzer
             requireLevel(account, MAGIC, preparation.getMagic(), missing);
             requireLevel(account, PRAYER, preparation.getPrayer(), missing);
             requireLevel(account, SLAYER, preparation.getSlayer(), missing);
+            requireReadinessLevels(account, preparation, missing);
 
             if (preparation.requiredQuest != null
                     && !questUsable(quests, preparation.requiredQuest,
@@ -82,21 +72,11 @@ public class PvmReadinessAnalyzer
                 missing.add("Quest/access: " + preparation.requiredQuest);
             }
 
-            if ("pvm:lunar_chests".equals(activity.id))
-            {
-                addMoonsEvidence(equipment, inventory, missing);
-                boolean verified = missing.isEmpty();
-                result.put(activity.id, new PvmReadiness(activity.id,
-                        verified,
-                        verified ? Confidence.VERIFIED
-                                : Confidence.CHECK_NEEDED,
-                        missing));
-                continue;
-            }
-
             String requiredStyle = exact == null ? preparation.getPreferredStyle()
                     : exact.getWeaponStyle();
-            if (!hasCombatWeapon(equipment, requiredStyle))
+            if (exact != null && !exact.getWeaponOptionGroups().isEmpty())
+                addWeaponOptionEvidence(exact, equipment, inventory, missing);
+            else if (!hasCombatWeapon(equipment, requiredStyle))
                 addMissing(missing, "Equip a usable " + preparation.getPreferredStyle() + get(1566));
             else if (exact == null)
                 addMissing(missing, get(443));
@@ -121,14 +101,22 @@ public class PvmReadinessAnalyzer
             if (exact == null)
                 addMissing(missing, get(451));
             else
+            {
                 for (String accessItem : exact.getAccessItems())
                     if (carriedQuantity(inventory, accessItem.toLowerCase(Locale.ROOT)) < 1)
                         addMissing(missing, "Carry " + accessItem + get(1567));
+                for (Map.Entry<EquipmentInventorySlot, String> slot
+                        : exact.getRequiredEquippedSlots().entrySet())
+                    if (!equippedInSlot(equipment, slot.getKey(),
+                            exact.getRequiredEquippedOptions().get(
+                                    slot.getKey())))
+                        addMissing(missing, "Equip observed " + slot.getValue());
+            }
 
             if (exact == null && preparation != null)
                 for (String check : preparation.getChecks()) addMissing(missing, check);
 
-            if (mode == AccountMode.ULTIMATE_IRONMAN && preparation.isRequiresSupplies())
+            if (mode.isUltimateIronman() && preparation.isRequiresSupplies())
                 addMissing(missing, get(452));
 
             var fullyVerified = exact != null && missing.isEmpty();
@@ -143,41 +131,43 @@ public class PvmReadinessAnalyzer
         return new PvmSnapshot(result);
     }
 
-    /** Positive live evidence only; no bank, market, or execution inference. */
-    private static void addMoonsEvidence(ItemsState equipment,
-            ItemsState inventory, List<String> missing)
+    /** Positive carried evidence only; no bank, market, or execution inference. */
+    private static void addWeaponOptionEvidence(PvmEvidenceProfile profile,
+            ItemsState equipment, ItemsState inventory, List<String> missing)
     {
         if (equipment == null || !equipment.isObserved()
-                || inventory == null || !inventory.isObserved())
+                || profile.isInventoryWeaponOptions()
+                && (inventory == null || !inventory.isObserved()))
         {
             addMissing(missing, "Observe live equipment and inventory");
             return;
         }
         List<ItemState> available = new ArrayList<>();
         available.addAll(equipment.getEquippedItems());
-        available.addAll(inventory.getItems());
-        if (!hasNamedOption(available, "spear", "hasta", "fang", "rapier",
-                "sword"))
-            addMissing(missing, "Carry a usable stab option");
-        if (!hasNamedOption(available, "mace", "maul", "bludgeon",
-                "warhammer"))
-            addMissing(missing, "Carry a usable crush option");
-        if (!hasNamedOption(available, "scimitar", "whip", "battleaxe",
-                "scythe", "halberd", "sword"))
-            addMissing(missing, "Carry a usable slash option");
-        if (!equippedInSlot(equipment, EquipmentInventorySlot.BODY)
-                || !equippedInSlot(equipment, EquipmentInventorySlot.LEGS))
-            addMissing(missing, "Equip observed defensive body and leg armour");
+        if (profile.isInventoryWeaponOptions())
+            available.addAll(inventory.getItems());
+        for (Map.Entry<String, List<String>> option
+                : profile.getWeaponOptionGroups().entrySet())
+            if (!hasNamedOption(available, option.getKey(),
+                    option.getValue().toArray(new String[0])))
+                addMissing(missing, "Carry a usable " + option.getKey() + " option");
     }
 
-    private static boolean hasNamedOption(List<ItemState> items, String... terms)
+    private static boolean hasNamedOption(List<ItemState> items,
+            String option, String... terms)
     {
         for (ItemState item : items)
         {
-            if (item == null || item.quantity <= 0 || item.getName() == null)
+            if (item == null || item.isNoted()
+                    || item.quantity <= 0 || item.getName() == null)
                 continue;
             String name = item.getName().toLowerCase(Locale.ROOT);
-            if (name.contains("ornament kit") || name.contains("swordfish"))
+            if (containsAny(name, "ornament kit", "swordfish", "shard",
+                    "hilt", "godsword blade", "broken"))
+                continue;
+            // Complete godswords provide slash and crush styles, not stab;
+            // their generic "sword" suffix must not satisfy the stab group.
+            if ("stab".equals(option) && name.contains("godsword"))
                 continue;
             if (containsAny(name, terms))
                 return true;
@@ -186,11 +176,19 @@ public class PvmReadinessAnalyzer
     }
 
     private static boolean equippedInSlot(ItemsState equipment,
-            EquipmentInventorySlot slot)
+            EquipmentInventorySlot slot, List<String> allowedNameTerms)
     {
+        if (equipment == null || !equipment.isObserved()) return false;
         for (ItemState item : equipment.getEquippedItems())
             if (item != null && item.quantity > 0
-                    && item.slotIndex == slot.getSlotIdx()) return true;
+                    && item.slotIndex == slot.getSlotIdx()
+                    && (allowedNameTerms == null
+                            || allowedNameTerms.isEmpty()
+                            || item.getName() != null
+                            && containsAny(item.getName().toLowerCase(
+                                    Locale.ROOT), allowedNameTerms.toArray(
+                                            new String[0]))))
+                return true;
         return false;
     }
 
@@ -210,6 +208,23 @@ public class PvmReadinessAnalyzer
     {
         if (required > 1 && account.level(skill) < required)
             missing.add(skill.getName() + " " + required);
+    }
+
+    private static void requireReadinessLevels(AccountSnapshot account,
+            PvmPreparationProfile profile, List<String> missing)
+    {
+        if (profile.readinessSkills != null)
+            profile.readinessSkills.forEach((skill, level) ->
+                    requireLevel(account, skill, level, missing));
+        if (profile.alternativeReadinessSkills == null
+                || profile.alternativeReadinessSkills.isEmpty()
+                || profile.alternativeReadinessSkills.entrySet().stream()
+                .anyMatch(entry -> account.level(entry.getKey())
+                        >= entry.getValue())) return;
+        missing.add(profile.alternativeReadinessSkills.entrySet().stream()
+                .map(entry -> entry.getKey().getName() + " "
+                        + entry.getValue())
+                .collect(java.util.stream.Collectors.joining(" or ")));
     }
 
     private static boolean questUsable(QuestSnapshot quests, String quest,
@@ -250,8 +265,41 @@ public class PvmReadinessAnalyzer
 
     private static int carriedFoodQuantity(ItemsState inventory)
     {
-        return carriedQuantity(inventory, "shark", "karambwan", "anglerfish",
-                "manta ray", get(1568), "lobster", "swordfish", "pizza");
+        if (inventory == null) return 0;
+        int total = 0;
+        for (ItemState item : inventory.getItems())
+            if (item != null && !item.isNoted()
+                    && recognizedCombatFood(item.getName()))
+                total += Math.max(0, item.quantity);
+        return total;
+    }
+
+    private static boolean recognizedCombatFood(String itemName)
+    {
+        String name = itemName == null ? ""
+                : itemName.trim().toLowerCase(Locale.ROOT);
+        switch (name)
+        {
+            case "shark":
+            case "cooked karambwan":
+            case "anglerfish":
+            case "manta ray":
+            case "moonlight antelope":
+            case "cooked moonlight antelope":
+            case "lobster":
+            case "swordfish":
+            case "plain pizza":
+            case "1/2 plain pizza":
+            case "meat pizza":
+            case "1/2 meat pizza":
+            case "anchovy pizza":
+            case "1/2 anchovy pizza":
+            case "pineapple pizza":
+            case "1/2 pineapple pizza":
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static int carriedRestorationQuantity(ItemsState inventory)
@@ -301,6 +349,7 @@ public class PvmReadinessAnalyzer
         var total = 0;
         for (ItemState item : inventory.getItems())
         {
+            if (item.isNoted()) continue;
             var name = item.getName() == null ? "" : item.getName().toLowerCase(Locale.ROOT);
             if (containsAny(name, terms)) total += Math.max(0, item.quantity);
         }

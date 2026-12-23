@@ -48,7 +48,8 @@ public class MethodInputAggregationTest
         {
             GameData data = MethodIntelligenceTest.data(mode, -1,
                     Collections.emptyList(), Collections.emptyList());
-            AdaptiveActionSelector selector = new AdaptiveActionSelector();
+            AdaptiveActionSelector selector =
+                    TestFixtures.adaptiveActionSelector();
             assertNull(selector.select(data, profile, Collections.singletonList(overflow),
                     1, Membership.P2P, 0, 10_000, 1, false));
             assertSame(valid, selector.select(data, profile, Arrays.asList(overflow, valid),
@@ -66,6 +67,37 @@ public class MethodInputAggregationTest
         UniversalActionRecipe boundary = resolver.resolve(steel, Integer.MAX_VALUE / 2, Membership.P2P);
         assertTrue(boundary.hasExactInputs());
         assertEquals(Integer.MAX_VALUE / 2 * 2, boundary.inputs.get(1).quantity);
+    }
+
+    @Test
+    public void fishingProfilesCountOnlyDeterministicBaitRoutes()
+    {
+        MethodExecutionProfileCatalog catalog =
+                new MethodExecutionProfileCatalog();
+        assertProfileInput(catalog, Skill.FISHING,
+                "fishing_barbarian", "Leaping trout",
+                "Feather", 20);
+        assertProfileInput(catalog, Skill.FISHING,
+                "fishing_3t_barb", "Leaping salmon",
+                "Feather", 20);
+        assertProfileInput(catalog, Skill.FISHING,
+                "fishing_dark_crabs", "Dark crab",
+                "Dark fishing bait", 20);
+        assertProfileInput(catalog, Skill.FISHING,
+                "fishing_anglers", "Anglerfish",
+                "Sandworms", 20);
+        assertNull(catalog.forMethod("fishing_karambwan"));
+    }
+
+    @Test
+    public void farmingProfilesMapOnlyTheirSelectedTreeActionsToSaplings()
+    {
+        MethodExecutionProfileCatalog catalog =
+                new MethodExecutionProfileCatalog();
+        assertProfileInput(catalog, Skill.FARMING, "farming_trees",
+                "Maple tree", "Maple sapling", 3);
+        assertProfileInput(catalog, Skill.FARMING, "farming_fruit_trees",
+                "Pineapple plant", "Pineapple sapling", 3);
     }
 
     @Test
@@ -99,5 +131,22 @@ public class MethodInputAggregationTest
     private static ActionDef action(float xp)
     {
         return new ActionDef(Skill.FLETCHING, "test:logs", "Logs", 1, xp, "test", Membership.P2P);
+    }
+
+    private void assertProfileInput(MethodExecutionProfileCatalog catalog,
+            Skill skill, String methodId, String actionName, String inputName,
+            int count)
+    {
+        MethodProfile profile = catalog.forMethod(methodId);
+        assertNotNull(profile);
+        ActionDef action = new ActionDef(skill,
+                "test:" + actionName.toLowerCase().replace(' ', '_'),
+                actionName, 1, 1, "test", Membership.P2P);
+        List<MethodInput> inputs = resolver.profileInputs(profile, action,
+                count, Membership.P2P);
+        assertNotNull(inputs);
+        assertEquals(1, inputs.size());
+        assertEquals(inputName, inputs.get(0).name);
+        assertEquals(count, inputs.get(0).quantity);
     }
 }

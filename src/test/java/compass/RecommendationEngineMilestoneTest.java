@@ -17,7 +17,7 @@ public class RecommendationEngineMilestoneTest
     @Test
     public void completedSkillRemainsEligibleDespiteLargeSoftPenalty()
     {
-        TrainingMethodSelector selector = new TrainingMethodSelector(new TrainingMethodDatabase(), null, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(new TrainingMethodDatabase(), null, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
         RecommendationEngine engine = TestFixtures.recommendationEngine(selector);
         PreferenceProfile profile = new PreferenceProfile();
 

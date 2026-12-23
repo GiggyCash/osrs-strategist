@@ -37,6 +37,28 @@ public class ProgressHistoryTest
     }
 
     @Test
+    public void codecPreservesEverySupportedMilestoneTypeName()
+    {
+        List<ProgressMilestone> milestones = new ArrayList<>();
+        for (ProgressMilestoneType type : ProgressMilestoneType.values())
+            milestones.add(new ProgressMilestone(type.name(), type,
+                    type.name(), null, null, milestones.size()));
+        ProgressHistory history = new ProgressHistory();
+        history.replaceAll(Collections.emptyList(), milestones,
+                Collections.emptyList());
+
+        ProgressHistory decoded = ProgressHistoryCodec.decode(gson,
+                ProgressHistoryCodec.encode(gson, history));
+
+        assertEquals(ProgressMilestoneType.values().length,
+                decoded.getMilestones().size());
+        for (int index = 0; index < ProgressMilestoneType.values().length;
+                index++)
+            assertEquals(ProgressMilestoneType.values()[index],
+                    decoded.getMilestones().get(index).getType());
+    }
+
+    @Test
     public void versionOneHistoryStillLoadsWithoutInventedSessionMilestones()
     {
         ProgressHistory decoded = ProgressHistoryCodec.decode(gson,
@@ -56,7 +78,8 @@ public class ProgressHistoryTest
         ProgressHistory history = new ProgressHistory();
         ProgressSessionSummary duplicate = new ProgressSessionSummary(
                 20, 30, 10, 5, 0,
-                Collections.singletonMap(Skill.MINING, 5));
+                Collections.singletonMap(Skill.MINING, 5),
+                Collections.emptyList());
         List<ProgressTimeBucket> buckets = new ArrayList<>();
         buckets.add(new ProgressTimeBucket(20,
                 Collections.singletonMap(Skill.MINING, 3)));
@@ -121,7 +144,8 @@ public class ProgressHistoryTest
         for (int index = 0; index < 400; index++)
         {
             sessions.add(new ProgressSessionSummary(index, index + 1,
-                    1, 1, 0, Collections.singletonMap(Skill.MINING, 1)));
+                    1, 1, 0, Collections.singletonMap(Skill.MINING, 1),
+                    Collections.emptyList()));
             milestones.add(new ProgressMilestone("m:" + index,
                     ProgressMilestoneType.PLAN_STEP, "Step " + index,
                     null, null, index));
@@ -137,6 +161,23 @@ public class ProgressHistoryTest
         assertEquals(ProgressHistory.MAX_BUCKETS,
                 history.getBuckets().size());
         assertEquals(370L, history.getSessions().get(0).getStartedAtMillis());
+    }
+
+    @Test
+    public void sessionSummaryKeepsTheNewestHundredMilestones()
+    {
+        List<ProgressMilestone> milestones = new ArrayList<>();
+        for (int index = 0; index < 120; index++)
+            milestones.add(new ProgressMilestone("summary:" + index,
+                    ProgressMilestoneType.PLAN_STEP, "Step " + index,
+                    null, null, index));
+
+        ProgressSessionSummary summary = new ProgressSessionSummary(
+                0L, 1L, 0L, 0L, 0, Collections.emptyMap(), milestones);
+
+        assertEquals(100, summary.getMilestones().size());
+        assertEquals("summary:20", summary.getMilestones().get(0).getId());
+        assertEquals("summary:119", summary.getMilestones().get(99).getId());
     }
 
     @Test
@@ -179,17 +220,17 @@ public class ProgressHistoryTest
         private String active;
 
         public String activeProfileKey() { return active; }
-        public String get(String group, String key)
+        public String get(String profileKey, String group, String key)
         {
-            return values.get(active + ":" + group + ":" + key);
+            return values.get(profileKey + ":" + group + ":" + key);
         }
-        public void set(String group, String key, String value)
+        public void set(String profileKey, String group, String key, String value)
         {
-            values.put(active + ":" + group + ":" + key, value);
+            values.put(profileKey + ":" + group + ":" + key, value);
         }
-        public void unset(String group, String key)
+        public void unset(String profileKey, String group, String key)
         {
-            values.remove(active + ":" + group + ":" + key);
+            values.remove(profileKey + ":" + group + ":" + key);
         }
     }
 }

@@ -35,13 +35,13 @@ public class SlayerRewardAdvisor
                 get(798));
         add(candidates, slayer, SlayerReward.RING_BLING,
                 crafting >= 75 && context.accountMode().isIronLike(),
-                context.accountMode() == AccountMode.ULTIMATE_IRONMAN
+                context.accountMode().isUltimateIronman()
                         ? 76.0 : 68.0,
                 get(799));
         add(candidates, slayer, SlayerReward.TASK_STORAGE,
-                context.accountMode() == AccountMode.ULTIMATE_IRONMAN
+                context.accountMode().isUltimateIronman()
                         || context.intent() == SessionIntent.QUICK_20_MIN,
-                context.accountMode() == AccountMode.ULTIMATE_IRONMAN
+                context.accountMode().isUltimateIronman()
                         ? 72.0 : 62.0,
                 get(800));
         add(candidates, slayer, SlayerReward.HOT_STUFF,

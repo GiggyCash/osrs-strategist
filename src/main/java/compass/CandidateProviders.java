@@ -14,6 +14,16 @@ interface CandidateProvider
 {
     List<Recommendation> candidates(StrategyContext context);
 
+    static List<Recommendation> topByScore(
+            List<Recommendation> candidates, int limit)
+    {
+        candidates.sort(Comparator.comparingDouble(
+                Recommendation::getScore).reversed());
+        return candidates.size() > limit
+                ? new ArrayList<>(candidates.subList(0, limit))
+                : candidates;
+    }
+
     /**
      * Generic queue entries owned by this richer workflow. The entries are
      * removed only when this provider actually emits a candidate, so missing
@@ -22,6 +32,12 @@ interface CandidateProvider
     default Set<String> supersededCandidateIds()
     {
         return emptySet();
+    }
+
+    static String pretty(Enum<?> value)
+    {
+        var text = value.name().toLowerCase().replace('_', ' ');
+        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 }
 
@@ -59,7 +75,7 @@ class ClueCandidateProvider implements CandidateProvider
                 + preferences.weightFor(id) * 10.0;
 
         if (context.collectionist()) score += 6.0;
-        if (context.accountMode() == AccountMode.ULTIMATE_IRONMAN) score -= 6.0;
+        if (context.accountMode().isUltimateIronman()) score -= 6.0;
         if (context.intent() == SessionIntent.QUICK_20_MIN) score += 4.0;
         if (context.intent() == SessionIntent.AFK) score -= 8.0;
         if (context.mode() == StrategyMode.EFFICIENT
@@ -73,7 +89,7 @@ class ClueCandidateProvider implements CandidateProvider
         var reason = new StringBuilder();
         reason.append(get(1361)).append(type)
                 .append(get(132));
-        if (context.accountMode() == AccountMode.ULTIMATE_IRONMAN)
+        if (context.accountMode().isUltimateIronman())
         {
             reason.append(get(134));
         }
@@ -85,8 +101,7 @@ class ClueCandidateProvider implements CandidateProvider
             reason.append(get(1362))
                     .append(step.getKind()).append(get(1363));
 
-        boolean hardcore = context.accountMode() == AccountMode.HARDCORE_IRONMAN
-                || context.accountMode() == AccountMode.HARDCORE_GROUP_IRONMAN;
+        boolean hardcore = context.accountMode().isHardcore();
         boolean wildernessHold = step != null && step.wilderness
                 && (!context.allowsWilderness() || hardcore);
         if (wildernessHold)
@@ -115,7 +130,7 @@ class ClueCandidateProvider implements CandidateProvider
             title = "Hold " + type + get(1364);
             candidateId = get(1644);
             guidance = new Guidance(
-                    context.accountMode() == AccountMode.ULTIMATE_IRONMAN
+                    context.accountMode().isUltimateIronman()
                             ? get(140)
                             : get(141),
                     supplies(step), step.location,
@@ -152,8 +167,7 @@ class ClueCandidateProvider implements CandidateProvider
                         : Safety.harmless(
                                 tier == ClueTier.BEGINNER),
                 StrategicValue.builder()
-                        .accountModeFit(context.accountMode()
-                                == AccountMode.ULTIMATE_IRONMAN ? -0.35 : 0.0)
+                        .accountModeFit(context.accountMode().isUltimateIronman() ? -0.35 : 0.0)
                         .riskBurden(step != null && (step.wilderness
                                 || step.hasEnemy()) ? 0.8 : 0.0)
                         .opportunityCost(context.intent()
@@ -218,7 +232,8 @@ class CollectionLogCandidateProvider implements CandidateProvider
             var missing = total - complete;
             if (!context.collectionist() && missing > 3) continue;
 
-            var id = "collection-log:" + slug(category);
+            var id = "collection-log:" + Names.slug(
+                    category == null ? "unknown" : category);
             if (context.preferenceProfile().isOnCooldown(id)) continue;
             var percent = complete * 100.0 / total;
             var score = 20.0 + min(20.0, percent * 0.20);
@@ -240,17 +255,9 @@ class CollectionLogCandidateProvider implements CandidateProvider
             ));
         }
 
-        result.sort(Comparator.comparingDouble(Recommendation::getScore).reversed());
-        if (result.size() > 3) return new ArrayList<>(result.subList(0, 3));
-        return result;
+        return CandidateProvider.topByScore(result, 3);
     }
 
-    private static String slug(String value)
-    {
-        return value == null ? "unknown" : value.toLowerCase()
-                .replaceAll("[^a-z0-9]+", "-")
-                .replaceAll("^-|-$", "");
-    }
 }
 
 /** Surfaces the next claimable Combat Achievement reward tier. */
@@ -297,7 +304,7 @@ class CombatAchievementCandidateProvider implements CandidateProvider
 
         result.add(new Recommendation(
                 id,
-                get(1367) + pretty(next.name()),
+                get(1367) + CandidateProvider.pretty(next),
                 get(1368) + gap + " point"
                         + (gap == 1 ? "" : "s")
                         + get(131),
@@ -309,11 +316,6 @@ class CombatAchievementCandidateProvider implements CandidateProvider
         return result;
     }
 
-    private static String pretty(String value)
-    {
-        var lower = value.toLowerCase();
-        return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
-    }
 }
 
 /** Ranks the next unfinished tier across all 12 Achievement Diary regions. */
@@ -368,7 +370,7 @@ class DiaryCandidateProvider implements CandidateProvider
                     continue;
                 result.add(new Recommendation(
                         verifyId,
-                        "Check " + pretty(next.name()) + " " + region + " Diary",
+                        "Check " + CandidateProvider.pretty(next) + " " + region + " Diary",
                         get(205),
                         score,
                         Confidence.CHECK_NEEDED,
@@ -387,7 +389,7 @@ class DiaryCandidateProvider implements CandidateProvider
 
             result.add(new Recommendation(
                     ready.getId(),
-                    "Complete a " + pretty(next.name()) + " " + region + " task",
+                    "Complete a " + CandidateProvider.pretty(next) + " " + region + " task",
                     get(209),
                     score,
                     Confidence.VERIFIED,
@@ -400,9 +402,7 @@ class DiaryCandidateProvider implements CandidateProvider
             ));
         }
 
-        result.sort(Comparator.comparingDouble(Recommendation::getScore).reversed());
-        if (result.size() > 5) return new ArrayList<>(result.subList(0, 5));
-        return result;
+        return CandidateProvider.topByScore(result, 5);
     }
 
     private static DiaryTaskDefinition firstReadyIncomplete(
@@ -435,8 +435,16 @@ class DiaryCandidateProvider implements CandidateProvider
                             && !(requirement.isStartedOnly()
                             && status == QuestStatus.IN_PROGRESS)) return false;
                     break;
-                case COMBAT_LEVEL:
                 case QUEST_POINTS:
+                    SlayerSnapshot slayer = context.data().slayer();
+                    if (slayer == null || slayer.getQuestPoints() == null
+                            || slayer.getQuestPoints() < requirement.getLevel())
+                        return false;
+                    break;
+                case COMBAT_LEVEL:
+                    if (SlayerMasterCatalog.combatLevel(account)
+                            < requirement.getLevel()) return false;
+                    break;
                 case ALTERNATIVE_CHECK:
                 default:
                     return false;
@@ -456,6 +464,12 @@ class DiaryCandidateProvider implements CandidateProvider
             else if (requirement.getKind() == DiaryTaskRequirement.Kind.QUEST)
                 values.add(requirement.getQuest()
                         + (requirement.isStartedOnly() ? " started" : " complete"));
+            else if (requirement.getKind()
+                    == DiaryTaskRequirement.Kind.QUEST_POINTS)
+                values.add(requirement.getLevel() + " quest points");
+            else if (requirement.getKind()
+                    == DiaryTaskRequirement.Kind.COMBAT_LEVEL)
+                values.add(requirement.getLevel() + " combat");
         }
         return values.isEmpty()
                 ? get(212)
@@ -481,11 +495,6 @@ class DiaryCandidateProvider implements CandidateProvider
         }
     }
 
-    private static String pretty(String value)
-    {
-        var lower = value.toLowerCase();
-        return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
-    }
 }
 
 /** Surfaces a practical next gear tier without pretending a universal BIS exists. */
@@ -533,9 +542,8 @@ class GearCandidateProvider implements CandidateProvider
                     && !(context.goal() == GoalType.RAID_READY
                     && entry.style == CombatStyle.HYBRID)) continue;
             if (mode.isIronLike() && !entry.selfSourceFriendly) continue;
-            if (mode == AccountMode.ULTIMATE_IRONMAN && !entry.uimFriendly) continue;
-            if ((mode == AccountMode.HARDCORE_IRONMAN
-                    || mode == AccountMode.HARDCORE_GROUP_IRONMAN)
+            if (mode.isUltimateIronman() && !entry.uimFriendly) continue;
+            if (mode.isHardcore()
                     && !entry.isHardcoreSafe()) continue;
 
             var id = "gear:" + entry.id;
@@ -556,7 +564,8 @@ class GearCandidateProvider implements CandidateProvider
 
             result.add(new Recommendation(
                     id,
-                    "Gear path: " + pretty(entry.tier) + " " + pretty(entry.style),
+                    "Gear path: " + CandidateProvider.pretty(entry.tier) + " "
+                            + CandidateProvider.pretty(entry.style),
                     entry.getWeaponGuidance() + ". " + entry.note
                             + buildNote
                             + get(1290)
@@ -569,9 +578,7 @@ class GearCandidateProvider implements CandidateProvider
             ));
         }
 
-        result.sort(Comparator.comparingDouble(Recommendation::getScore).reversed());
-        if (result.size() > 2) return new ArrayList<>(result.subList(0, 2));
-        return result;
+        return CandidateProvider.topByScore(result, 2);
     }
 
     private Guidance acquisitionGuidance(
@@ -605,7 +612,7 @@ class GearCandidateProvider implements CandidateProvider
         else if (mode.usesGrandExchange())
             action = get(258) + next
                     + get(259);
-        else if (mode == AccountMode.ULTIMATE_IRONMAN)
+        else if (mode.isUltimateIronman())
             action = get(260)
                     + next + get(261);
         else
@@ -680,39 +687,16 @@ class GearCandidateProvider implements CandidateProvider
         return CombatStyle.MELEE_SLASH;
     }
 
-    private static String pretty(Enum<?> value)
-    {
-        var text = value.name().toLowerCase().replace('_', ' ');
-        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
-    }
 }
 
 /** Turns verified POH absence into one concrete build or verification action. */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class InfrastructureCandidateProvider implements CandidateProvider
 {
     private final InfrastructureMilestoneCatalog catalog;
     private final InfrastructureUnlockValueService values;
     private final UimRecurringPressureService recurringPressure;
-
-    @Inject
-    public InfrastructureCandidateProvider(
-            InfrastructureMilestoneCatalog catalog,
-            InfrastructureUnlockValueService values,
-            UimRecurringPressureService recurringPressure)
-    {
-        this.catalog = catalog;
-        this.values = values;
-        this.recurringPressure = recurringPressure == null
-                ? new UimRecurringPressureService() : recurringPressure;
-    }
-
-    public InfrastructureCandidateProvider(
-            InfrastructureMilestoneCatalog catalog,
-            InfrastructureUnlockValueService values)
-    {
-        this(catalog, values, new UimRecurringPressureService());
-    }
 
     @Override
     public List<Recommendation> candidates(StrategyContext context)
@@ -730,7 +714,8 @@ class InfrastructureCandidateProvider implements CandidateProvider
         }
 
         UimRecurringPressureAssessment pressure =
-                recurringPressure.observe(context);
+                context.accountMode().isUltimateIronman()
+                        ? recurringPressure.observe(context) : null;
 
         for (InfrastructureMilestone definition : catalog.all())
         {
@@ -746,8 +731,7 @@ class InfrastructureCandidateProvider implements CandidateProvider
     private static Recommendation verificationCandidate(
             StrategyContext context)
     {
-        double modeValue = context.accountMode()
-                == AccountMode.ULTIMATE_IRONMAN ? 0.9
+        double modeValue = context.accountMode().isUltimateIronman() ? 0.9
                 : AccountModePolicy.requiresSelfSourcing(
                         context.accountMode()) ? 0.55 : 0.25;
         return new Recommendation(
@@ -778,7 +762,7 @@ class InfrastructureCandidateProvider implements CandidateProvider
         double utility = assessment.strategicValue.ordinal()
                 / (double) Priority.CRITICAL.ordinal();
         var score = 31.0 + utility * 26.0;
-        if (context.accountMode() == AccountMode.ULTIMATE_IRONMAN)
+        if (context.accountMode().isUltimateIronman())
             score += 8.0;
         else if (AccountModePolicy.requiresSelfSourcing(context.accountMode()))
             score += 3.0;
@@ -793,7 +777,7 @@ class InfrastructureCandidateProvider implements CandidateProvider
                         InfraBenefit.STORAGE));
         if (recurringRelief) score += 12.0;
 
-        String modeReason = context.accountMode() == AccountMode.ULTIMATE_IRONMAN
+        String modeReason = context.accountMode().isUltimateIronman()
                 ? get(312)
                 : AccountModePolicy.requiresSelfSourcing(context.accountMode())
                 ? get(313)
@@ -816,8 +800,7 @@ class InfrastructureCandidateProvider implements CandidateProvider
                 Safety.skill(false, CONSTRUCTION),
                 StrategicValue.builder()
                         .infrastructureValue(utility)
-                        .accountModeFit(context.accountMode()
-                                == AccountMode.ULTIMATE_IRONMAN
+                        .accountModeFit(context.accountMode().isUltimateIronman()
                                 ? utility : utility * 0.55)
                         .setupReuse(utility * 0.7)
                         .resourceFit(expensiveSetup(definition.id)
@@ -895,8 +878,7 @@ class MinigameCandidateProvider implements CandidateProvider
             if (definition.primarySkill != null
                     && account.level(definition.primarySkill)
                     < definition.getMinimumLevel()) continue;
-            if ((mode == AccountMode.HARDCORE_IRONMAN
-                    || mode == AccountMode.HARDCORE_GROUP_IRONMAN)
+            if (mode.isHardcore()
                     && definition.riskLevel == RiskLevel.HIGH) continue;
 
             var id = "minigame:" + definition.id;
@@ -939,9 +921,7 @@ class MinigameCandidateProvider implements CandidateProvider
             ));
         }
 
-        result.sort(Comparator.comparingDouble(Recommendation::getScore).reversed());
-        if (result.size() > 4) return new ArrayList<>(result.subList(0, 4));
-        return result;
+        return CandidateProvider.topByScore(result, 4);
     }
 
     private static Guidance verificationGuidance(
@@ -984,8 +964,7 @@ class MinigameCandidateProvider implements CandidateProvider
             tree = "yew trees";
             location = get(355);
         }
-        boolean uim = AccountMode.fromTypeCode(account.modeCode())
-                == AccountMode.ULTIMATE_IRONMAN;
+        boolean uim = AccountMode.from(account).isUltimateIronman();
         String loop = uim
                 ? get(356) + tree
                         + get(357)
@@ -1049,8 +1028,7 @@ class MoneyMakingCandidateProvider implements CandidateProvider
             if (method.primarySkill != null
                     && account.level(method.primarySkill) < method.getMinimumLevel()) continue;
             if (method.wilderness && !context.allowsWilderness()) continue;
-            if ((mode == AccountMode.HARDCORE_IRONMAN
-                    || mode == AccountMode.HARDCORE_GROUP_IRONMAN)
+            if (mode.isHardcore()
                     && (method.wilderness
                     || method.riskLevel == RiskLevel.HIGH
                     || method.riskLevel == RiskLevel.IRREVERSIBLE)) continue;
@@ -1087,9 +1065,7 @@ class MoneyMakingCandidateProvider implements CandidateProvider
             ));
         }
 
-        result.sort(Comparator.comparingDouble(Recommendation::getScore).reversed());
-        if (result.size() > 4) return new ArrayList<>(result.subList(0, 4));
-        return result;
+        return CandidateProvider.topByScore(result, 4);
     }
 
     private static Guidance guidanceFor(
@@ -1098,9 +1074,7 @@ class MoneyMakingCandidateProvider implements CandidateProvider
         if (method == null || context == null) return null;
         if (!get(1802).equals(method.id)) return null;
         var mode = context.accountMode();
-        if (!mode.isIronLike()
-                || mode == AccountMode.HARDCORE_IRONMAN
-                || mode == AccountMode.HARDCORE_GROUP_IRONMAN
+        if (!mode.isIronLike() || mode.isHardcore()
                 || context.data().account().level(
                         Skill.AGILITY) < 60)
         {
@@ -1202,7 +1176,7 @@ class ProgressionUpgradeCandidateProvider implements CandidateProvider
         private boolean owns(String... names)
         {
             if (items.has(names)) return true;
-            if (mode != AccountMode.ULTIMATE_IRONMAN) return false;
+            if (!mode.isUltimateIronman()) return false;
             for (String name : names)
             {
                 if (items.restrictedQuantity(name) > 0) return true;
@@ -1251,7 +1225,7 @@ class ProgressionUpgradeCandidateProvider implements CandidateProvider
             // Retrieval-only UIM storage proves the item exists but does not
             // make it usable now; emit the retrieval action in that case.
             if (!eligible(id) || !questComplete(quest) || items.has(item)) return;
-            boolean retrieval = mode == AccountMode.ULTIMATE_IRONMAN
+            boolean retrieval = mode.isUltimateIronman()
                     && items.restrictedQuantity(item) > 0;
             add(id, (retrieval ? "Retrieve " : "Recover ") + item,
                     quest + get(457), 34.0,
@@ -1259,7 +1233,7 @@ class ProgressionUpgradeCandidateProvider implements CandidateProvider
                             : Confidence.CHECK_NEEDED,
                     new Guidance(retrieval
                             ? get(455) + item + get(456) : action,
-                            supplies + (mode == AccountMode.ULTIMATE_IRONMAN
+                            supplies + (mode.isUltimateIronman()
                                     ? get(454) : ""),
                             get(458), note),
                     Safety.verifiedSafe(false));
@@ -1274,7 +1248,7 @@ class ProgressionUpgradeCandidateProvider implements CandidateProvider
                     || owns("Dragon scimitar", "Abyssal whip",
                             get(1838), get(1395))) return;
             var cash = verifiedCoins(100_000L);
-            String setup = mode == AccountMode.ULTIMATE_IRONMAN
+            String setup = mode.isUltimateIronman()
                     ? get(459) : get(460);
             add(id, get(1396), get(461), 42.0,
                     cash ? Confidence.VERIFIED : Confidence.CHECK_NEEDED,
@@ -1334,8 +1308,8 @@ class ProgressionUpgradeCandidateProvider implements CandidateProvider
             if (goalIs(GoalType.GEAR_TARGET, GoalType.RAID_READY)) score += 10.0;
             add(id, get(1400), get(487), score,
                     Confidence.VERIFIED,
-                    new Guidance(get(482), get(483)
-                            + (defencePure ? get(480) : get(481)),
+                    new Guidance(get(482), (defencePure
+                            ? get(480) : get(481)) + " " + get(483),
                             get(484), get(485)),
                     Safety.verifiedSafe(false));
         }
@@ -1472,11 +1446,10 @@ class ProgressionUpgradeCandidateProvider implements CandidateProvider
                         Safety.potentiallyIrreversible(false));
                 return;
             }
-            boolean hardcore = mode == AccountMode.HARDCORE_IRONMAN
-                    || mode == AccountMode.HARDCORE_GROUP_IRONMAN;
-            boolean deathStorage = mode == AccountMode.ULTIMATE_IRONMAN
+            boolean hardcore = mode.isHardcore();
+            boolean deathStorage = mode.isUltimateIronman()
                     && data.storage() != null
-                    && !data.storage().getDeathStorageItems().isEmpty();
+                    && data.storage().hasDeathStorageItems();
             add(id, get(1417), get(529), score,
                     hardcore || deathStorage ? Confidence.CHECK_NEEDED
                             : Confidence.VERIFIED,
@@ -1574,8 +1547,7 @@ class PvmCandidateProvider implements CandidateProvider
                 if (account == null || !ContentAccessRules.isContentAvailable(
                         account.membership(), definition.freeToPlay)) continue;
                 if (definition.wilderness && !context.allowsWilderness()) continue;
-                if ((mode == AccountMode.HARDCORE_IRONMAN
-                        || mode == AccountMode.HARDCORE_GROUP_IRONMAN)
+                if (mode.isHardcore()
                         && !definition.isHardcoreSafeByDefault()) continue;
             }
             else continue; // Unknown/future metadata cannot prove beta readiness.
@@ -1635,7 +1607,7 @@ class PvmCandidateProvider implements CandidateProvider
                     id,
                     "Do " + title,
                     ready
-                            ? get(434)
+                            ? (moonsGoal ? get(1994) : get(434))
                             : get(435),
                     score,
                     ready ? Confidence.VERIFIED
@@ -1756,25 +1728,13 @@ class PvmCandidateProvider implements CandidateProvider
  * therefore cannot occupy the primary DO NEXT slot.</p>
  */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class QuestCandidateProvider implements CandidateProvider
 {
     private final QuestPriorityCatalog priorityCatalog;
     private final QuestKnowledgeCatalog knowledgeCatalog;
     private final QuestRequirementResolver requirementResolver;
     private final GoalDependencyProvenanceService goalProvenanceService;
-
-    @Inject
-    public QuestCandidateProvider(QuestPriorityCatalog priorityCatalog,
-            QuestKnowledgeCatalog knowledgeCatalog,
-            QuestRequirementResolver requirementResolver,
-            GoalDependencyProvenanceService goalProvenanceService)
-    {
-        this.priorityCatalog = priorityCatalog;
-        this.knowledgeCatalog = knowledgeCatalog;
-        this.requirementResolver = requirementResolver;
-        this.goalProvenanceService = goalProvenanceService == null
-                ? new GoalDependencyProvenanceService() : goalProvenanceService;
-    }
 
     @Override
     public List<Recommendation> candidates(StrategyContext context)
@@ -1815,7 +1775,8 @@ class QuestCandidateProvider implements CandidateProvider
                 continue;
             }
 
-            var id = "quest:" + slug(questName);
+            var id = "quest:" + Names.slug(
+                    questName == null ? "unknown" : questName);
             if (preferences.isOnCooldown(id)) continue;
 
             QuestPriorityCatalog.QuestPriority priority =
@@ -1893,12 +1854,7 @@ class QuestCandidateProvider implements CandidateProvider
             ));
         }
 
-        result.sort(Comparator.comparingDouble(Recommendation::getScore).reversed());
-        if (result.size() > 8)
-        {
-            return new ArrayList<>(result.subList(0, 8));
-        }
-        return result;
+        return CandidateProvider.topByScore(result, 8);
     }
 
     private static double baseScore(QuestTolerance tolerance)
@@ -1911,13 +1867,6 @@ class QuestCandidateProvider implements CandidateProvider
             case NORMAL:
             default: return 31.0;
         }
-    }
-
-    private static String slug(String value)
-    {
-        return value == null ? "unknown" : value.toLowerCase()
-                .replaceAll("[^a-z0-9]+", "-")
-                .replaceAll("^-|-$", "");
     }
 
     private Set<String> neededPrerequisites(QuestSnapshot quests)
@@ -1965,7 +1914,7 @@ class ResourceDetourCandidateProvider
         if (!ContentAccessRules.hasVerifiedMembership(
                 account.membership())) return result;
         var mode = context.accountMode();
-        if (!mode.isIronLike() || mode == AccountMode.ULTIMATE_IRONMAN)
+        if (!mode.isIronLike() || mode.isUltimateIronman())
         {
             return result;
         }
@@ -2030,8 +1979,7 @@ class ResourceDetourCandidateProvider
                 "Yew logs", "Teak logs", "Mahogany logs");
         if (firemaking >= 50 && firemaking < 80 && logs < 100
                 && account.membership() == Membership.P2P
-                && context.accountMode() != AccountMode.HARDCORE_IRONMAN
-                && context.accountMode() != AccountMode.HARDCORE_GROUP_IRONMAN)
+                && !context.accountMode().isHardcore())
         {
             var id = get(1958);
             if (!context.preferenceProfile().isOnCooldown(id))
@@ -2084,20 +2032,10 @@ class ResourceDetourCandidateProvider
 
 /** Exposes the single current Slayer state-machine action to the shared queue. */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class SlayerCandidateProvider implements CandidateProvider
 {
     private final SlayerStrategist strategist;
-
-    @Inject
-    public SlayerCandidateProvider(SlayerStrategist strategist)
-    {
-        this.strategist = strategist == null ? new SlayerStrategist() : strategist;
-    }
-
-    public SlayerCandidateProvider()
-    {
-        this(new SlayerStrategist());
-    }
 
     @Override
     public Set<String> supersededCandidateIds()
@@ -2127,7 +2065,8 @@ class SlayerCandidateProvider implements CandidateProvider
         }
         else if (result.getAssignmentState() == SlayerState.CHOICE_PENDING)
         {
-            id = get(1971);
+            id = result.getRecommendedOffer() == null
+                    ? "verify:slayer-choice" : get(1971);
             title = result.getRecommendedOffer() == null
                     ? get(1461)
                     : "Choose " + result.getRecommendedOffer().taskName

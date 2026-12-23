@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 1,
+  "domain": "fletching-normal-bows",
+  "reviewedDate": "2026-12-06",
+  "license": "OSRS Wiki text: CC BY-NC-SA 3.0",
+  "acquiredFrom": "https://oldschool.runescape.wiki/api.php",
+  "retrievalMethod": "MediaWiki Action API latest revision candidate, locally pinned after review",
+  "sourceConfidence": "DIRECT_SOURCE_REVIEWED",
+  "runtimeNetworking": false,
+  "records": [
+    {"recipeId": "shortbow_cutting", "match": "shortbow (u)", "outputPage": "Shortbow (u)", "materialPage": "Logs"},
+    {"recipeId": "longbow_cutting", "match": "longbow (u)", "outputPage": "Longbow (u)", "materialPage": "Logs"},
+    {"recipeId": "oak_shortbow_cutting", "match": "oak shortbow (u)", "outputPage": "Oak shortbow (u)", "materialPage": "Oak logs"},
+    {"recipeId": "oak_longbow_cutting", "match": "oak longbow (u)", "outputPage": "Oak longbow (u)", "materialPage": "Oak logs"},
+    {"recipeId": "willow_shortbow_cutting", "match": "willow shortbow (u)", "outputPage": "Willow shortbow (u)", "materialPage": "Willow logs"},
+    {"recipeId": "willow_longbow_cutting", "match": "willow longbow (u)", "outputPage": "Willow longbow (u)", "materialPage": "Willow logs"},
+    {"recipeId": "maple_shortbow_cutting", "match": "maple shortbow (u)", "outputPage": "Maple shortbow (u)", "materialPage": "Maple logs"},
+    {"recipeId": "maple_longbow_cutting", "match": "maple longbow (u)", "outputPage": "Maple longbow (u)", "materialPage": "Maple logs"},
+    {"recipeId": "yew_shortbow_cutting", "match": "yew shortbow (u)", "outputPage": "Yew shortbow (u)", "materialPage": "Yew logs"},
+    {"recipeId": "yew_longbow_cutting", "match": "yew longbow (u)", "outputPage": "Yew longbow (u)", "materialPage": "Yew logs"},
+    {"recipeId": "magic_shortbow_cutting", "match": "magic shortbow (u)", "outputPage": "Magic shortbow (u)", "materialPage": "Magic logs"},
+    {"recipeId": "magic_longbow_cutting", "match": "magic longbow (u)", "outputPage": "Magic longbow (u)", "materialPage": "Magic logs"}
+  ],
+  "toolPage": "Knife",
+  "materialPageMembership": {
+    "Logs": false,
+    "Oak logs": false,
+    "Willow logs": false,
+    "Maple logs": false,
+    "Yew logs": false,
+    "Magic logs": true
+  },
+  "pages": [
+    {
+      "title": "Knife",
+      "url": "https://oldschool.runescape.wiki/w/Knife",
+      "revision": 15397793,
+      "timestamp": "2026-11-09T22:48:20Z",
+      "wikitextSha256": "31d10a6e4d83bb920b9c3b628f98dbcab72c495af6c64ca408c697c4c7bfa44a",
+      "item": {
+        "name": "Knife",
+        "id": 946,
+        "members": false,
+        "stackable": false
+      }
+    },
+    {
+      "title": "Logs",
+      "url": "https://oldschool.runescape.wiki/w/Logs",
+      "revision": 15396816,
+      "timestamp": "2026-11-08T15:02:48Z",
+      "wikitextSha256": "ca2b4e7a42ae9de994c3a847f0b7b1af205ae38eabea8a2831b55e161e8da92d",
+      "item": {
+        "name": "Logs",
+        "id": 1511,
+        "members": false,
+        "stackable": false
+      }
+    },
+    {
+      "title": "Longbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Longbow_(u)",
+      "revision": 15414426,
+      "timestamp": "2026-11-24T20:55:40Z",
+      "wikitextSha256": "8010fc71d09f277650bae47dc678b0289c83e29e2411c74518848e18ce16bab0",
+      "item": {
+        "name": "Longbow (u)",
+        "id": 48,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 10,
+        "xp": "10",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Logs",
+        "materialQuantity": 1,
+        "output": "Longbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Magic logs",
+      "url": "https://oldschool.runescape.wiki/w/Magic_logs",
+      "revision": 15265259,
+      "timestamp": "2026-07-16T14:59:16Z",
+      "wikitextSha256": "d5af0f03804fdc77e2f74d998b7b49929ae18e0e4c043987af7776c511364c3d",
+      "item": {
+        "name": "Magic logs",
+        "id": 1513,
+        "members": true,
+        "stackable": false
+      }
+    },
+    {
+      "title": "Magic longbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Magic_longbow_(u)",
+      "revision": 15272120,
+      "timestamp": "2026-07-22T13:17:01Z",
+      "wikitextSha256": "2ac7c59839b42d0a8077f7a32719101ec4b6f77a78da9c893bc21becf05cae37",
+      "item": {
+        "name": "Magic longbow (u)",
+        "id": 70,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 85,
+        "xp": "91.5",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Magic logs",
+        "materialQuantity": 1,
+        "output": "Magic longbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Magic shortbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Magic_shortbow_(u)",
+      "revision": 15185211,
+      "timestamp": "2026-04-22T03:10:20Z",
+      "wikitextSha256": "60677fedae89e73fe74c081f989e48047dea4a6aa21485c8d72dba0dd0664a51",
+      "item": {
+        "name": "Magic shortbow (u)",
+        "id": 72,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 80,
+        "xp": "83.3",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Magic logs",
+        "materialQuantity": 1,
+        "output": "Magic shortbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Maple logs",
+      "url": "https://oldschool.runescape.wiki/w/Maple_logs",
+      "revision": 15396835,
+      "timestamp": "2026-11-08T15:37:55Z",
+      "wikitextSha256": "ea6325c2f1fb890091aa21da6c24ddf6e93a778eac6e6581cef76522d348c7ee",
+      "item": {
+        "name": "Maple logs",
+        "id": 1517,
+        "members": false,
+        "stackable": false
+      }
+    },
+    {
+      "title": "Maple longbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Maple_longbow_(u)",
+      "revision": 15272118,
+      "timestamp": "2026-07-22T13:16:57Z",
+      "wikitextSha256": "b574cc30e858ba0e31ca9490100c5ce04d7a8e0fef535bbc64529249ada87eaf",
+      "item": {
+        "name": "Maple longbow (u)",
+        "id": 62,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 55,
+        "xp": "58.3",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Maple logs",
+        "materialQuantity": 1,
+        "output": "Maple longbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Maple shortbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Maple_shortbow_(u)",
+      "revision": 15184137,
+      "timestamp": "2026-04-22T03:00:26Z",
+      "wikitextSha256": "9500dbb7d13ab62f4b5dc50bca52c4f932d818c911391f1a0eee1fd6a7e3bcf5",
+      "item": {
+        "name": "Maple shortbow (u)",
+        "id": 64,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 50,
+        "xp": "50",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Maple logs",
+        "materialQuantity": 1,
+        "output": "Maple shortbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Oak logs",
+      "url": "https://oldschool.runescape.wiki/w/Oak_logs",
+      "revision": 15396833,
+      "timestamp": "2026-11-08T15:35:32Z",
+      "wikitextSha256": "e56ef4c01ad60c2b0d91bcde9c808462fcc284201420b349805a31b85148e3a1",
+      "item": {
+        "name": "Oak logs",
+        "id": 1521,
+        "members": false,
+        "stackable": false
+      }
+    },
+    {
+      "title": "Oak longbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Oak_longbow_(u)",
+      "revision": 15272112,
+      "timestamp": "2026-07-22T13:16:28Z",
+      "wikitextSha256": "d1f0536b3bbe4fb4d98303a24e9104b3f1d4f8659d1893fab46fee5a86d9accd",
+      "item": {
+        "name": "Oak longbow (u)",
+        "id": 56,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 25,
+        "xp": "25",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Oak logs",
+        "materialQuantity": 1,
+        "output": "Oak longbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Oak shortbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Oak_shortbow_(u)",
+      "revision": 15183291,
+      "timestamp": "2026-04-22T02:52:49Z",
+      "wikitextSha256": "3a18e974c4773e54c5443f85566554f94806aa9ee75ba6bf60b4a16d11d779b6",
+      "item": {
+        "name": "Oak shortbow (u)",
+        "id": 54,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 20,
+        "xp": "16.5",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Oak logs",
+        "materialQuantity": 1,
+        "output": "Oak shortbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Shortbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Shortbow_(u)",
+      "revision": 15414427,
+      "timestamp": "2026-11-24T20:55:48Z",
+      "wikitextSha256": "e7d6a32c773ab50e4b4f9daf2b0f431a142699504ba08ff53e81e8e9886eb07b",
+      "item": {
+        "name": "Shortbow (u)",
+        "id": 50,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 5,
+        "xp": "5",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Logs",
+        "materialQuantity": 1,
+        "output": "Shortbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Willow logs",
+      "url": "https://oldschool.runescape.wiki/w/Willow_logs",
+      "revision": 15396834,
+      "timestamp": "2026-11-08T15:37:00Z",
+      "wikitextSha256": "515a56ae44f0682404aa898326c0ccf06d5e8b1c4d7dffd1f37405f7ff1b9754",
+      "item": {
+        "name": "Willow logs",
+        "id": 1519,
+        "members": false,
+        "stackable": false
+      }
+    },
+    {
+      "title": "Willow longbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Willow_longbow_(u)",
+      "revision": 15272117,
+      "timestamp": "2026-07-22T13:16:55Z",
+      "wikitextSha256": "af95af64ff554c699b447b79892f793570ca9c2f4fdbb673d963e814a09a0e67",
+      "item": {
+        "name": "Willow longbow (u)",
+        "id": 58,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 40,
+        "xp": "41.5",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Willow logs",
+        "materialQuantity": 1,
+        "output": "Willow longbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Willow shortbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Willow_shortbow_(u)",
+      "revision": 15185210,
+      "timestamp": "2026-04-22T03:10:20Z",
+      "wikitextSha256": "1978ffdf5af2aaac597286e283642ee6ab980ee38a80cf347c3b6ca6c483509c",
+      "item": {
+        "name": "Willow shortbow (u)",
+        "id": 60,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 35,
+        "xp": "33.3",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Willow logs",
+        "materialQuantity": 1,
+        "output": "Willow shortbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Yew logs",
+      "url": "https://oldschool.runescape.wiki/w/Yew_logs",
+      "revision": 15396836,
+      "timestamp": "2026-11-08T15:39:10Z",
+      "wikitextSha256": "e37c0d159b8454032549fdecf9c41b63632dbc3df61cc05181f89bf994c854c5",
+      "item": {
+        "name": "Yew logs",
+        "id": 1515,
+        "members": false,
+        "stackable": false
+      }
+    },
+    {
+      "title": "Yew longbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Yew_longbow_(u)",
+      "revision": 15272119,
+      "timestamp": "2026-07-22T13:16:59Z",
+      "wikitextSha256": "6fd2ac54d5254fbfdfa375171fce946e6b6a5e35d15f8fd7d17c8d4f759e28ab",
+      "item": {
+        "name": "Yew longbow (u)",
+        "id": 66,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 70,
+        "xp": "75",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Yew logs",
+        "materialQuantity": 1,
+        "output": "Yew longbow (u)",
+        "outputQuantity": 1
+      }
+    },
+    {
+      "title": "Yew shortbow (u)",
+      "url": "https://oldschool.runescape.wiki/w/Yew_shortbow_(u)",
+      "revision": 15184282,
+      "timestamp": "2026-04-22T03:01:45Z",
+      "wikitextSha256": "70db5ee210b43496b94de915f5412cca0d8a06bfd35aa2fe467e968ea4227d6d",
+      "item": {
+        "name": "Yew shortbow (u)",
+        "id": 68,
+        "members": true,
+        "stackable": false
+      },
+      "recipe": {
+        "skill": "Fletching",
+        "level": 65,
+        "xp": "67.5",
+        "members": true,
+        "ticks": 3,
+        "tool": "Knife",
+        "facility": "",
+        "material": "Yew logs",
+        "materialQuantity": 1,
+        "output": "Yew shortbow (u)",
+        "outputQuantity": 1
+      }
+    }
+  ]
+}

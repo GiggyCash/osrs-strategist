@@ -1,8 +1,10 @@
 package compass;
 
 import java.util.*;
+import lombok.*;
 
 /** One evaluated contract shared by selection, final actionability and rendering. */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class MethodReadiness
 {
     final RequirementState access;
@@ -11,28 +13,22 @@ final class MethodReadiness
     final MethodIntelligenceCatalog.Method method;
     final MethodIntelligenceCatalog.Recipe recipe;
     final int batch;
-    final int reviewLevel, currentXp;
     final String reason;
-
-    MethodReadiness(RequirementState access, MethodPreparation preparation, MethodCapacity capacity,
-            MethodIntelligenceCatalog.Method method, MethodIntelligenceCatalog.Recipe recipe,
-            int batch, String reason, int reviewLevel, int currentXp)
-    {
-        this.access = access;
-        this.preparation = preparation;
-        this.capacity = capacity;
-        this.method = method;
-        this.recipe = recipe;
-        this.batch = batch;
-        this.reason = reason;
-        this.reviewLevel = reviewLevel;
-        this.currentXp = currentXp;
-    }
+    final int reviewLevel, currentXp;
+    final MethodIntelligenceCatalog.Economics economics; // null is unknown, not zero cost or zero returns.
+    final MethodIntelligenceCatalog.Recipe nextUnlock;
 
     boolean actionable()
     {
         return access == RequirementState.VERIFIED && preparation != null && preparation.feasible()
                 && capacity != null && capacity.working == RequirementState.VERIFIED;
+    }
+
+    String nextUnlockName()
+    {
+        if (nextUnlock == null) return null;
+        String value = nextUnlock.inputRecipe == null ? nextUnlock.action : nextUnlock.inputRecipe;
+        return Character.toUpperCase(value.charAt(0)) + value.substring(1);
     }
 
     List<EvidenceCheck> checks()

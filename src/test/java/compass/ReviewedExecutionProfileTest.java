@@ -13,13 +13,17 @@ public class ReviewedExecutionProfileTest
     @Test
     public void migratedProfilesUseReviewedIdsWithoutDuplicateRules()
     {
-        String[] ids = {"fletching_darts", "cooking_f2p_fish", "cooking_f2p_fish_baseline", "cooking_wines"};
-        String[] names = {"Bronze dart", "Salmon", "Salmon", "Jug of wine"};
+        String[] ids = {"fletching_darts", "cooking_f2p_fish",
+                "cooking_f2p_fish_baseline", "cooking_wines",
+                "hunter_birdhouses"};
+        String[] names = {"Bronze dart", "Salmon", "Salmon", "Jug of wine",
+                "Redwood Bird House"};
+        Skill[] skills = {Skill.FLETCHING, Skill.COOKING, Skill.COOKING,
+                Skill.COOKING, Skill.HUNTER};
         for (int i = 0; i < ids.length; i++)
         {
             MethodProfile profile = profiles.forMethod(ids[i]);
-            Skill skill = i == 0 ? Skill.FLETCHING : Skill.COOKING;
-            ActionDef action = action(skill, names[i], 1);
+            ActionDef action = action(skills[i], names[i], 1);
             assertNotNull(profile.reviewedRecipes);
             assertTrue(profile.inputs.isEmpty());
             List<MethodInput> inputs = resolver.profileInputs(profile, action, 10, Membership.P2P);
@@ -51,7 +55,7 @@ public class ReviewedExecutionProfileTest
         MethodProfile profile = profiles.forMethod("fletching_darts");
         ActionDef unknown = action(Skill.FLETCHING, "Future bronze dart", 10000);
         ActionDef known = action(Skill.FLETCHING, "Bronze dart", 1.8f);
-        AdaptiveActionSelector selector = new AdaptiveActionSelector();
+        AdaptiveActionSelector selector = TestFixtures.adaptiveActionSelector();
         for (int mode : new int[] {0, 1, 2})
         {
             GameData data = MethodIntelligenceTest.data(mode, -1, Collections.emptyList(), Collections.emptyList());
@@ -76,7 +80,7 @@ public class ReviewedExecutionProfileTest
             for (int mode : new int[] {0, 1, 2})
             {
                 GameData data = MethodIntelligenceTest.data(mode, -1, Collections.emptyList(), Collections.emptyList());
-                assertNull(new AdaptiveActionSelector().select(data, profile,
+                assertNull(TestFixtures.adaptiveActionSelector().select(data, profile,
                         Collections.singletonList(action), 80, Membership.P2P, 0, 10000, 1, false));
             }
         }
@@ -111,7 +115,7 @@ public class ReviewedExecutionProfileTest
         for (int mode = 0; mode <= 6; mode++)
         {
             GameData data = MethodIntelligenceTest.data(mode, -1, Collections.emptyList(), Collections.emptyList());
-            assertSame(supported, new AdaptiveActionSelector().select(data, profile,
+            assertSame(supported, TestFixtures.adaptiveActionSelector().select(data, profile,
                     Arrays.asList(otherActivity, supported), 99, Membership.P2P, 0, 10000, 1, false));
         }
     }

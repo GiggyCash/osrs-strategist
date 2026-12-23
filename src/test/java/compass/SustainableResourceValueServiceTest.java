@@ -71,6 +71,7 @@ public class SustainableResourceValueServiceTest
         if (bank != null) data.bank(bank);
         return new StrategyContext(data.build(), StrategyMode.BALANCED,
                 SessionIntent.ONE_HOUR, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false, new PreferenceProfile());
+                GoalType.AUTOMATIC, false, false, false,
+                new PreferenceProfile());
     }
 }

@@ -72,4 +72,19 @@ public class SidebarAccessibilityTest
         assertTrue(text.getPreferredSize().height > standardHeight);
         assertEquals(130, text.getPreferredSize().width);
     }
+
+    @Test
+    public void chartLabelsFollowTheSelectedSidebarTextSize()
+    {
+        JPanel root = new JPanel();
+        JPanel nested = new JPanel();
+        ProgressChartPanel chart = new ProgressChartPanel();
+        nested.add(chart);
+        root.add(nested);
+        float standard = chart.getFont().getSize2D();
+
+        SidebarAccessibility.apply(root, SidebarTextSize.EXTRA_LARGE);
+
+        assertTrue(chart.getFont().getSize2D() > standard);
+    }
 }

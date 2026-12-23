@@ -15,11 +15,6 @@ public final class Presentation
 
     private Presentation() {}
 
-    public static String compactHtml(Recommendation recommendation)
-    {
-        return compactHtml(recommendation, null);
-    }
-
     public static String compactHtml(Recommendation recommendation,
             GoalRecommendationContext goalContext)
     {
@@ -79,44 +74,10 @@ public final class Presentation
         return text.toString();
     }
 
-    public static String detailedHtml(Recommendation recommendation)
-    {
-        return detailedHtml(recommendation, null);
-    }
-
-    public static String detailedHtml(Recommendation recommendation,
-            GoalRecommendationContext goalContext)
-    {
-        var text = new StringBuilder();
-        for (Section section : detailsSections(recommendation, goalContext))
-        {
-            if (text.length() > 0) appendBreak(text, 2);
-            text.append("<b>").append(escape(section.heading))
-                    .append("</b><br>").append(escape(section.getValue()));
-        }
-        return text.toString();
-    }
-
-    public static String compactText(Recommendation recommendation)
-    {
-        return toPlainText(compactHtml(recommendation));
-    }
-
     public static String compactText(Recommendation recommendation,
             GoalRecommendationContext goalContext)
     {
         return toPlainText(compactHtml(recommendation, goalContext));
-    }
-
-    public static String detailedText(Recommendation recommendation)
-    {
-        return toPlainText(detailedHtml(recommendation));
-    }
-
-    public static String detailedText(Recommendation recommendation,
-            GoalRecommendationContext goalContext)
-    {
-        return toPlainText(detailedHtml(recommendation, goalContext));
     }
 
     /** Compact decision sections, with complete typed preparation when setup is pending. */
@@ -130,16 +91,28 @@ public final class Presentation
             sections.add(new Section(
                     guidance.getRiskDisclosure().heading,
                     guidance.getRiskDisclosure().getMessage()));
-        if (goalContext != null && goalContext.hasProvenRelationship()
+        if (goalContext != null && goalContext.relationship != GoalRelation.AUTOMATIC
                 && hasText(goalContext.status))
             sections.add(new Section("GOAL",
                     compactSentence(goalContext.status, 160)));
 
         var why = playerWhy(recommendation);
+        CandidateComparison comparison = recommendation.plan() == null
+                ? null : recommendation.plan().comparison;
+        if (comparison != null)
+            why = compactSentence(why, 82) + " " + compactSentence(comparison.reason, 110);
         if (hasText(why))
-            sections.add(new Section("WHY", compactSentence(why, 140)));
+            sections.add(new Section("WHY", compactSentence(why, 195)));
 
         var plan = recommendation.plan();
+        MethodIntelligenceCatalog.Recipe nextUnlock = plan == null || plan.readiness == null
+                ? null : plan.readiness.nextUnlock;
+        if (nextUnlock != null && nextUnlock.level > recommendation.currentLevel)
+        {
+            sections.add(new Section("NEXT UNLOCK", plan.readiness.nextUnlockName() + " becomes available at "
+                    + nextUnlock.skill.getName() + " " + nextUnlock.level + ". Current level: "
+                    + recommendation.currentLevel + ". It is excluded until that requirement is met."));
+        }
         if (plan != null && plan.readiness != null && plan.readiness.actionable()
                 && plan.readiness.preparation.nextAction() != null)
         {
@@ -166,11 +139,15 @@ public final class Presentation
             sections.add(new Section("WHERE",
                     compactSentence(guidance.location, 140)));
 
-        String current = guidance != null
-                ? guidance.getAction() : recommendation.title;
+        boolean reviewedReady = plan != null && plan.readiness != null
+                && plan.readiness.actionable();
+        String current = reviewedReady
+                ? plan.readiness.processingAction(recommendation.targetLevel)
+                : guidance != null ? guidance.getAction()
+                : recommendation.title;
         if (hasText(current))
             sections.add(new Section("CURRENT STEP",
-                    compactSentence(current, 150)));
+                    reviewedReady ? current : compactSentence(current, 150)));
 
         if (sections.size() < 4 && hasText(recommendation.reason)
                 && recommendation.goalProvenance == null
@@ -309,7 +286,7 @@ public final class Presentation
     private static void appendGoalStatus(StringBuilder text,
             GoalRecommendationContext context)
     {
-        if (context == null || !context.hasProvenRelationship()
+        if (context == null || context.provenance == null
                 || !hasText(context.status)) return;
         text.append("<b>GOAL</b><br>")
                 .append(escape(compactSentence(context.status, 125)));

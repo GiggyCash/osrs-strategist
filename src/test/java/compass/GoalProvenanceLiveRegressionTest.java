@@ -19,7 +19,7 @@ import static org.junit.Assert.assertTrue;
 public class GoalProvenanceLiveRegressionTest
 {
     private final GoalDependencyProvenanceService provenance =
-            new GoalDependencyProvenanceService();
+            TestFixtures.goalDependencyProvenanceService();
 
     @Test
     public void farmingTenIsNotABarrowsGlovesPrerequisite()
@@ -130,7 +130,7 @@ public class GoalProvenanceLiveRegressionTest
                 .anyMatch(name -> name.contains("Wartface")));
 
         RecommendationIntelligenceService intelligence =
-                new RecommendationIntelligenceService();
+                TestFixtures.recommendationIntelligenceService();
         assertTrue(intelligence.rankScore(farming, pending)
                 < intelligence.rankScore(farming, complete));
     }
@@ -144,7 +144,7 @@ public class GoalProvenanceLiveRegressionTest
                 GoalType.BARROWS_GLOVES, farming, Membership.P2P);
         assertFalse(Presentation.compactText(farming, goal)
                 .contains("GOAL"));
-        assertFalse(Presentation.detailedText(farming, goal)
+        assertFalse(TestFixtures.detailedText(farming, goal)
                 .contains("GOAL"));
     }
 
@@ -157,7 +157,7 @@ public class GoalProvenanceLiveRegressionTest
         Guidance guidance = new VariableMethodGuidanceService()
                 .build(data, Skill.FARMING, 1, 10,
                         base.getTrainingPlan(), true);
-        Recommendation farming = new Recommendation(base.getId(),
+        Recommendation farming = TestFixtures.recommendation(base.getId(),
                 base.getTitle(), base.getReason(), base.getScore(),
                 base.getTrainingPlan(), base.getConfidence(), 1, 10, guidance);
         GuidanceChecklist checklist = new MethodGuidanceService(
@@ -176,8 +176,8 @@ public class GoalProvenanceLiveRegressionTest
     {
         RequirementEvidenceEngine evidence = new RequirementEvidenceEngine(
                 new FarmingAccessEvaluator(new FarmingAccessCatalog()), null,
-                new FarmingSupplyCatalog(), new RunecraftSupplyCatalog());
-        TrainingMethodSelector selector = new TrainingMethodSelector(
+                new SkillSupplyCatalog());
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
                 new TrainingMethodCatalog(), evidence,
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService());
@@ -218,7 +218,7 @@ public class GoalProvenanceLiveRegressionTest
     private static Recommendation skillRecommendation(Skill skill,
             int current, int target, double score, String methodId)
     {
-        TrainingMethod method = new TrainingMethod(methodId, skill, 1, 99,
+        TrainingMethod method = TestFixtures.trainingMethod(methodId, skill, 1, 99,
                 methodId.equals("farming_falador_potatoes")
                         ? "Falador potato allotments" : skill.getName() + " method",
                 "Use the concrete method.", 10, 10, 10,
@@ -226,7 +226,7 @@ public class GoalProvenanceLiveRegressionTest
                 Confidence.VERIFIED, true, false, false);
         TrainingPlan plan = new TrainingPlan(method, "Test plan",
                 Confidence.VERIFIED, Collections.emptyList());
-        return new Recommendation("skill:" + skill.name().toLowerCase(),
+        return TestFixtures.recommendation("skill:" + skill.name().toLowerCase(),
                 "Train " + skill.getName() + " to " + target,
                 "General progression.", score, plan,
                 Confidence.VERIFIED, current, target,

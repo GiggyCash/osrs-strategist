@@ -23,7 +23,7 @@ public class GlobalDecisionSimulationTest
                 new PreferenceProfile(), StorageSnapshot.unknown());
         Recommendation skill = skill("skill:defence", Skill.DEFENCE,
                 "Train Defence to 80", 40.0, 75, 80, 2);
-        Recommendation unresolved = new Recommendation(
+        Recommendation unresolved = TestFixtures.recommendation(
                 "upgrade:expensive-item", "Buy upgrade", "Needs live price.",
                 50_000.0, null, Confidence.CHECK_NEEDED,
                 0, 0, new Guidance(
@@ -114,10 +114,10 @@ public class GlobalDecisionSimulationTest
     {
         StrategyContext context = context(account(0), GoalType.MAX,
                 new PreferenceProfile(), StorageSnapshot.unknown());
-        Recommendation blocked = new Recommendation(
+        Recommendation blocked = TestFixtures.recommendation(
                 "quest:blocked", "Blocked quest", "Blocked.", 999.0,
                 null, Confidence.BLOCKED, 0, 0, null);
-        Recommendation unknown = new Recommendation(
+        Recommendation unknown = TestFixtures.recommendation(
                 "quest:unknown", "Unknown quest", "Needs info.", 998.0,
                 null, Confidence.CHECK_NEEDED, 0, 0, null);
 
@@ -156,14 +156,14 @@ public class GlobalDecisionSimulationTest
         return TestFixtures.strategyEngine(
                 null, null, null, null,
                 new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
     }
 
     private static Recommendation skill(
             String id, Skill skill, String title, double score,
             int current, int target, int setup)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 id + ":method", skill, 1, 99,
                 title, "Train safely.",
                 10, 10, 10, AttentionLevel.LOW,
@@ -172,7 +172,7 @@ public class GlobalDecisionSimulationTest
         TrainingPlan plan = new TrainingPlan(
                 method, "simulation", Confidence.VERIFIED,
                 Collections.emptyList());
-        return new Recommendation(
+        return TestFixtures.recommendation(
                 id, title, "Useful account progress.", score,
                 plan, Confidence.VERIFIED,
                 current, target,
@@ -185,7 +185,7 @@ public class GlobalDecisionSimulationTest
     private static Recommendation readyUpgrade(
             String id, String title, double score, String note)
     {
-        return new Recommendation(
+        return TestFixtures.recommendation(
                 id, title, note, score, null,
                 Confidence.VERIFIED, 0, 0,
                 new Guidance(

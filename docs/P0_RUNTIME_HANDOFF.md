@@ -71,3 +71,11 @@ pinned Wiki evidence for materials, quantities, membership, moulds, item IDs and
 stackability; focused jewellery and intelligence-safety tests pass. The slice
 adds 1,128 JSON lines and removes 18 lines of legacy Java name inference.
 Full-method contracts and the separate gem-value policy remain later work.
+
+## Bounded residual check — 2026-10-01 production resume
+
+No running RuneLite/Java client was available, and the temporary profile files
+listed above were absent. The prior measurements therefore could not be rerun
+or attributed more precisely in this pass. No new repeatable Compass hotspot
+was demonstrated; no performance code changed. Residual spikes remain unverified
+in this environment. Production work resumed at the recipe-selection boundary.

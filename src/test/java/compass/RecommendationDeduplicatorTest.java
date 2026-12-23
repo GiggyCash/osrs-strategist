@@ -52,7 +52,7 @@ public class RecommendationDeduplicatorTest
                 "Another route.", 40);
         StrategyEngine engine = TestFixtures.strategyEngine(null, null, null, null,
                 new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
         List<Recommendation> first = engine.buildPlayerQueue(
                 Arrays.asList(beta, alpha), null);
         List<Recommendation> second = engine.buildPlayerQueue(
@@ -89,7 +89,7 @@ public class RecommendationDeduplicatorTest
     {
         Skill skill = title.contains("Fishing") ? Skill.FISHING
                 : title.contains("Mining") ? Skill.MINING : Skill.AGILITY;
-        TrainingMethod method = new TrainingMethod("shared:" + skill.name(), skill,
+        TrainingMethod method = TestFixtures.trainingMethod("shared:" + skill.name(), skill,
                 1, 99, title, "Do the method.", 1, 1, 1,
                 AttentionLevel.LOW, 20, 2, Collections.emptyList(),
                 Confidence.VERIFIED);
@@ -103,7 +103,7 @@ public class RecommendationDeduplicatorTest
     private static Recommendation skillMethod(String id, String title,
             String methodId, double score, String evidence)
     {
-        TrainingMethod method = new TrainingMethod(methodId, Skill.FIREMAKING,
+        TrainingMethod method = TestFixtures.trainingMethod(methodId, Skill.FIREMAKING,
                 1, 99, title, "Do the method.", 1, 1, 1,
                 AttentionLevel.LOW, 20, 2, Collections.emptyList(),
                 Confidence.VERIFIED);

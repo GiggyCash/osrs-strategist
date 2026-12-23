@@ -30,7 +30,7 @@ public class UimSetupCostServiceTest
     {
         StrategyContext context = context(fullInventoryData(true));
         Recommendation safe = recommendation("skill:fishing", 2, "Fish nearby.");
-        Recommendation dangerous = new Recommendation(
+        Recommendation dangerous = TestFixtures.recommendation(
                 "upgrade:bowfa",
                 "Hunt the Enhanced crystal weapon seed",
                 "Run the Corrupted Gauntlet.",
@@ -58,7 +58,7 @@ public class UimSetupCostServiceTest
         StrategyContext context = context(fullInventoryData(false));
         Recommendation generic = recommendation("skill:herblore", 4,
                 "Acquire supplies normally.");
-        Recommendation uim = new Recommendation(
+        Recommendation uim = TestFixtures.recommendation(
                 "skill:herblore",
                 "Train Herblore",
                 "UIM route",
@@ -82,7 +82,7 @@ public class UimSetupCostServiceTest
 
     private static Recommendation recommendation(String id, int setup, String supplies)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 id + ":method", Skill.FISHING, 1, 99,
                 "Test method", "Do it.",
                 10, 10, 10, AttentionLevel.LOW,
@@ -91,7 +91,7 @@ public class UimSetupCostServiceTest
         TrainingPlan plan = new TrainingPlan(
                 method, "test", Confidence.VERIFIED,
                 Collections.emptyList());
-        return new Recommendation(
+        return TestFixtures.recommendation(
                 id, "Test", "Test", 40.0, plan,
                 Confidence.VERIFIED, 70, 80,
                 new Guidance(

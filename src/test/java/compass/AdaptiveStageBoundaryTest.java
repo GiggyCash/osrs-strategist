@@ -17,7 +17,8 @@ public class AdaptiveStageBoundaryTest
         assertEquals(55, selector.resolve(plan(99), 20, 99, Membership.P2P));
         assertEquals(70, selector.resolve(plan(99), 20, 99, Membership.F2P));
         assertEquals(70, selector.resolve(plan(99), 20, 99, Membership.UNKNOWN));
-        assertEquals(70, selector.resolve(plan(99), 20, 99));
+        assertEquals(70, selector.resolve(plan(99), 20, 99,
+                Membership.UNKNOWN));
         assertEquals(61, selector.resolve(plan(60), 20, 99, Membership.F2P));
     }
 
@@ -38,7 +39,8 @@ public class AdaptiveStageBoundaryTest
 
     private static AdaptiveActionSelector selector(List<ActionDef> actions)
     {
-        return new AdaptiveActionSelector(new RuneLiteSkillActionCatalog()
+        return new AdaptiveActionSelector(new UniversalActionRecipeResolver(),
+                new RuneLiteSkillActionCatalog()
         {
             @Override public List<ActionDef> actionsFor(Skill skill) { return actions; }
         }, new MethodExecutionProfileCatalog());
@@ -46,7 +48,7 @@ public class AdaptiveStageBoundaryTest
 
     private static TrainingPlan plan(int max)
     {
-        return new TrainingPlan(new TrainingMethod("crafting_gems", Skill.CRAFTING, 1, max,
+        return new TrainingPlan(TestFixtures.trainingMethod("crafting_gems", Skill.CRAFTING, 1, max,
                 "Test cutting", "Test setup", 10, 10, 10, AttentionLevel.MODERATE,
                 10, 1, Collections.emptyList(), Confidence.VERIFIED), "Test",
                 Confidence.VERIFIED, Collections.emptyList());

@@ -6,7 +6,35 @@ import static java.lang.Math.*;
 import java.util.*;
 import javax.inject.*;
 import net.runelite.api.*;
+import static compass.GuidanceNumbers.*;
 import static compass.Text.get;
+
+/** Shared deterministic arithmetic for player-facing guidance estimates. */
+final class GuidanceNumbers
+{
+    private GuidanceNumbers() { }
+
+    static int divideRoundUp(int numerator, double denominator)
+    {
+        if (numerator <= 0 || denominator <= 0) return 0;
+        return (int) ceil(numerator / denominator);
+    }
+
+    static String format(double value)
+    {
+        if (abs(value - rint(value)) < 0.001)
+            return String.format(Locale.ROOT, "%,d", (long) rint(value));
+        return String.format(Locale.ROOT, "%,.1f", value);
+    }
+
+    static String integer(long value) { return String.format("%,d", value); }
+
+    static String firstObserved(ItemIndex items, String... names)
+    {
+        for (String name : names) if (items.has(name)) return name;
+        return null;
+    }
+}
 
 /**
  * Converts deterministic curated methods into account-specific milestone work.
@@ -78,17 +106,29 @@ class AdaptiveMilestoneGuidanceService
         List<ActionDef> routeOutputs =
                 unlockedRouteOutputs(actionCatalog.actionsFor(skill), profile,
                         currentLevel, data.account().membership());
+        var minimumRouteXp = Double.POSITIVE_INFINITY;
+        var maximumRouteXp = 0.0;
+        var firstRouteXp = routeOutputs.isEmpty() ? 0.0f
+                : routeOutputs.get(0).xp;
+        var differentRouteXp = false;
+        for (ActionDef output : routeOutputs)
+        {
+            minimumRouteXp = min(minimumRouteXp, output.xp);
+            maximumRouteXp = max(maximumRouteXp, output.xp);
+            if (abs(output.xp - firstRouteXp) > 0.001f)
+                differentRouteXp = true;
+        }
         boolean variableOutput = profile.getProgressEstimateMode()
                     == MethodProfile.ProgressEstimateMode
                             .VARIABLE_OUTPUT_RANGE
-                && hasDifferentXp(routeOutputs);
+                && routeOutputs.size() >= 2 && differentRouteXp;
         int minimumActions = variableOutput
                 ? divideRoundUp(xpNeeded,
-                        maximumXp(routeOutputs) * combinedMultiplier)
+                        maximumRouteXp * combinedMultiplier)
                 : divideRoundUp(xpNeeded, xpPerAction);
         int maximumActions = variableOutput
                 ? divideRoundUp(xpNeeded,
-                        minimumXp(routeOutputs) * combinedMultiplier)
+                        minimumRouteXp * combinedMultiplier)
                 : minimumActions;
 
         String progressText = progressText(profile, action, routeOutputs,
@@ -116,8 +156,11 @@ class AdaptiveMilestoneGuidanceService
 
         String location = routeLocation(data, plan.method().id,
                 action, plan.method().instructions);
-        String actionText = executionAction(plan.method(), profile, action,
-                routeOutputs);
+        AccountMode mode = AccountMode.from(data);
+        String actionText = mode.isUltimateIronman()
+                && "crafting_gems".equals(plan.method().id)
+                ? get(1997) : executionAction(plan.method(), profile, action,
+                        routeOutputs);
         var note = profile.note;
         if (note == null || note.trim().isEmpty())
         {
@@ -137,15 +180,13 @@ class AdaptiveMilestoneGuidanceService
             note += get(27);
         }
 
-        AccountMode mode = AccountMode.fromTypeCode(
-                data.account().modeCode());
         if (mode.isIronLike() && !inputs.isEmpty())
         {
             note += get(33)
                     + get(34)
                     + get(1281);
         }
-        if (mode == AccountMode.ULTIMATE_IRONMAN && resources != null
+        if (mode.isUltimateIronman() && resources != null
                 && resources.getTotalMissingUnits() > 0)
         {
             note += get(35);
@@ -188,13 +229,12 @@ class AdaptiveMilestoneGuidanceService
         if (data == null || name == null) return -4;
         ItemIndex items = new ItemIndex(data, group);
         int observed = items.quantity(name);
-        AccountMode mode = data.account() == null ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(data.account().modeCode());
+        AccountMode mode = AccountMode.from(data.account());
         int burden = mode.usesGrandExchange() && tradeable ? 1
                 : mode.isIronLike() ? 5 : 4;
         if (mode.isGroupIronman() && group && items.groupStorageObserved())
             burden--;
-        if (mode == AccountMode.ULTIMATE_IRONMAN) burden += 2;
+        if (mode.isUltimateIronman()) burden += 2;
         if (observed >= max(1, required))
             return max(-10, min(4, 4 - burden - scarcity));
         if (!items.resourceContainersObserved()) return -2;
@@ -219,9 +259,7 @@ class AdaptiveMilestoneGuidanceService
     static StrategicValue sharedResourceValue(GameData data, boolean enabled,
             String itemName, int required, boolean reusable)
     {
-        AccountMode mode = data == null || data.account() == null
-                ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(data.account().modeCode());
+        AccountMode mode = AccountMode.from(data);
         ItemsState storage = data == null ? null : data.groupStorage();
         if (!mode.isGroupIronman() || !enabled || storage == null
                 || !storage.isObserved()) return StrategicValue.neutral();
@@ -239,12 +277,6 @@ class AdaptiveMilestoneGuidanceService
         return StrategicValue.builder().accountModeFit(avoidance * 0.6)
                 .resourceFit(avoidance).evidence("group-resource:" + target)
                 .build();
-    }
-
-        private static int divideRoundUp(int numerator, double denominator)
-    {
-        if (numerator <= 0) return 0;
-        return (int) ceil(numerator / denominator);
     }
 
     /** Reusable tools are not consumed recipes, but still belong in BRING. */
@@ -293,6 +325,7 @@ class AdaptiveMilestoneGuidanceService
             return "Bring " + traps + get(1284) + traps
                     + get(9);
         }
+        if ("hunter_birdhouses".equals(methodId)) return get(1996);
         if (get(1625).equals(methodId))
             return get(10);
         if (get(1626).equals(methodId))
@@ -306,8 +339,6 @@ class AdaptiveMilestoneGuidanceService
         if (get(1629).equals(methodId)
                 || get(1630).equals(methodId))
             return get(1268);
-        if (get(1631).equals(methodId))
-            return get(15);
         if (get(1632).equals(methodId))
             return get(17);
         if (get(1633).equals(methodId))
@@ -346,30 +377,18 @@ class AdaptiveMilestoneGuidanceService
         {
             return get(25);
         }
-        if (get(1631).equals(methodId))
-        {
-            return get(26);
-        }
         if (get(1632).equals(methodId))
         {
             return get(28);
         }
 
-        AccountMode mode = data == null || data.account() == null
-                ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(
-                        data.account().modeCode());
-        if (mode == AccountMode.ULTIMATE_IRONMAN)
+        AccountMode mode = AccountMode.from(data);
+        if (mode.isUltimateIronman())
         {
             if ("crafting_gems".equals(methodId)
-                    || "fletching_bows".equals(methodId)
                     || get(1579).equals(methodId))
             {
                 return get(29);
-            }
-            if (get(1636).equals(methodId))
-            {
-                return get(30);
             }
         }
         var explicit = locationBeforeColon(fallback);
@@ -410,7 +429,8 @@ class AdaptiveMilestoneGuidanceService
             if (action == null || action.xp <= 0
                     || action.getLevel() > currentLevel
                     || !membershipAllowed(action.membership, membership)
-                    || !matches(action, profile.actionTerms)) continue;
+                    || !AdaptiveActionSelector.matches(
+                            action, profile.actionTerms)) continue;
             result.add(action);
         }
         return result;
@@ -422,44 +442,6 @@ class AdaptiveMilestoneGuidanceService
         if (action == Membership.F2P) return true;
         return action == Membership.P2P
                 && account == Membership.P2P;
-    }
-
-    private static boolean matches(ActionDef action,
-            List<String> terms)
-    {
-        if (terms == null || terms.isEmpty()) return false;
-        String haystack = Names.actionKey(action.id) + " "
-                + Names.actionKey(action.getName()) + " "
-                + Names.actionKey(action.getCategory());
-        for (String term : terms)
-            if (haystack.contains(Names.actionKey(term))) return true;
-        return false;
-    }
-
-    private static boolean hasDifferentXp(
-            List<ActionDef> actions)
-    {
-        if (actions == null || actions.size() < 2) return false;
-        var first = actions.get(0).xp;
-        for (ActionDef action : actions)
-            if (abs(action.xp - first) > 0.001f) return true;
-        return false;
-    }
-
-    private static double minimumXp(List<ActionDef> actions)
-    {
-        var value = Double.POSITIVE_INFINITY;
-        for (ActionDef action : actions)
-            value = min(value, action.xp);
-        return value;
-    }
-
-    private static double maximumXp(List<ActionDef> actions)
-    {
-        var value = 0.0;
-        for (ActionDef action : actions)
-            value = max(value, action.xp);
-        return value;
     }
 
     private static String outputNames(List<ActionDef> actions)
@@ -528,22 +510,6 @@ class AdaptiveMilestoneGuidanceService
     {
         return get(1639).equals(methodId)
                 || get(1640).equals(methodId);
-    }
-
-    private static String firstObserved(
-            ItemIndex items, String... names)
-    {
-        for (String name : names) if (items.has(name)) return name;
-        return null;
-    }
-
-    private static String format(double value)
-    {
-        if (abs(value - rint(value)) < 0.001)
-        {
-            return String.format(Locale.ROOT, "%,d", (long) rint(value));
-        }
-        return String.format(Locale.ROOT, "%,.1f", value);
     }
 
 }
@@ -617,7 +583,7 @@ class CombatGuidanceService
         if (weapon != null) action.append(" with ").append(weapon);
         else if (unarmed) action.append(" while unarmed");
         action.append(" on ").append(style).append(". ");
-        action.append(format(xpNeeded)).append(" ")
+        action.append(integer(xpNeeded)).append(" ")
                 .append(skill.getName()).append(get(1334))
                 .append(targetLevel).append(".");
 
@@ -625,7 +591,7 @@ class CombatGuidanceService
         {
             var damageNeeded = (int) ceil(xpNeeded / route.xpPerDamage);
             action.append(" That is about ")
-                    .append(format(damageNeeded))
+                    .append(integer(damageNeeded))
                     .append(get(183))
                     .append(trim(route.xpPerDamage))
                     .append(" XP per damage.");
@@ -860,27 +826,45 @@ class CombatGuidanceService
         if (get(1345).equals(weapon))
             return get(182);
         if (get(1683).equals(weapon)
-                || "Venator bow".equals(weapon)) return null;
+                || "Venator bow".equals(weapon)
+                || "Bone shortbow".equals(weapon)) return null;
+        String ammunition;
         if (weapon.contains(get(1346))
                 || weapon.contains("Bone crossbow"))
         {
-            var bolts = firstObserved(items, "Bone bolts");
-            return bolts == null ? null : "Bring " + weapon + " and " + bolts + ".";
+            ammunition = firstObserved(items, "Bone bolts");
         }
-        if (weapon.toLowerCase().contains("crossbow"))
+        else if (weapon.toLowerCase().contains("crossbow"))
         {
-            var bolts = firstObserved(items, LOADOUTS.bolts);
-            return bolts == null ? null : "Bring " + weapon + " and " + bolts + ".";
+            ammunition = "Rune crossbow".equals(weapon)
+                    ? firstObserved(items, "Runite bolts", "Adamant bolts",
+                            "Mithril bolts", "Steel bolts", "Iron bolts", "Bronze bolts")
+                    : firstObserved(items, LOADOUTS.bolts);
         }
-        if (weapon.toLowerCase().contains("bow")
+        else if (weapon.toLowerCase().contains("bow")
                 && !weapon.toLowerCase().contains("blowpipe"))
         {
-            var arrows = firstObserved(items, LOADOUTS.arrows);
-            return arrows == null ? null : "Bring " + weapon + " and " + arrows + ".";
+            ammunition = compatibleArrows(weapon, items);
         }
         // Blowpipe, Venator, and other charged/ammo-bearing weapons need live
         // charge evidence before Compass can claim the setup is executable.
-        return null;
+        else return null;
+        return ammunition == null ? null
+                : "Bring " + weapon + " and " + ammunition + ".";
+    }
+
+    private static String compatibleArrows(String weapon, ItemIndex items)
+    {
+        if ("Shortbow".equals(weapon))
+            return firstObserved(items, "Iron arrow", "Bronze arrow");
+        if ("Oak shortbow".equals(weapon))
+            return firstObserved(items, "Steel arrow", "Iron arrow", "Bronze arrow");
+        if ("Willow shortbow".equals(weapon))
+            return firstObserved(items, "Mithril arrow", "Steel arrow", "Iron arrow", "Bronze arrow");
+        if (weapon.startsWith("Magic shortbow"))
+            return firstObserved(items, "Amethyst arrow", "Rune arrow", "Adamant arrow",
+                    "Mithril arrow", "Steel arrow", "Iron arrow", "Bronze arrow");
+        return firstObserved(items, LOADOUTS.arrows);
     }
 
     private static String attackStyle(Skill skill)
@@ -895,15 +879,6 @@ class CombatGuidanceService
         }
     }
 
-    private static String firstObserved(ItemIndex items, String... names)
-    {
-        for (String name : names)
-        {
-            if (items.has(name)) return name;
-        }
-        return null;
-    }
-
     private static boolean completed(QuestSnapshot quests, String name)
     {
         return quests != null && quests.statusOf(name) == QuestStatus.COMPLETE;
@@ -915,11 +890,6 @@ class CombatGuidanceService
                 || skill == Skill.STRENGTH
                 || skill == Skill.DEFENCE
                 || skill == Skill.RANGED;
-    }
-
-    private static String format(long value)
-    {
-        return String.format("%,d", value);
     }
 
     private static String trim(double value)
@@ -1075,14 +1045,6 @@ class RecommendationGuidanceService
     private final UniversalSkillActionGuidanceService universalGuidance;
     private final MethodReadinessService readinessService;
 
-    RecommendationGuidanceService(AdaptiveMilestoneGuidanceService adaptiveGuidance,
-            VariableMethodGuidanceService variableGuidance, UniversalSkillActionGuidanceService universalGuidance)
-    {
-        this(adaptiveGuidance, variableGuidance, universalGuidance,
-                new MethodReadinessService(new MethodIntelligenceCatalog(),
-                        new MethodPreparationService(new AccountResourcePlanner(null, new ResourceSourceCatalog()))));
-    }
-
     public Guidance build(
             GameData data,
             Skill skill,
@@ -1138,9 +1100,7 @@ class RecommendationGuidanceService
                 || plan.method() == null
                 || !get(1632).equals(
                         plan.method().id)
-                || AccountMode.fromTypeCode(
-                        data.account().modeCode())
-                        != AccountMode.ULTIMATE_IRONMAN)
+                || !AccountMode.from(data).isUltimateIronman())
             return null;
         return new Guidance(
                 get(662)
@@ -1160,9 +1120,7 @@ class RecommendationGuidanceService
                 || plan.method() == null
                 || !get(1858).equals(
                         plan.method().id)
-                || AccountMode.fromTypeCode(
-                        data.account().modeCode())
-                        != AccountMode.ULTIMATE_IRONMAN)
+                || !AccountMode.from(data).isUltimateIronman())
             return null;
         var level = data.account().level(Skill.RUNECRAFT);
         String rune = level >= 20 ? "body" : level >= 14 ? "fire"
@@ -1193,9 +1151,7 @@ class RecommendationGuidanceService
         if (data == null || data.account() == null
                 || skill != Skill.THIEVING || plan == null
                 || plan.method() == null
-                || AccountMode.fromTypeCode(
-                        data.account().modeCode())
-                        != AccountMode.ULTIMATE_IRONMAN)
+                || !AccountMode.from(data).isUltimateIronman())
             return null;
         var id = plan.method().id;
         if (get(1859).equals(id))
@@ -1269,7 +1225,7 @@ class SailingGuidanceService
         if (get(1950).equals(id))
         {
             return new Guidance(
-                    get(1370) + format(xpNeeded)
+                    get(1370) + integer(xpNeeded)
                             + get(1371) + targetLevel + ".",
                     get(732),
                     get(743),
@@ -1317,8 +1273,8 @@ class SailingGuidanceService
                 + trial.name + get(734)
                 + marlinCompletions + get(1373)
                 + (marlinCompletions == 1 ? "" : "s")
-                + " at " + format(trial.marlinXp)
-                + get(1374) + format(xpNeeded)
+                + " at " + integer(trial.marlinXp)
+                + get(1374) + integer(xpNeeded)
                 + " XP to level " + targetLevel + ".";
 
         var supplies = trial.requirements;
@@ -1334,7 +1290,7 @@ class SailingGuidanceService
             int xpNeeded)
     {
         var action = get(736)
-                + format(xpNeeded) + get(1952) + targetLevel + ".";
+                + integer(xpNeeded) + get(1952) + targetLevel + ".";
         var supplies = get(737);
         var where = get(738);
         var note = get(739);
@@ -1348,7 +1304,7 @@ class SailingGuidanceService
             int xpNeeded)
     {
         var action = get(740)
-                + format(xpNeeded) + get(1375) + targetLevel + ".";
+                + integer(xpNeeded) + get(1375) + targetLevel + ".";
         var supplies = get(741);
         var where = get(742);
         var note = get(744);
@@ -1374,7 +1330,7 @@ class SailingGuidanceService
 
         var action = new StringBuilder();
         action.append(get(749))
-                .append(format(xpNeeded)).append(get(1375))
+                .append(integer(xpNeeded)).append(get(1375))
                 .append(targetLevel).append(".");
 
         var supplies = new StringBuilder(get(750));
@@ -1399,7 +1355,7 @@ class SailingGuidanceService
                 else
                 {
                     supplies.append(" You are ")
-                            .append(format(15000 - economy.coins))
+                            .append(integer(15000 - economy.coins))
                             .append(get(755));
                 }
             }
@@ -1418,17 +1374,6 @@ class SailingGuidanceService
     private static boolean complete(QuestSnapshot quests, String quest)
     {
         return quests != null && quests.statusOf(quest) == QuestStatus.COMPLETE;
-    }
-
-    private static int divideRoundUp(int numerator, int denominator)
-    {
-        if (numerator <= 0) return 0;
-        return (numerator + denominator - 1) / denominator;
-    }
-
-    private static String format(long value)
-    {
-        return String.format("%,d", value);
     }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
@@ -1453,16 +1398,11 @@ class SailingGuidanceService
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class UniversalSkillActionGuidanceService
 {
-    private static final Set<String> STOP_WORDS = new HashSet<>(Arrays.asList(
-            "train", "training", "best", "sensible", "practical", "use",
-            "f2p", "p2p", "expanded", "method", "route", "for", "with",
-            "and", "the", "from", "into", "while", "when", "your", "account",
-            "high", "low", "level", "fast", "active", "relaxed", "efficient"));
+    private static final Set<String> STOP_WORDS = PolicyLists.normalizedSet(
+            PolicyLists.DATA.universal_route_stop_words);
 
     private static final Set<String> GENERIC_ROUTE_IDS = new HashSet<>(Arrays.asList(
-            get(1577),
-            get(1578),
-            get(1579)));
+            get(1578), get(1579)));
 
     private static final String F2P_ANVIL_ROUTE =
             get(1007);
@@ -1584,7 +1524,7 @@ class UniversalSkillActionGuidanceService
             note.append(get(1017));
         }
         if (resources != null
-                && resources.accountMode() == AccountMode.ULTIMATE_IRONMAN
+                && resources.accountMode().isUltimateIronman()
                 && resources.getTotalMissingUnits() > 0)
         {
             note.append(get(1018));
@@ -1700,7 +1640,7 @@ class UniversalSkillActionGuidanceService
         var coverage = min(1.0, owned / (double) required);
         AccountMode mode = AccountMode.fromTypeCode(
                 data.account().modeCode());
-        if (mode == AccountMode.ULTIMATE_IRONMAN)
+        if (mode.isUltimateIronman())
         {
             return coverage * 650.0 + (coverage <= 0.0 ? -280.0 : 0.0);
         }
@@ -1898,12 +1838,6 @@ class UniversalSkillActionGuidanceService
         return name + " " + (count == 1 ? singular : singular + "s");
     }
 
-    private static int divideRoundUp(int numerator, double denominator)
-    {
-        if (numerator <= 0 || denominator <= 0) return 0;
-        return (int) ceil(numerator / denominator);
-    }
-
     private static boolean containsAny(String text, String... values)
     {
         for (String value : values)
@@ -1913,13 +1847,6 @@ class UniversalSkillActionGuidanceService
         return false;
     }
 
-
-    private static String format(double value)
-    {
-        if (abs(value - rint(value)) < 0.001)
-            return String.format(Locale.ROOT, "%,d", (long) rint(value));
-        return String.format(Locale.ROOT, "%,.1f", value);
-    }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 
@@ -1947,7 +1874,7 @@ class VariableMethodGuidanceService
         var currentXp = data.account().xp(skill);
         if (currentXp <= 0) currentXp = Experience.getXpForLevel(currentLevel);
         Map<String, String> common = new HashMap<>();
-        common.put("xp", format(max(0,
+        common.put("xp", integer(max(0,
                 Experience.getXpForLevel(targetLevel) - currentXp)));
         common.put("target", Integer.toString(targetLevel));
         var items = new ItemIndex(data, useGroupStorage);
@@ -1957,7 +1884,8 @@ class VariableMethodGuidanceService
             var values = variables(profile, data, items);
             if (values == null) return null;
             values.putAll(common);
-            values.putIfAbsent("observed", observed(items, profile.observed));
+            values.putIfAbsent("observed", observed(items,
+                    profile.observedBySource, profile.observed));
             values.putIfAbsent("pickaxe", tool(items, true));
             return new Guidance(profile.render(profile.action, values),
                     profile.render(profile.supplies, values),
@@ -1977,13 +1905,13 @@ class VariableMethodGuidanceService
         switch (kind)
         {
             case "tempoross":
-                String harpoon = first(items, "Dragon harpoon", "Crystal harpoon",
+                String harpoon = firstObserved(items, "Dragon harpoon", "Crystal harpoon",
                         get(1570), "Harpoon");
                 v.put(get(1571), harpoon == null ? get(1079)
                         : "Bring " + harpoon + get(1090));
                 break;
             case "gotr":
-                String pouches = observed(items, "Small pouch", "Medium pouch",
+                String pouches = observed(items, false, "Small pouch", "Medium pouch",
                         "Large pouch", "Giant pouch", "Colossal pouch");
                 v.put("pouches", pouches.isEmpty() ? "" : " " + pouches);
                 break;
@@ -2016,7 +1944,7 @@ class VariableMethodGuidanceService
                 if (seed == null || patch == null) return null;
                 v.put("seedLower", seed.toLowerCase(Locale.ROOT));
                 v.put("patch", patch);
-                v.put("observed", observed(items, seed, "Seed dibber", "Spade",
+                v.put("observed", observed(items, false, seed, "Seed dibber", "Spade",
                         "Rake", get(1478), "Gricoller's can"));
                 break;
             case "herbs":
@@ -2025,7 +1953,7 @@ class VariableMethodGuidanceService
                 if (herb == null || patch == null) return null;
                 v.put("herbSeed", "one " + herb.toLowerCase(Locale.ROOT));
                 v.put("patch", patch);
-                v.put("observed", observed(items, "Seed dibber", "Spade",
+                v.put("observed", observed(items, false, "Seed dibber", "Spade",
                         get(1478), "Magic secateurs", "Seed box"));
                 break;
             case "contracts":
@@ -2114,29 +2042,36 @@ class VariableMethodGuidanceService
         return get(pickaxe ? 1100 : 1102);
     }
 
-    private static String first(ItemIndex items, String... names)
-    {
-        for (String name : names) if (items.has(name)) return name;
-        return null;
-    }
-
-    private static String observed(ItemIndex items, String... names)
+    private static String observed(ItemIndex items, boolean bySource,
+            String... names)
     {
         if (names == null) return "";
-        List<String> found = new ArrayList<>();
+        List<String> available = new ArrayList<>(), banked = new ArrayList<>(),
+                shared = new ArrayList<>();
         for (String name : names)
         {
-            var quantity = items.quantity(name);
-            if (quantity > 0) found.add(quantity + "x " + name);
+            int bank = bySource ? items.bankQuantity(name) : 0;
+            int group = bySource ? items.groupStorageQuantity(name) : 0;
+            int other = max(0, items.quantity(name) - bank - group);
+            if (other > 0) available.add(other + "x " + name);
+            if (bank > 0) banked.add(bank + "x " + name);
+            if (group > 0) shared.add(group + "x " + name);
         }
-        return found.isEmpty() ? "" : "Observed: " + String.join(", ", found) + ".";
+        List<String> result = new ArrayList<>();
+        if (!available.isEmpty()) result.add("Observed: "
+                + String.join(", ", available) + ".");
+        if (!banked.isEmpty()) result.add("Withdraw observed bank stock: "
+                + String.join(", ", banked) + ".");
+        if (!shared.isEmpty()) result.add(
+                "Withdraw freshly observed Group Storage stock: "
+                        + String.join(", ", shared) + ".");
+        return String.join(" ", result);
     }
-
-    private static String format(long value) { return String.format("%,d", value); }
 
     private static final class Profile
     {
         private String[] ids, observed;
+        private boolean observedBySource;
         private String action, supplies, location, note, tool, kind;
 
         private boolean matches(String id)

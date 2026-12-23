@@ -6,7 +6,7 @@ import java.util.*;
 
 import net.runelite.api.Skill;
 
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 @Getter
 public final class TrainingMethod
 {
@@ -32,55 +32,7 @@ public final class TrainingMethod
     final boolean progressionProtected;
     @Getter(AccessLevel.NONE)
     final boolean delegatesMethodChoice;
-
-    public TrainingMethod(
-            String id,
-            Skill skill,
-            int minLevel,
-            int maxLevel,
-            String name,
-            String instructions,
-            double efficientScore,
-            double balancedScore,
-            double relaxedScore,
-            AttentionLevel attentionLevel,
-            int minimumSessionMinutes,
-            int setupMinutes,
-            List<String> requirements,
-            Confidence confidence)
-    {
-        this(id, skill, minLevel, maxLevel, name, instructions,
-                efficientScore, balancedScore, relaxedScore, attentionLevel,
-                minimumSessionMinutes, setupMinutes, requirements, confidence,
-                false, false, false);
-    }
-
-    public TrainingMethod(
-            String id,
-            Skill skill,
-            int minLevel,
-            int maxLevel,
-            String name,
-            String instructions,
-            double efficientScore,
-            double balancedScore,
-            double relaxedScore,
-            AttentionLevel attentionLevel,
-            int minimumSessionMinutes,
-            int setupMinutes,
-            List<String> requirements,
-            Confidence confidence,
-            boolean membersOnly,
-            boolean wilderness,
-            boolean progressionProtected)
-    {
-        this(id, skill, minLevel, maxLevel, name, instructions,
-                efficientScore, balancedScore, relaxedScore, attentionLevel,
-                minimumSessionMinutes, setupMinutes,
-                Collections.unmodifiableList(new ArrayList<>(requirements)),
-                confidence, membersOnly, wilderness, progressionProtected,
-                false);
-    }
+    final boolean conventionalBankLoop;
 
     public boolean delegatesMethodChoice() { return delegatesMethodChoice; }
 

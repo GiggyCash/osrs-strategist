@@ -60,6 +60,8 @@ public class RecommendationCoverageCensusTest
                     {
                         StrategyResult result = engine.evaluate(
                                 data(account, level), mode, session,
+                                QuestTolerance.NORMAL, GoalType.MAX,
+                                true, false, false,
                                 new PreferenceProfile());
                         assertFalse(label(account, level, mode, session),
                                 result.getRecommendations().isEmpty());
@@ -215,6 +217,19 @@ public class RecommendationCoverageCensusTest
             System.out.println("COVERAGE_PREPARED " + skill.getName() + " "
                     + executable.getOrDefault(skill, 0) + "/" + possible);
         }
+        for (Skill skill : EnumSet.of(
+                Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE))
+        {
+            assertEquals(skill.getName() + " prepared melee coverage",
+                    eligible.getOrDefault(skill, 0),
+                    executable.getOrDefault(skill, 0));
+        }
+        assertEquals("Prepared Mining should select a concrete route",
+                eligible.getOrDefault(Skill.MINING, 0),
+                executable.getOrDefault(Skill.MINING, 0));
+        assertEquals("Prepared Woodcutting should select a concrete route",
+                eligible.getOrDefault(Skill.WOODCUTTING, 0),
+                executable.getOrDefault(Skill.WOODCUTTING, 0));
         assertTrue(executable.getOrDefault(Skill.RANGED, 0) > 0);
         assertTrue(executable.getOrDefault(Skill.RUNECRAFT, 0) > 0);
     }
@@ -257,6 +272,60 @@ public class RecommendationCoverageCensusTest
     }
 
     @Test
+    public void remainingPreparedResourceDebtIsConfinedToUim()
+    {
+        EnumSet<Skill> resourceBound = EnumSet.of(
+                Skill.PRAYER, Skill.FIREMAKING, Skill.SMITHING,
+                Skill.FLETCHING, Skill.HERBLORE);
+        Map<Skill, Integer> total = new EnumMap<>(Skill.class);
+        Map<Skill, Integer> uim = new EnumMap<>(Skill.class);
+        ActionabilityPolicy policy = new ActionabilityPolicy();
+        for (Scenario account : ACCOUNTS)
+        {
+            RecommendationEngine engine = recommendationEngine(
+                    account.membership);
+            StrategyEngine strategy = TestFixtures.strategyEngine(
+                    engine, null, null, null, policy,
+                    TestFixtures.recommendationIntelligenceService());
+            for (int level : LEVELS)
+            {
+                GameData data = data(account, level, true);
+                for (StrategyMode mode : MODES)
+                {
+                    for (SessionIntent session : SESSIONS)
+                    {
+                        List<Recommendation> candidates = engine.recommendAll(
+                                data, mode, session, true, false,
+                                GoalType.AUTOMATIC, new PreferenceProfile());
+                        Recommendation recovery = strategy.evaluate(
+                                data, mode, session,
+                                QuestTolerance.NORMAL, GoalType.MAX,
+                                true, false, false,
+                                new PreferenceProfile())
+                                .getRecommendations().get(0);
+                        for (Skill skill : resourceBound)
+                        {
+                            if (!ContentAccessRules.isSkillAvailable(
+                                    skill, account.membership))
+                                continue;
+                            if (classify(skill, candidateFor(candidates, skill),
+                                    recovery, policy) != CoverageClass.RECOVERY)
+                                continue;
+                            total.merge(skill, 1, Integer::sum);
+                            if (account.type == 2)
+                                uim.merge(skill, 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+        }
+        for (Skill skill : resourceBound)
+            assertEquals(skill.getName() + " non-UIM prepared debt",
+                    total.getOrDefault(skill, 0),
+                    uim.getOrDefault(skill, 0));
+    }
+
+    @Test
     public void classificationHasAnHonestBlockedState()
     {
         assertEquals(CoverageClass.BLOCKED,
@@ -294,6 +363,8 @@ public class RecommendationCoverageCensusTest
                                     GoalType.AUTOMATIC, new PreferenceProfile());
                             Recommendation recovery = strategy.evaluate(
                                     data, mode, session,
+                                    QuestTolerance.NORMAL, GoalType.MAX,
+                                    true, false, false,
                                     new PreferenceProfile())
                                     .getRecommendations().get(0);
                             for (Skill skill : Skill.values())
@@ -331,9 +402,10 @@ public class RecommendationCoverageCensusTest
     public void priorityCoverageDebtRemainsVisibleBySelectedMethod()
     {
         EnumSet<Skill> priority = EnumSet.of(
-                Skill.COOKING, Skill.MAGIC, Skill.FISHING, Skill.RUNECRAFT,
+                Skill.COOKING, Skill.HERBLORE, Skill.MAGIC,
+                Skill.FISHING, Skill.RUNECRAFT, Skill.WOODCUTTING,
                 Skill.CONSTRUCTION, Skill.FARMING, Skill.HUNTER,
-                Skill.SMITHING, Skill.SAILING,
+                Skill.MINING, Skill.SMITHING, Skill.SAILING,
                 Skill.ATTACK, Skill.STRENGTH, Skill.DEFENCE);
         ActionabilityPolicy policy =
                 new ActionabilityPolicy();
@@ -389,7 +461,7 @@ public class RecommendationCoverageCensusTest
                         account.membership);
                 StrategyEngine strategy = TestFixtures.strategyEngine(
                         engine, null, null, null, policy,
-                        new RecommendationIntelligenceService());
+                        TestFixtures.recommendationIntelligenceService());
                 for (int level : LEVELS)
                 {
                     GameData data = data(account, level, prepared);
@@ -402,6 +474,8 @@ public class RecommendationCoverageCensusTest
                                     GoalType.AUTOMATIC, new PreferenceProfile());
                             Recommendation recovery = strategy.evaluate(
                                     data, mode, session,
+                                    QuestTolerance.NORMAL, GoalType.MAX,
+                                    true, false, false,
                                     new PreferenceProfile())
                                     .getRecommendations().get(0);
                             for (Skill skill : Skill.values())
@@ -488,7 +562,7 @@ public class RecommendationCoverageCensusTest
                     account.membership);
             StrategyEngine strategyEngine = TestFixtures.strategyEngine(
                     recommendationEngine, null, null, null, policy,
-                    new RecommendationIntelligenceService());
+                    TestFixtures.recommendationIntelligenceService());
             for (int level : LEVELS)
             {
                 GameData data = data(account, level, prepared);
@@ -502,7 +576,9 @@ public class RecommendationCoverageCensusTest
                                         GoalType.AUTOMATIC,
                                         new PreferenceProfile());
                         StrategyResult global = strategyEngine.evaluate(
-                                data, mode, session, new PreferenceProfile());
+                                data, mode, session, QuestTolerance.NORMAL,
+                                GoalType.MAX, true, false, false,
+                                new PreferenceProfile());
                         Recommendation recovery = global.getRecommendations().isEmpty()
                                 ? null : global.getRecommendations().get(0);
                         for (Skill skill : Skill.values())
@@ -657,7 +733,7 @@ public class RecommendationCoverageCensusTest
         RuneLiteSkillActionCatalog actions =
                 new CensusSkillActionCatalog(membership);
         RecommendationGuidanceService guidance =
-                new RecommendationGuidanceService(
+                TestFixtures.recommendationGuidanceService(
                         TestFixtures.adaptiveMilestoneGuidanceService(
                                 actions,
                                 new MethodExecutionProfileCatalog(),
@@ -668,9 +744,9 @@ public class RecommendationCoverageCensusTest
                                 new UniversalActionRecipeResolver(),
                                 new SkillingXpModifierService(),
                                 TestFixtures.accountResourcePlanner()));
-        return TestFixtures.recommendationEngine(new TrainingMethodSelector(
+        return TestFixtures.recommendationEngine(TestFixtures.trainingMethodSelector(
                 new TrainingMethodCatalog(),
-                new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new FarmingSupplyCatalog(), new RunecraftSupplyCatalog()),
+                new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new SkillSupplyCatalog()),
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService()), guidance);
     }
@@ -679,7 +755,7 @@ public class RecommendationCoverageCensusTest
     {
         return TestFixtures.strategyEngine(recommendationEngine(membership), null, null, null,
                 new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
     }
 
     /**
@@ -847,7 +923,7 @@ public class RecommendationCoverageCensusTest
     /**
      * A physically possible broad UIM setup for coverage testing. It carries
      * the core tools/inputs used by the asserted families and intentionally
-     * leaves seven slots free; the ordinary-account omnibus fixture has more
+     * leaves three slots free; the ordinary-account omnibus fixture has more
      * than 28 distinct stacks and must never masquerade as a UIM inventory.
      */
     private static List<ItemState> uimPreparedItems()
@@ -855,6 +931,7 @@ public class RecommendationCoverageCensusTest
         List<ItemState> items = new ArrayList<>();
         items.add(item(ItemID.BRONZE_PICKAXE, "Bronze pickaxe", 1));
         items.add(item(ItemID.BRONZE_AXE, "Bronze axe", 1));
+        items.add(item(ItemID.BRONZE_SCIMITAR, "Bronze scimitar", 1));
         items.add(item(ItemID.SHORTBOW, "Shortbow", 1));
         items.add(item(ItemID.BRONZE_ARROW, "Bronze arrow", 10_000));
         items.add(item(ItemID.NET, "Small fishing net", 1));
@@ -874,6 +951,7 @@ public class RecommendationCoverageCensusTest
         items.add(item(ItemID.RAKE, "Rake", 1));
         items.add(item(ItemID.DIBBER, "Seed dibber", 1));
         items.add(item(ItemID.SPADE, "Spade", 1));
+        assertEquals("Prepared UIM fixture occupied slots", 25, items.size());
         for (int slot = 0; slot < items.size(); slot++)
         {
             ItemState item = items.get(slot);

@@ -20,7 +20,7 @@ public class RequirementEvidenceEngineTest
         FarmingAccessEvaluator accessEvaluator =
                 new FarmingAccessEvaluator(new FarmingAccessCatalog());
         RequirementEvidenceEngine engine =
-                new RequirementEvidenceEngine(accessEvaluator, null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog());
+                new RequirementEvidenceEngine(accessEvaluator, null, new SkillSupplyCatalog());
 
         FarmingSnapshot farming = new FarmingSnapshot(
                 Collections.singleton("falador"),
@@ -50,7 +50,7 @@ public class RequirementEvidenceEngineTest
         FarmingAccessEvaluator accessEvaluator =
                 new FarmingAccessEvaluator(new FarmingAccessCatalog());
         RequirementEvidenceEngine engine =
-                new RequirementEvidenceEngine(accessEvaluator, null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog());
+                new RequirementEvidenceEngine(accessEvaluator, null, new SkillSupplyCatalog());
 
         Map<String, Capability> tools = new HashMap<>();
         tools.put("rake", Capability.VERIFIED);
@@ -85,7 +85,7 @@ public class RequirementEvidenceEngineTest
     @Test
     public void miningRequiresAnObservedImmediatelyUsablePickaxe()
     {
-        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog());
+        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new SkillSupplyCatalog());
         TrainingMethod mining = new ExpandedTrainingMethodCatalog()
                 .methodsFor(Skill.MINING).stream()
                 .filter(candidate -> "mining_mlm".equals(
@@ -114,7 +114,7 @@ public class RequirementEvidenceEngineTest
     @Test
     public void observedNonStandardSpellbookBlocksStandardCombatMagic()
     {
-        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog());
+        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new SkillSupplyCatalog());
         TrainingMethod fireBlast = new ExpandedTrainingMethodCatalog()
                 .methodsFor(Skill.MAGIC).stream()
                 .map(CuratedTrainingMethod::getMethod)
@@ -133,7 +133,7 @@ public class RequirementEvidenceEngineTest
     @Test
     public void unknownSpellbookCannotBecomeVerifiedFromRunesAlone()
     {
-        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog());
+        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new SkillSupplyCatalog());
         TrainingMethod fireBlast = expanded("magic_f2p_fire_blast", Skill.MAGIC);
 
         java.util.List<EvidenceCheck> checks = engine.evaluate(
@@ -146,7 +146,7 @@ public class RequirementEvidenceEngineTest
     @Test
     public void lowAttentionSplashingRequiresObservedRunesSpellbookAndEquipment()
     {
-        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog());
+        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new SkillSupplyCatalog());
         TrainingMethod method = expanded(
                 "magic_f2p_fire_strike_splash", Skill.MAGIC);
         GameData ready = GameData.builder(account(1))
@@ -173,7 +173,7 @@ public class RequirementEvidenceEngineTest
     @Test
     public void realAccessRulesReplaceSyntheticMinigameUnlocks()
     {
-        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog());
+        RequirementEvidenceEngine engine = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new SkillSupplyCatalog());
         Map<String, QuestStatus> quests = new HashMap<>();
         quests.put("Temple of the Eye", QuestStatus.COMPLETE);
         GameData data = GameData.builder(account(80))

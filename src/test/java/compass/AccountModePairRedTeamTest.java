@@ -25,9 +25,9 @@ public class AccountModePairRedTeamTest
             Skill.SMITHING, Skill.CRAFTING, Skill.HERBLORE,
             Skill.CONSTRUCTION, Skill.RUNECRAFT, Skill.PRAYER,
             Skill.FISHING, Skill.SLAYER);
-    private final TrainingMethodSelector selector = new TrainingMethodSelector(
+    private final TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
             new TrainingMethodCatalog(),
-            new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new FarmingSupplyCatalog(), new RunecraftSupplyCatalog()),
+            new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new SkillSupplyCatalog()),
             new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
             new UimInventoryResolutionService());
 
@@ -53,6 +53,43 @@ public class AccountModePairRedTeamTest
                                 plan.getStrategyProfile().getBankingBehavior());
             }
         }
+    }
+
+    @Test
+    public void selectedUimGuidanceNeverCommandsConventionalBanking()
+    {
+        GameData data = data(AccountMode.ULTIMATE_IRONMAN,
+                Membership.P2P, carriedSetup(), null);
+        RecommendationGuidanceService guidanceService =
+                TestFixtures.recommendationGuidanceService();
+        List<Skill> skills = Arrays.asList(
+                Skill.AGILITY, Skill.COOKING, Skill.CONSTRUCTION,
+                Skill.CRAFTING, Skill.FARMING, Skill.FIREMAKING,
+                Skill.FISHING, Skill.FLETCHING, Skill.HERBLORE,
+                Skill.HUNTER, Skill.MAGIC, Skill.MINING, Skill.PRAYER,
+                Skill.RUNECRAFT, Skill.SMITHING, Skill.THIEVING,
+                Skill.WOODCUTTING);
+        int rendered = 0;
+        for (Skill skill : skills)
+        {
+            TrainingPlan plan = selector.select(data, skill, 50,
+                    StrategyMode.BALANCED, SessionIntent.ONE_HOUR,
+                    false, false);
+            if (plan == null) continue;
+            Guidance guidance = guidanceService.build(data, skill, 50, 51,
+                    plan, false);
+            if (guidance == null) continue;
+            rendered++;
+            String text = ((guidance.getAction() == null ? ""
+                    : guidance.getAction()) + " "
+                    + (guidance.getLocation() == null ? ""
+                    : guidance.getLocation())).toLowerCase(
+                            java.util.Locale.ROOT);
+            assertFalse(plan.method().id + " rendered an unsafe UIM bank command: "
+                    + text, containsConventionalBankCommand(text));
+        }
+        assertTrue("Too few UIM guidance paths rendered: " + rendered,
+                rendered >= 3);
     }
 
     @Test
@@ -139,7 +176,7 @@ public class AccountModePairRedTeamTest
     @Test
     public void ironVersusHardcoreRiskChangesEligibilityBeforeSelection()
     {
-        TrainingMethod wilderness = new TrainingMethod("risky", Skill.PRAYER,
+        TrainingMethod wilderness = TestFixtures.trainingMethod("risky", Skill.PRAYER,
                 1, 99, "Risky bones", "Use a Wilderness route.",
                 1, 1, 1, AttentionLevel.MODERATE, 10, 2,
                 Collections.emptyList(), Confidence.VERIFIED,
@@ -217,6 +254,17 @@ public class AccountModePairRedTeamTest
                 StrategyMode.BALANCED, SessionIntent.ONE_HOUR, false, false);
         assertNotNull(skill.getName(), plan);
         return plan;
+    }
+
+    private static boolean containsConventionalBankCommand(String value)
+    {
+        return value.contains("withdraw ")
+                || value.contains("bank, and repeat")
+                || value.contains("bank the ")
+                || value.contains("bank each ")
+                || value.contains("bank immediately")
+                || value.contains("use the nearby bank")
+                || value.contains("bank/altar route");
     }
 
     private static Recommendation candidate(String id)

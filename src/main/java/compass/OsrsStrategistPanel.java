@@ -51,12 +51,6 @@ public class OsrsStrategistPanel extends PluginPanel
             get(409),
             MUTED_FONT_SIZE, StrategistTheme.MUTED_TEXT, false);
 
-    private final JPanel milestoneBanner = cardPanel(true);
-    private final JLabel milestoneTitle = label(get(1241));
-    private final JTextArea milestoneBody = wrappingArea(
-            "", MUTED_FONT_SIZE, StrategistTheme.MUTED_TEXT, false);
-    private Timer milestoneHideTimer;
-
     private final JPanel recommendationCard = cardPanel(true);
     private final JLabel recommendationIcon = new JLabel();
     private final JLabel recommendationEyebrow = inlineMutedLabel("NEXT MOVE");
@@ -101,25 +95,6 @@ public class OsrsStrategistPanel extends PluginPanel
     private GoalType selectedGoal = GoalType.AUTOMATIC;
     private Membership membership = Membership.UNKNOWN;
 
-    public OsrsStrategistPanel(
-            BiConsumer<String, FeedbackAction> feedbackHandler,
-            SkillIconLoader skillIconLoader)
-    {
-        this(feedbackHandler, skillIconLoader, recommendation -> { },
-                () -> { }, () -> { }, SupportLinks.SUPPORT_URL,
-                value -> { });
-    }
-
-    public OsrsStrategistPanel(
-            BiConsumer<String, FeedbackAction> feedbackHandler,
-            SkillIconLoader skillIconLoader,
-            Consumer<Recommendation> detailsHandler)
-    {
-        this(feedbackHandler, skillIconLoader, detailsHandler,
-                () -> { }, () -> { }, SupportLinks.SUPPORT_URL,
-                value -> { });
-    }
-
     OsrsStrategistPanel(
             BiConsumer<String, FeedbackAction> feedbackHandler,
             SkillIconLoader skillIconLoader,
@@ -150,7 +125,6 @@ public class OsrsStrategistPanel extends PluginPanel
                 8, CONTENT_PADDING, 12, CONTENT_PADDING));
         buildHeader(content);
         buildStrategyCard(content);
-        buildMilestoneBanner(content);
         buildRecommendationCard(content);
         buildSecondaryCards(content);
         buildFooter(content);
@@ -213,19 +187,6 @@ public class OsrsStrategistPanel extends PluginPanel
 
         setWrappedText(firstUseHint, firstUseHint.getText(), TEXT_WIDTH);
         content.add(firstUseHint);
-        content.add(Box.createVerticalStrut(9));
-    }
-
-    private void buildMilestoneBanner(JPanel content)
-    {
-        milestoneTitle.setForeground(StrategistTheme.SUCCESS);
-        milestoneTitle.setFont(milestoneTitle.getFont().deriveFont(Font.BOLD, EMPHASIS_FONT_SIZE));
-        milestoneBanner.add(milestoneTitle);
-        milestoneBanner.add(Box.createVerticalStrut(5));
-        setWrappedText(milestoneBody, "", TEXT_WIDTH);
-        milestoneBanner.add(milestoneBody);
-        milestoneBanner.setVisible(false);
-        content.add(milestoneBanner);
         content.add(Box.createVerticalStrut(9));
     }
 
@@ -357,11 +318,6 @@ public class OsrsStrategistPanel extends PluginPanel
         content.add(supportButton);
     }
 
-    public void updateAccount(String name, String type, int total)
-    {
-        updateAccount(name, type, "Unknown access", total);
-    }
-
     public void updateAccount(
             String name,
             String type,
@@ -379,12 +335,14 @@ public class OsrsStrategistPanel extends PluginPanel
                         + " / 2376 total"));
     }
 
-    public void updateAccount(String name, String type,
-            Membership membership, int total)
+    void showWaiting(PlayerStrategyProfile profile)
     {
-        this.membership = membership == null
-                ? Membership.UNKNOWN : membership;
-        updateAccount(name, type, this.membership.getDisplayName(), total);
+        updateAccount("Waiting for login...", "Unknown", "Unknown access", 0);
+        updateGoal(profile.goal());
+        updateStrategy(profile.mode(), profile.intent(), profile.questTolerance);
+        updateRecommendations(java.util.Collections.emptyList());
+        updateOpportunities(java.util.Collections.emptyList());
+        updateProgress(null, null, null);
     }
 
     public void updateGoal(GoalType goal)
@@ -396,12 +354,6 @@ public class OsrsStrategistPanel extends PluginPanel
         renderRecommendationBody();
     }
 
-    public void updateProgress(
-            ProgressSessionSnapshot snapshot, StrategicPlan plan)
-    {
-        updateProgress(snapshot, plan, null);
-    }
-
     public void updateProgress(ProgressSessionSnapshot snapshot,
             StrategicPlan plan, ProgressHistory history)
     {
@@ -410,11 +362,6 @@ public class OsrsStrategistPanel extends PluginPanel
         progressView.setHistory(history);
     }
 
-
-    public void updateStrategy(StrategyMode mode, QuestTolerance tolerance)
-    {
-        updateStrategy(mode, SessionIntent.PICK_FOR_ME, tolerance);
-    }
 
     public void updateStrategy(
             StrategyMode mode,
@@ -487,34 +434,6 @@ public class OsrsStrategistPanel extends PluginPanel
                 TEXT_WIDTH);
         alternativeTwo.setVisible(recommendations.size() > 2);
         alternativesCard.setVisible(recommendations.size() > 1);
-        revalidate();
-        repaint();
-    }
-
-    public void showMilestoneCompletion(MilestoneCompletion completion)
-    {
-        if (completion == null) return;
-
-        milestoneTitle.setText(html(get(1247)));
-        setWrappedText(milestoneBody,
-                completion.getSkill().getName()
-                        + " "
-                        + completion.getStartedAtLevel()
-                        + " → "
-                        + completion.targetLevel
-                        + get(1248),
-                TEXT_WIDTH);
-        milestoneBanner.setVisible(true);
-
-        if (milestoneHideTimer != null) milestoneHideTimer.stop();
-        milestoneHideTimer = new Timer(8000, event ->
-        {
-            milestoneBanner.setVisible(false);
-            revalidate();
-            repaint();
-        });
-        milestoneHideTimer.setRepeats(false);
-        milestoneHideTimer.start();
         revalidate();
         repaint();
     }

@@ -76,7 +76,7 @@ public class FireCapeGoalPlanningTest
     {
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.LONG_SESSION, QuestTolerance.NORMAL, goal,
-                false, false, new PreferenceProfile());
+                false, false, false, new PreferenceProfile());
     }
 
     private static GameData data(int type,

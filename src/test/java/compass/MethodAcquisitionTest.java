@@ -1,5 +1,6 @@
 package compass;
 
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.function.Consumer;
 import net.runelite.api.Skill;
@@ -45,8 +46,10 @@ public class MethodAcquisitionTest
                 .bank(ItemsState.unknown()).build();
         assertFalse(prepare(unknownBank, knife()).feasible());
         GameData group = MethodIntelligenceTest.data(4, -1, empty(), empty());
-        assertFalse(preparation.evaluate(group, knife(), true, true, false).feasible());
-        assertTrue(preparation.evaluate(group, knife(), false, true, false).feasible());
+        assertFalse(preparation.evaluate(group, knife(), true, true, false,
+                Collections.emptySet()).feasible());
+        assertTrue(preparation.evaluate(group, knife(), false, true, false,
+                Collections.emptySet()).feasible());
     }
 
     @Test
@@ -85,9 +88,11 @@ public class MethodAcquisitionTest
         MethodPreparationService service = new MethodPreparationService(new AccountResourcePlanner(
                 prices, new ResourceSourceCatalog()));
         assertEquals(MethodPreparation.Kind.ACQUIRE, service.evaluate(
-                MethodIntelligenceTest.data(0, 0, empty(), empty()), knife(), false, true, true).steps.get(0).kind);
+                MethodIntelligenceTest.data(0, 0, empty(), empty()), knife(),
+                false, true, true, Collections.emptySet()).steps.get(0).kind);
         assertEquals(MethodPreparation.Kind.BUY, service.evaluate(
-                MethodIntelligenceTest.data(0, 100, empty(), empty()), knife(), false, true, true).steps.get(0).kind);
+                MethodIntelligenceTest.data(0, 100, empty(), empty()), knife(),
+                false, true, true, Collections.emptySet()).steps.get(0).kind);
     }
 
     @Test
@@ -103,6 +108,24 @@ public class MethodAcquisitionTest
     }
 
     @Test
+    public void pickupContractRequiresIdentityAndPinnedProvenance()
+    {
+        rejects(source -> source.itemId = 0);
+        rejects(source -> source.name = " ");
+        rejects(source -> source.location = null);
+        rejects(source -> source.action = "");
+        rejects(source -> source.source = "https://example.com/Knife");
+        MethodAcquisitionCatalog.Source[] invalidDate = definitions();
+        invalidDate[0].reviewed = "not-a-date";
+        assertThrows(DateTimeParseException.class,
+                () -> new MethodAcquisitionCatalog(invalidDate));
+        MethodAcquisitionCatalog.Source duplicate = definitions()[0];
+        assertThrows(IllegalStateException.class, () ->
+                new MethodAcquisitionCatalog(new MethodAcquisitionCatalog.Source[]
+                        {duplicate, duplicate}));
+    }
+
+    @Test
     public void exactIdentityAndMembershipAreRequired()
     {
         MethodAcquisitionCatalog.Source source = definitions()[0];
@@ -114,8 +137,25 @@ public class MethodAcquisitionTest
         assertNotNull(catalog.step(knife().get(0), Membership.P2P));
     }
 
+    @Test
+    public void reviewedF2pPickupIsSafeForUnknownMembershipAndExactQuantity()
+    {
+        MethodAcquisitionCatalog catalog =
+                new MethodAcquisitionCatalog(definitions());
+
+        MethodPreparation.Step step = catalog.step(
+                new MethodInput("Knife", 946, 7), Membership.UNKNOWN);
+
+        assertNotNull(step);
+        assertEquals(7, step.input.quantity);
+        assertTrue(step.action.contains("Collect 7 Knife"));
+    }
+
     private MethodPreparation prepare(GameData data, List<MethodInput> needs)
-    { return preparation.evaluate(data, needs, false, true, true); }
+    {
+        return preparation.evaluate(data, needs, false, true, true,
+                Collections.emptySet());
+    }
 
     private static List<MethodInput> knife()
     { return Collections.singletonList(new MethodInput("Knife", 946, 1)); }

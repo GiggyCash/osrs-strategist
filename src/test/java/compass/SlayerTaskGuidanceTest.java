@@ -168,7 +168,7 @@ public class SlayerTaskGuidanceTest
     private static Recommendation recommendation(
             Guidance guidance)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "slayer_task", Skill.SLAYER, 1, 99,
                 "Complete a Slayer assignment", "Use live task state.",
                 10, 10, 10, AttentionLevel.MODERATE, 20, 2,

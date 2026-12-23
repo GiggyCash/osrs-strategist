@@ -16,10 +16,9 @@ public class UimRecommendationSafetyPolicyTest
     {
         CandidateSafetyPolicy policy = new CandidateSafetyPolicy();
         StrategyContext uim = context(2);
-        Recommendation banked = recommendation(
+        Recommendation banked = TestFixtures.withSafetyEvidence(recommendation(
                 "Mine pay-dirt, bank the ores, and repeat.",
-                "Bank near Motherlode Mine.")
-                .withSafetyEvidence(Safety
+                "Bank near Motherlode Mine."), Safety
                         .skill(true, Skill.MINING)
                         .requiringConventionalBank());
         Recommendation carried = recommendation(
@@ -41,10 +40,10 @@ public class UimRecommendationSafetyPolicyTest
                 Safety.verifiedSafe(true)
         };
         for (Safety value : evidence)
-            assertFalse(policy.isAllowed(recommendation(
-                    "Follow the named mining loop.", "East Lumbridge Swamp.")
-                    .withSafetyEvidence(
-                            value.requiringConventionalBank()), context(2)));
+            assertFalse(policy.isAllowed(TestFixtures.withSafetyEvidence(
+                    recommendation("Follow the named mining loop.",
+                            "East Lumbridge Swamp."),
+                    value.requiringConventionalBank()), context(2)));
     }
 
     private static Recommendation recommendation(String action, String location)
@@ -71,7 +70,7 @@ public class UimRecommendationSafetyPolicyTest
                 0L, levels, xp);
         return new StrategyContext(GameData.builder(account).build(),
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
-                QuestTolerance.NORMAL, GoalType.AUTOMATIC, false, false,
+                QuestTolerance.NORMAL, GoalType.AUTOMATIC, false, false, false,
                 new PreferenceProfile());
     }
 }

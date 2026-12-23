@@ -93,7 +93,7 @@ public class StrategyDataAssembler
                         ? observedCombatAchievements
                         : combatAchievementReader.read(observedCombatAchievements);
 
-        var accountMode = AccountMode.fromTypeCode(account.modeCode());
+        var accountMode = AccountMode.from(account);
         ItemsState liveGroupStorage = accountMode.isGroupIronman()
                 ? itemStateReader.readGroupStorage() : null;
         ItemsState groupStorage = liveGroupStorage != null

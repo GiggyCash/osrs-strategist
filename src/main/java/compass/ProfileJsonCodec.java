@@ -17,11 +17,10 @@ final class ProfileJsonCodec
         if (object == null) return emptyMap();
         Map<String, Double> result = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : object.entrySet())
-            if (number(entry.getValue()))
-            {
-                var value = entry.getValue().getAsDouble();
-                if (Double.isFinite(value)) result.put(entry.getKey(), value);
-            }
+        {
+            var value = finiteDouble(entry.getValue());
+            if (value != null) result.put(entry.getKey(), value);
+        }
         return result;
     }
 
@@ -31,8 +30,10 @@ final class ProfileJsonCodec
         if (object == null) return emptyMap();
         Map<String, Long> result = new LinkedHashMap<>();
         for (Map.Entry<String, JsonElement> entry : object.entrySet())
-            if (number(entry.getValue()))
-                result.put(entry.getKey(), entry.getValue().getAsLong());
+        {
+            var value = exactLong(entry.getValue());
+            if (value != null) result.put(entry.getKey(), value);
+        }
         return result;
     }
 
@@ -45,12 +46,12 @@ final class ProfileJsonCodec
         for (Map.Entry<String, JsonElement> entry : object.entrySet())
         {
             var value = asObject(entry.getValue());
-            if (value == null || !number(value.get("scoreDelta"))
-                    || !number(value.get("expiresAtMillis"))) continue;
-            var score = value.get("scoreDelta").getAsDouble();
-            if (!Double.isFinite(score)) continue;
+            if (value == null) continue;
+            var score = finiteDouble(value.get("scoreDelta"));
+            var expires = exactLong(value.get("expiresAtMillis"));
+            if (score == null || expires == null) continue;
             result.put(entry.getKey(), new TimedScoreAdjustment(score,
-                    value.get("expiresAtMillis").getAsLong()));
+                    expires));
         }
         return result;
     }
@@ -64,15 +65,16 @@ final class ProfileJsonCodec
         for (Map.Entry<String, JsonElement> entry : object.entrySet())
         {
             var value = asObject(entry.getValue());
-            if (value == null || value.get("state") == null
-                    || !number(value.get(get(1909)))) continue;
+            if (value == null) continue;
+            var stateName = string(value.get("state"));
+            var observedAt = exactLong(value.get(get(1909)));
+            if (stateName == null || observedAt == null) continue;
             try
             {
-                PatchState state = PatchState.valueOf(
-                        value.get("state").getAsString());
+                PatchState state = PatchState.valueOf(stateName);
                 if (state != PatchState.UNKNOWN)
                     result.put(entry.getKey(), new ObservedFarmingPatchState(
-                            state, value.get(get(1909)).getAsLong()));
+                            state, observedAt));
             }
             catch (IllegalArgumentException ignored)
             {
@@ -105,5 +107,32 @@ final class ProfileJsonCodec
     {
         return value != null && value.isJsonPrimitive()
                 && value.getAsJsonPrimitive().isNumber();
+    }
+
+    private static Double finiteDouble(JsonElement value)
+    {
+        if (!number(value)) return null;
+        var result = value.getAsDouble();
+        return Double.isFinite(result) ? result : null;
+    }
+
+    private static Long exactLong(JsonElement value)
+    {
+        try
+        {
+            return number(value)
+                    ? value.getAsBigDecimal().longValueExact() : null;
+        }
+        catch (ArithmeticException ignored)
+        {
+            return null;
+        }
+    }
+
+    private static String string(JsonElement value)
+    {
+        return value != null && value.isJsonPrimitive()
+                && value.getAsJsonPrimitive().isString()
+                ? value.getAsString() : null;
     }
 }

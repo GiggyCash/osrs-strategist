@@ -56,7 +56,9 @@ public class BowMethodIntelligenceTest
     public void workingAndEfficientCapacityRespectRetainedSetup()
     {
         List<ItemState> setup = MethodIntelligenceTest.carried(99999, "Protected setup", 24);
-        MethodCapacity capacity = MethodCapacity.evaluate(new ItemsState(setup, true), catalog.recipe("shortbow_cutting"), 4);
+        MethodCapacity capacity = MethodCapacity.evaluate(
+                new ItemsState(setup, true), null,
+                catalog.recipe("shortbow_cutting"), 4);
         assertEquals(RequirementState.VERIFIED, capacity.hard);
         assertEquals(RequirementState.BLOCKED, capacity.working);
         assertEquals(RequirementState.BLOCKED, capacity.efficient);
@@ -169,7 +171,7 @@ public class BowMethodIntelligenceTest
     {
         TrainingPlan plan = new TrainingPlan(method, "Test", Confidence.VERIFIED, readiness.checks())
                 .withReadiness(readiness);
-        Recommendation recommendation = new Recommendation("skill:fletching", "Fletch bows", "Test", 20,
+        Recommendation recommendation = TestFixtures.recommendation("skill:fletching", "Fletch bows", "Test", 20,
                 plan, Confidence.VERIFIED, 80, 85, readiness.guidance(85));
         return new MethodGuidanceService(null).build(recommendation, null);
     }
@@ -185,7 +187,7 @@ public class BowMethodIntelligenceTest
             MethodReadiness readiness = evaluate(MethodIntelligenceTest.data(2, -1, carried, Collections.emptyList()), 0);
             assertTrue(readiness.actionable());
             TrainingPlan plan = new TrainingPlan(method, "Test", Confidence.VERIFIED, readiness.checks()).withReadiness(readiness);
-            candidates.add(new Recommendation("skill:fletching:" + logId, "Train Fletching to 85", "Test", 20,
+            candidates.add(TestFixtures.recommendation("skill:fletching:" + logId, "Train Fletching to 85", "Test", 20,
                     plan, Confidence.VERIFIED, 80, 85, readiness.guidance(85)));
         }
         List<Recommendation> distinct = new RecommendationDeduplicator().deduplicate(candidates);

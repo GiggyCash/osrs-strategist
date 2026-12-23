@@ -23,18 +23,11 @@ final class MethodPreparationService
     }
 
     MethodPreparation evaluate(GameData data, List<MethodInput> needs, boolean group,
-            boolean bankRoute, boolean purchaseAllowed)
-    {
-        return evaluate(data, needs, group, bankRoute, purchaseAllowed, Collections.emptySet());
-    }
-
-    MethodPreparation evaluate(GameData data, List<MethodInput> needs, boolean group,
             boolean bankRoute, boolean purchaseAllowed, Set<Integer> equippedReusable)
     {
         List<MethodPreparation.Step> steps = new ArrayList<>();
         List<MethodInput> missing = new ArrayList<>();
-        AccountMode mode = data == null || data.account() == null ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(data.account().modeCode());
+        AccountMode mode = AccountMode.from(data);
         // Merge before subtracting ownership, otherwise duplicate rows reuse the same stock.
         List<MethodInput> merged = MethodInput.mergeExact(needs, true);
         if (merged == null || merged.isEmpty())
@@ -55,7 +48,7 @@ final class MethodPreparationService
                 remaining -= equipped;
                 preparation |= !retained;
             }
-            if (remaining > 0 && bankRoute && mode != AccountMode.ULTIMATE_IRONMAN
+            if (remaining > 0 && bankRoute && !mode.isUltimateIronman()
                     && mode != AccountMode.UNKNOWN)
             {
                 int bank = Math.min(remaining, quantity(data.bank(), need.itemId));
@@ -117,11 +110,11 @@ final class MethodPreparationService
             steps.add(new MethodPreparation.Step(MethodPreparation.Kind.UNSUPPORTED, need,
                     RequirementState.CHECK_NEEDED, "Acquisition unresolved for " + need.quantity + " " + need.name
                             + "; no verified source/retrieval plan."
-                            + (mode == AccountMode.ULTIMATE_IRONMAN ? " UIM bank or restricted storage is not assumed." : "")));
+                            + (mode.isUltimateIronman() ? " UIM bank or restricted storage is not assumed." : "")));
         return new MethodPreparation(MethodPreparation.State.UNRESOLVED, steps, 0);
     }
 
-    private static int quantity(ItemsState items, int id)
+    static int quantity(ItemsState items, int id)
     {
         return items == null || !items.isObserved() ? 0 : items.quantityOf(id);
     }

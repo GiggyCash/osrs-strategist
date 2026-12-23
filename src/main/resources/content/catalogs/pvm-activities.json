@@ -10,6 +10,7 @@
   },
   {
     "id": "pvm:alchemical_hydra",
+    "curatedReadinessProfile": true,
     "name": "Alchemical Hydra",
     "wilderness": false,
     "raid": false,
@@ -28,6 +29,7 @@
   },
   {
     "id": "pvm:araxxor",
+    "curatedReadinessProfile": true,
     "name": "Araxxor",
     "wilderness": false,
     "raid": false,
@@ -46,6 +48,7 @@
   },
   {
     "id": "pvm:barrows_chests",
+    "curatedReadinessProfile": true,
     "name": "Barrows Chests",
     "wilderness": false,
     "raid": false,
@@ -55,6 +58,7 @@
   },
   {
     "id": "pvm:brutus",
+    "curatedReadinessProfile": true,
     "name": "Brutus",
     "wilderness": false,
     "raid": false,
@@ -64,6 +68,7 @@
   },
   {
     "id": "pvm:bryophyta",
+    "curatedReadinessProfile": true,
     "name": "Bryophyta",
     "wilderness": false,
     "raid": false,
@@ -91,6 +96,7 @@
   },
   {
     "id": "pvm:cerberus",
+    "curatedReadinessProfile": true,
     "name": "Cerberus",
     "wilderness": false,
     "raid": false,
@@ -100,6 +106,7 @@
   },
   {
     "id": "pvm:chambers_of_xeric",
+    "curatedReadinessProfile": true,
     "name": "Chambers of Xeric",
     "wilderness": false,
     "raid": true,
@@ -109,6 +116,7 @@
   },
   {
     "id": "pvm:chambers_of_xeric_challenge_mode",
+    "curatedReadinessProfile": true,
     "name": "Chambers of Xeric: Challenge Mode",
     "wilderness": false,
     "raid": true,
@@ -136,6 +144,7 @@
   },
   {
     "id": "pvm:commander_zilyana",
+    "curatedReadinessProfile": true,
     "name": "Commander Zilyana",
     "wilderness": false,
     "raid": false,
@@ -208,6 +217,7 @@
   },
   {
     "id": "pvm:duke_sucellus",
+    "curatedReadinessProfile": true,
     "name": "Duke Sucellus",
     "wilderness": false,
     "raid": false,
@@ -217,6 +227,7 @@
   },
   {
     "id": "pvm:general_graardor",
+    "curatedReadinessProfile": true,
     "name": "General Graardor",
     "wilderness": false,
     "raid": false,
@@ -226,6 +237,7 @@
   },
   {
     "id": "pvm:giant_mole",
+    "curatedReadinessProfile": true,
     "name": "Giant Mole",
     "wilderness": false,
     "raid": false,
@@ -244,6 +256,7 @@
   },
   {
     "id": "pvm:hespori",
+    "curatedReadinessProfile": true,
     "name": "Hespori",
     "wilderness": false,
     "raid": false,
@@ -271,6 +284,7 @@
   },
   {
     "id": "pvm:kraken",
+    "curatedReadinessProfile": true,
     "name": "Kraken",
     "wilderness": false,
     "raid": false,
@@ -280,6 +294,7 @@
   },
   {
     "id": "pvm:kreearra",
+    "curatedReadinessProfile": true,
     "name": "Kree\u0027Arra",
     "wilderness": false,
     "raid": false,
@@ -289,6 +304,7 @@
   },
   {
     "id": "pvm:kril_tsutsaroth",
+    "curatedReadinessProfile": true,
     "name": "K\u0027ril Tsutsaroth",
     "wilderness": false,
     "raid": false,
@@ -298,6 +314,7 @@
   },
   {
     "id": "pvm:lunar_chests",
+    "curatedReadinessProfile": true,
     "name": "Lunar Chests",
     "wilderness": false,
     "raid": false,
@@ -334,6 +351,7 @@
   },
   {
     "id": "pvm:nex",
+    "curatedReadinessProfile": true,
     "name": "Nex",
     "wilderness": false,
     "raid": false,
@@ -361,6 +379,7 @@
   },
   {
     "id": "pvm:obor",
+    "curatedReadinessProfile": true,
     "name": "Obor",
     "wilderness": false,
     "raid": false,
@@ -379,6 +398,7 @@
   },
   {
     "id": "pvm:sarachnis",
+    "curatedReadinessProfile": true,
     "name": "Sarachnis",
     "wilderness": false,
     "raid": false,
@@ -397,6 +417,7 @@
   },
   {
     "id": "pvm:scurrius",
+    "curatedReadinessProfile": true,
     "name": "Scurrius",
     "wilderness": false,
     "raid": false,
@@ -424,6 +445,7 @@
   },
   {
     "id": "pvm:sol_heredit",
+    "curatedReadinessProfile": true,
     "name": "Sol Heredit",
     "wilderness": false,
     "raid": false,
@@ -451,6 +473,7 @@
   },
   {
     "id": "pvm:the_gauntlet",
+    "curatedReadinessProfile": true,
     "name": "The Gauntlet",
     "wilderness": false,
     "raid": false,
@@ -460,6 +483,7 @@
   },
   {
     "id": "pvm:the_corrupted_gauntlet",
+    "curatedReadinessProfile": true,
     "name": "The Corrupted Gauntlet",
     "wilderness": false,
     "raid": false,
@@ -478,6 +502,7 @@
   },
   {
     "id": "pvm:the_leviathan",
+    "curatedReadinessProfile": true,
     "name": "The Leviathan",
     "wilderness": false,
     "raid": false,
@@ -496,6 +521,7 @@
   },
   {
     "id": "pvm:the_whisperer",
+    "curatedReadinessProfile": true,
     "name": "The Whisperer",
     "wilderness": false,
     "raid": false,
@@ -505,6 +531,7 @@
   },
   {
     "id": "pvm:theatre_of_blood",
+    "curatedReadinessProfile": true,
     "name": "Theatre of Blood",
     "wilderness": false,
     "raid": true,
@@ -514,6 +541,7 @@
   },
   {
     "id": "pvm:theatre_of_blood_hard_mode",
+    "curatedReadinessProfile": true,
     "name": "Theatre of Blood: Hard Mode",
     "wilderness": false,
     "raid": true,
@@ -532,6 +560,7 @@
   },
   {
     "id": "pvm:tombs_of_amascut",
+    "curatedReadinessProfile": true,
     "name": "Tombs of Amascut",
     "wilderness": false,
     "raid": true,
@@ -541,6 +570,7 @@
   },
   {
     "id": "pvm:tombs_of_amascut_expert",
+    "curatedReadinessProfile": true,
     "name": "Tombs of Amascut: Expert Mode",
     "wilderness": false,
     "raid": true,
@@ -550,6 +580,7 @@
   },
   {
     "id": "pvm:tzkal_zuk",
+    "curatedReadinessProfile": true,
     "name": "TzKal-Zuk",
     "wilderness": false,
     "raid": false,
@@ -559,6 +590,7 @@
   },
   {
     "id": "pvm:tztok_jad",
+    "curatedReadinessProfile": true,
     "name": "TzTok-Jad",
     "wilderness": false,
     "raid": false,
@@ -568,6 +600,7 @@
   },
   {
     "id": "pvm:vardorvis",
+    "curatedReadinessProfile": true,
     "name": "Vardorvis",
     "wilderness": false,
     "raid": false,
@@ -595,6 +628,7 @@
   },
   {
     "id": "pvm:vorkath",
+    "curatedReadinessProfile": true,
     "name": "Vorkath",
     "wilderness": false,
     "raid": false,
@@ -631,6 +665,7 @@
   },
   {
     "id": "pvm:zulrah",
+    "curatedReadinessProfile": true,
     "name": "Zulrah",
     "wilderness": false,
     "raid": false,
