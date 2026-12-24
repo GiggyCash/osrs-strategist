@@ -2242,19 +2242,33 @@ class UimRecurringPressureService
             TrainingMethodCatalog catalog)
     {
         List<CuratedTrainingMethod> result = new ArrayList<>();
+        // Curated and F2P catalogs can share an ID with different records.
+        // Keep the first UIM-eligible copy so a later ineligible curated row
+        // cannot hide a verified F2P route, then skip the redundant rescan.
+        Set<String> seen = new HashSet<>();
         for (Skill skill : Skill.values())
         {
-            result.addAll(catalog.curatedFor(skill));
-            result.addAll(catalog.f2pFor(skill));
+            addEligibleSkillingMethods(result, seen, catalog.curatedFor(skill));
+            addEligibleSkillingMethods(result, seen, catalog.f2pFor(skill));
         }
-        result.removeIf(candidate -> {
-            var method = candidate.method();
-            var metadata = candidate.getMetadata();
-            return method == null || metadata == null || !metadata.uimFriendly
-                    || method.confidence != Confidence.VERIFIED
-                    || !method.requirements.isEmpty();
-        });
         return unmodifiableList(result);
+    }
+
+    private static void addEligibleSkillingMethods(
+            List<CuratedTrainingMethod> result, Set<String> seen,
+            List<CuratedTrainingMethod> source)
+    {
+        for (CuratedTrainingMethod candidate : source)
+        {
+            var method = candidate == null ? null : candidate.method();
+            var metadata = candidate == null ? null : candidate.getMetadata();
+            if (method == null || metadata == null || !metadata.uimFriendly
+                    || method.confidence != Confidence.VERIFIED
+                    || !method.requirements.isEmpty()
+                    || method.id == null || !seen.add(method.id))
+                continue;
+            result.add(candidate);
+        }
     }
 }
 

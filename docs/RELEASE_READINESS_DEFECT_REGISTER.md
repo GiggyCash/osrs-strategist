@@ -259,6 +259,29 @@ fresh repository gates, and completion of the owner-gated live checklist.
 - **Owner action:** None for local correctness. Live startup/heap measurement,
   publication, and real-client verification remain owner-gated.
 
+### GC-P7-004 — UIM recurring-pressure skilling view rescanned duplicate method identities
+
+- **Severity:** P2
+- **Status:** RESOLVED
+- **Evidence:** `UimRecurringPressureService` concatenated `curatedFor` and
+  `f2pFor` for every skill, then filtered UIM-eligible verified methods. The
+  live catalogs contain 210 scanned rows and 207 unique IDs. Overlapping IDs
+  are `firemaking_f2p_logs`, `prayer_f2p_bones`, and `runecraft_f2p_body`.
+  Those overlapping records are not identical. After the UIM filter, 50
+  eligible rows remained and `prayer_f2p_bones` was still duplicated. The
+  service now keeps the first UIM-eligible copy of each method ID, so the
+  immutable view has 49 unique identities and no duplicate scans. Focused
+  regressions prove the census, uniqueness, and blocked-skilling equivalence
+  against the previous eligible concatenation across P2P, F2P, unknown
+  membership, restricted-build, and free-slot fixtures.
+- **Reproduction / verification:** Run `UimRecurringPressureServiceTest`, then
+  the infrastructure-provider, injection, and Plugin Hub compliance suites.
+- **Exit criteria:** Met locally. Duplicate method IDs are not scanned twice;
+  UIM eligibility, membership, restricted-build, and fail-closed footprint
+  gates are unchanged.
+- **Owner action:** None for local correctness. Live UIM play and performance
+  confirmation remain owner-gated.
+
 ### GC-P2-001 — Source-backed knowledge coverage is deliberately narrow
 
 - **Severity:** P2

@@ -6,11 +6,11 @@
 ## Current status
 
 - Current phase: P0 semantic integrity is green for current RuneLite 1.13.10; all 221 RuneLite quest identities reconcile with reviewed structured data, and local non-release correctness work continues independently of publication gates
-- Current task: P7.5 — recurring-pressure skilling-view duplication and scan-cost audit
-- Verified integration facts (2026-12-24): branch `cursor/integrate-compass-histories-b4d5` reconciles `remote-development` `fa439159`, `december-local` `12c009a1`, and the three Plugin Hub compatibility commits through `c27fa780`. `quest-knowledge.json` parses as 221 unique quests. Fresh Java 11 compilation against RuneLite 1.13.10 compiled 71 production and 234 test sources. The complete 217-class corpus passed 1,254/1,254 with zero failures, errors, or skips. Python passed 28/28. Knowledge validate/check passed for 6 Smithing, 12 Fletching, and 9 Cooking recipes. Freshness passed 16 families. Content census reported 221 quests, 0 raw-only, 0 unsupported expressions, 0 parse failures, and 0 missing source fields. The owner tokenizer measures 199,353 exact `o200k_base` tokens, 647 below the internal ceiling.
+- Current task: Release-candidate checkpoint after P7.5; remaining work is owner live QA and Plugin Hub upload approval
+- Verified integration facts (2026-12-24): branch `cursor/integrate-compass-histories-b4d5` reconciles `remote-development` `fa439159`, `december-local` `12c009a1`, and the three Plugin Hub compatibility commits through `c27fa780`. P7.5 is complete: the UIM skilling view now scans 49 unique eligible method IDs instead of 50 eligible rows. Fresh Java 11 compilation against RuneLite 1.13.10 compiled 71 production and 234 test sources. The complete 217-class corpus passed 1,256/1,256 with zero failures, errors, or skips. Python passed 28/28. The owner tokenizer measures 199,453 exact `o200k_base` tokens, 547 below the internal ceiling.
 - Current blocker: Publication repair, official installed settings/sidebar verification, and the logged-in performance reference scene remain owner/approval-gated. They do not block independent local size, correctness, test, or UX work.
 - Release readiness: NOT VERIFIED
-- P7.5 status: UNIMPLEMENTED. `UimRecurringPressureService.skillingMethods` still concatenates `curatedFor` and `f2pFor` for every skill, then filters UIM-eligible verified methods. Catalog JSON currently shows 180 curated IDs and 30 F2P IDs with three overlapping identities (`firemaking_f2p_logs`, `prayer_f2p_bones`, `runecraft_f2p_body`); after the current UIM-eligibility filter, `prayer_f2p_bones` remains duplicated in that concatenated source. The existing `skillingViewPrecomputesStaticUimEligibility` test pins filter behavior, not uniqueness or scan cost. Execute P7.5 next: prove whether any method is scanned twice, and retain only a behavior-identical measured reduction under 200,000 tokens.
+- P7.5 status: COMPLETE locally. Concatenated curated+F2P scan was 210 rows / 207 unique IDs. Overlaps: `firemaking_f2p_logs`, `prayer_f2p_bones`, `runecraft_f2p_body`. After the UIM filter, 50 eligible rows remained and `prayer_f2p_bones` was duplicated. The retained view keeps the first eligible copy of each ID, including the eligible F2P firemaking record whose curated twin is ineligible. Focused tests prove uniqueness and blocked-skilling equivalence.
 
 ## Integrated milestone reconciliation — 2026-12-24
 
@@ -25,7 +25,7 @@ This table classifies master-roadmap phases against the integrated source. It is
 | P4 Methods / economics | PARTIALLY IMPLEMENTED | Reviewed recipe, ownership, UIM/GIM storage, and mixed-economics honesty tests pass. Exhaustive recipe/economics coverage remains. |
 | P5 Goal intelligence | PARTIALLY IMPLEMENTED | Moons access vs grind-ready automation is present. Other goals and live-game evidence remain. |
 | P6 UX / trust | PARTIALLY IMPLEMENTED; live validation still required | Automated presentation and overlay ownership tests pass. Real-client visual review remains. |
-| P7 Performance | PARTIALLY IMPLEMENTED; P7.5 unimplemented | Coalescing, cache bounds, and catalog ownership work is present. P7.5 scan-cost audit has not been executed. Live JFR scene remains owner-gated. |
+| P7 Performance | PARTIALLY IMPLEMENTED; live validation still required | Coalescing, cache bounds, catalog ownership, and P7.5 unique skilling-view scans are present. Live JFR scene remains owner-gated. |
 | P8 Regression / ranking | PARTIALLY IMPLEMENTED; live validation still required | Fresh 1,254/1,254 Java and 28/28 Python gates pass. Blinded live comparisons remain. |
 | P9 Real RuneLite beta | BLOCKED / OWNER-GATED | Requires real-client manual signoff. |
 | P10 Release / maintenance | BLOCKED / OWNER-GATED | Requires review, changelog, and explicit publication authorization. Plugin Hub was not updated. |
@@ -47,6 +47,16 @@ This table classifies master-roadmap phases against the integrated source. It is
 | P10 Release / maintenance | OWNER-GATED | Review, changelog, authorization |
 
 ## Most recent development checkpoint
+
+**UTC time:** 2026-12-24T20:45:00Z
+**Phase / task:** P7.5 — recurring-pressure skilling-view duplication and scan-cost audit
+**What changed:** Censused `UimRecurringPressureService.skillingMethods`. The curated-plus-F2P concatenation scans 210 rows and 207 unique IDs. Overlapping IDs `firemaking_f2p_logs`, `prayer_f2p_bones`, and `runecraft_f2p_body` are distinct records, not identical copies. After the UIM filter, 50 eligible rows remained and only `prayer_f2p_bones` was still duplicated. The service now keeps the first UIM-eligible copy of each method ID. That preserves the eligible F2P firemaking route whose curated twin fails the verified/requirement-free gate, and it stops the redundant prayer rescan. Level, build, membership, and footprint gates are unchanged.
+**Files touched:** `src/main/java/compass/StrategyServices.java`, `src/test/java/compass/UimRecurringPressureServiceTest.java`, `src/test/java/compass/PluginHubComplianceTest.java`, `docs/RELEASE_READINESS_DEFECT_REGISTER.md`, `docs/SOURCE_SIZE_INTERVENTION.md`, `docs/GIELINOR_COMPASS_MASTER_ROADMAP.md`, and this ledger.
+**Validation:** Focused UIM pressure, infrastructure-provider, injection, and Plugin Hub compliance tests passed. Full verification is recorded after the complete suite.
+**Source-size / review:** Production is **199,453 exact `o200k_base` tokens**, 1,041,398 raw Java characters, 968,017 stripped characters, and 28,003 lines across 71 files. That is 547 below the internal 200,000 ceiling. The +100 token growth versus the integration checkpoint is the unique-ID skilling view.
+**Game fact sources:** N/A — this is catalog identity and scan ownership, not a new OSRS mechanic.
+**Risk / blocked / owner action:** Automated equivalence does not replace logged-in UIM play or a live performance scene. Release readiness remains NOT VERIFIED. No Plugin Hub publication occurred.
+**Next single task:** Owner live QA and, only after explicit approval, Plugin Hub upload from a publicly reachable release commit.
 
 **UTC time:** 2026-12-24T20:35:00Z
 **Phase / task:** Integration — reconcile `remote-development`, `december-local`, and Plugin Hub compatibility
