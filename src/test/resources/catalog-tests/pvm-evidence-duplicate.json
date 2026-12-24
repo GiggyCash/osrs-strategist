@@ -1,0 +1,18 @@
+[
+  {
+    "activityId": "pvm:duplicate",
+    "weaponStyle": "melee",
+    "accessItems": [],
+    "minimumFood": 1,
+    "minimumRestoration": 0,
+    "provenance": "test"
+  },
+  {
+    "activityId": "pvm:duplicate",
+    "weaponStyle": "melee",
+    "accessItems": [],
+    "minimumFood": 1,
+    "minimumRestoration": 0,
+    "provenance": "test"
+  }
+]

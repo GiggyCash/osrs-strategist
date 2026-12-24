@@ -31,7 +31,7 @@ public class FletchingMethodIntelligenceTest
         MethodReadiness result = evaluate(data(1, Membership.P2P, 1, empty(), bank));
         assertTrue(result.actionable());
         assertEquals(MethodPreparation.State.VERIFIED, result.preparation.state);
-        assertTrue(result.preparation.explanation().contains("4 Logs"));
+        assertTrue(result.preparation.explanation().contains("27 Logs"));
         assertTrue(result.preparation.explanation().contains("1 Knife"));
         assertFalse(result.preparation.explanation().contains("4 Knife"));
         assertEquals(BankingMode.LOCAL_PROCESSING, result.guidance(15).getBankingBehavior());
@@ -86,14 +86,15 @@ public class FletchingMethodIntelligenceTest
         assertEquals(RequirementState.BLOCKED, result.capacity.efficient);
         items.set(items.size() - 1, new ItemState(52, "Arrow shaft", Integer.MAX_VALUE - 14));
         assertEquals(RequirementState.BLOCKED,
-                MethodCapacity.evaluate(new ItemsState(items, true), catalog.recipe("regular_arrow_shafts"), 1).hard);
+                MethodCapacity.evaluate(new ItemsState(items, true), null,
+                        catalog.recipe("regular_arrow_shafts"), 1).hard);
     }
 
     @Test
     public void productionSelectorAndFinalGateShareTheEvaluatedRecipe()
     {
         GameData data = data(2, Membership.P2P, 1, logsWithKnife(1511, 4), empty());
-        TrainingMethodSelector selector = new TrainingMethodSelector(new TrainingMethodCatalog(),
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(new TrainingMethodCatalog(),
                 null, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService(), readiness);
         TrainingPlan plan = selector.select(data, Skill.FLETCHING, 1,

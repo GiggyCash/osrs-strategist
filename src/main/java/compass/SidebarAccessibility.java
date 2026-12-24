@@ -32,7 +32,8 @@ final class SidebarAccessibility
         {
             if (component instanceof JLabel
                     || component instanceof JTextComponent
-                    || component instanceof AbstractButton)
+                    || component instanceof AbstractButton
+                    || component instanceof ProgressChartPanel)
                 scaleFont((JComponent) component, scale);
             if (component instanceof JTextArea)
                 reflowFixedWidthText((JTextArea) component);

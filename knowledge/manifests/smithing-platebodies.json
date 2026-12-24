@@ -4,8 +4,18 @@
   "reviewedDate": "2026-10-01",
   "license": "OSRS Wiki text: CC BY-NC-SA 3.0",
   "wikiApi": "https://oldschool.runescape.wiki/api.php",
+  "retrievalMethod": "MediaWiki Action API latest revision candidate, locally pinned after review",
+  "sourceConfidence": "DIRECT_SOURCE_REVIEWED",
   "runtimeNetworking": false,
   "toolPage": "Hammer",
+  "materialPageMembership": {
+    "Bronze bar": false,
+    "Iron bar": false,
+    "Steel bar": false,
+    "Mithril bar": false,
+    "Adamantite bar": false,
+    "Runite bar": false
+  },
   "records": [
     {"recipeId": "bronze_platebody_smithing", "match": "bronze platebody", "outputPage": "Bronze platebody", "materialPage": "Bronze bar"},
     {"recipeId": "iron_platebody_smithing", "match": "iron platebody", "outputPage": "Iron platebody", "materialPage": "Iron bar"},

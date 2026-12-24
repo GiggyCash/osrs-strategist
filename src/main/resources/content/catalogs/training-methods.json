@@ -181,7 +181,7 @@
       "A suitable Forestry area and axe"
     ],
     "confidence": "CHECK_NEEDED",
-    "membersOnly": false,
+    "membersOnly": true,
     "wilderness": false,
     "progressionProtected": false,
     "delegatesMethodChoice": false
@@ -245,7 +245,7 @@
       "Tempoross access"
     ],
     "confidence": "CHECK_NEEDED",
-    "membersOnly": false,
+    "membersOnly": true,
     "wilderness": false,
     "progressionProtected": true,
     "delegatesMethodChoice": false
@@ -291,7 +291,7 @@
       "Suitable food/warm clothing"
     ],
     "confidence": "CHECK_NEEDED",
-    "membersOnly": false,
+    "membersOnly": true,
     "wilderness": false,
     "progressionProtected": true,
     "delegatesMethodChoice": false
@@ -358,7 +358,7 @@
       "Suitable metal supplies"
     ],
     "confidence": "CHECK_NEEDED",
-    "membersOnly": false,
+    "membersOnly": true,
     "wilderness": false,
     "progressionProtected": true,
     "delegatesMethodChoice": false
@@ -385,6 +385,7 @@
   },
   {
     "id": "mining_mlm",
+    "conventionalBankLoop": true,
     "skill": "MINING",
     "minLevel": 30,
     "maxLevel": 99,
@@ -400,7 +401,7 @@
       "Motherlode Mine access"
     ],
     "confidence": "CHECK_NEEDED",
-    "membersOnly": false,
+    "membersOnly": true,
     "wilderness": false,
     "progressionProtected": true,
     "delegatesMethodChoice": false
@@ -605,7 +606,7 @@
       "Required quest/access unlocks"
     ],
     "confidence": "CHECK_NEEDED",
-    "membersOnly": false,
+    "membersOnly": true,
     "wilderness": false,
     "progressionProtected": true,
     "delegatesMethodChoice": false
@@ -696,7 +697,7 @@
       "Required planks and teleports"
     ],
     "confidence": "CHECK_NEEDED",
-    "membersOnly": false,
+    "membersOnly": true,
     "wilderness": false,
     "progressionProtected": false,
     "delegatesMethodChoice": true

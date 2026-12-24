@@ -26,9 +26,9 @@ public class AccountProfileStore
     interface ProfileConfiguration
     {
         String activeProfileKey();
-        String get(String group, String key);
-        void set(String group, String key, String value);
-        void unset(String group, String key);
+        String get(String profileKey, String group, String key);
+        void set(String profileKey, String group, String key, String value);
+        void unset(String profileKey, String group, String key);
     }
 
     private final ProfileConfiguration configuration;
@@ -44,11 +44,15 @@ public class AccountProfileStore
     public void loadPreferences(PreferenceProfile profile)
     {
         profile.clear();
-        if (activeProfileKey() == null) return;
-        var preferences = ProfileJsonCodec.doubles(gson, get(PREFERENCES));
-        var cooldowns = ProfileJsonCodec.longs(gson, get(COOLDOWNS));
+        var profileKey = activeProfileKey();
+        if (profileKey == null) return;
+        var preferences = ProfileJsonCodec.doubles(
+                gson, get(profileKey, PREFERENCES));
+        var cooldowns = ProfileJsonCodec.longs(
+                gson, get(profileKey, COOLDOWNS));
         Map<String, TimedScoreAdjustment> adjustments =
-                ProfileJsonCodec.timedAdjustments(gson, get(ADJUSTMENTS));
+                ProfileJsonCodec.timedAdjustments(
+                        gson, get(profileKey, ADJUSTMENTS));
         profile.replaceAll(preferences == null ? emptyMap() : preferences);
         profile.replaceCooldowns(cooldowns == null ? emptyMap() : cooldowns);
         profile.replaceTimedAdjustments(adjustments == null
@@ -57,21 +61,24 @@ public class AccountProfileStore
 
     public void savePreferences(PreferenceProfile profile)
     {
-        set(PREFERENCES, profile.snapshot());
-        set(COOLDOWNS, profile.cooldownSnapshot());
-        set(ADJUSTMENTS, profile.timedAdjustmentSnapshot());
+        var profileKey = activeProfileKey();
+        if (profileKey == null) return;
+        set(profileKey, PREFERENCES, profile.snapshot());
+        set(profileKey, COOLDOWNS, profile.cooldownSnapshot());
+        set(profileKey, ADJUSTMENTS, profile.timedAdjustmentSnapshot());
     }
 
     public void clearPreferences()
     {
-        unset(PREFERENCES);
-        unset(COOLDOWNS);
-        unset(ADJUSTMENTS);
+        var profileKey = activeProfileKey();
+        if (profileKey == null) return;
+        unset(profileKey, PREFERENCES);
+        unset(profileKey, COOLDOWNS);
+        unset(profileKey, ADJUSTMENTS);
     }
 
     public PlayerStrategyProfile loadStrategy(PlayerStrategyProfile defaults)
     {
-        if (activeProfileKey() == null) return defaults;
         var stored = fromJson(STRATEGY, PlayerStrategyProfile.class);
         return stored == null ? defaults : stored.sanitizedForPublicProduct();
     }
@@ -83,8 +90,7 @@ public class AccountProfileStore
 
     public TrackedMilestone loadMilestone()
     {
-        return activeProfileKey() == null ? null
-                : fromJson(MILESTONE, TrackedMilestone.class);
+        return fromJson(MILESTONE, TrackedMilestone.class);
     }
 
     public void saveMilestone(TrackedMilestone milestone)
@@ -97,7 +103,6 @@ public class AccountProfileStore
     {
         if (history == null) return;
         history.clear();
-        if (activeProfileKey() == null) return;
         RecommendationHistoryDocument stored = fromJson(
                 RECOMMENDATIONS, RecommendationHistoryDocument.class);
         if (stored != null) history.replaceAll(stored.getEntries());
@@ -111,36 +116,62 @@ public class AccountProfileStore
 
     public ProgressHistory loadProgress()
     {
-        return activeProfileKey() == null ? new ProgressHistory()
-                : ProgressHistoryCodec.decode(gson, get(PROGRESS));
+        return ProgressHistoryCodec.decode(gson, get(PROGRESS));
     }
 
     public void saveProgress(ProgressHistory history)
     {
-        if (history != null && activeProfileKey() != null)
-            configuration.set(GROUP, PROGRESS,
+        var profileKey = activeProfileKey();
+        if (history != null && profileKey != null)
+            configuration.set(profileKey, GROUP, PROGRESS,
                     ProgressHistoryCodec.encode(gson, history));
     }
     private String get(String key)
     {
-        var json = configuration.get(GROUP, key);
+        var profileKey = activeProfileKey();
+        return profileKey == null ? null : get(profileKey, key);
+    }
+    private String get(String profileKey, String key)
+    {
+        var json = configuration.get(profileKey, GROUP, key);
         return json == null || json.trim().isEmpty() ? null : json;
     }
 
     private <T> T fromJson(String key, Class<T> type)
     {
         var json = get(key);
-        return json == null ? null : gson.fromJson(json, type);
+        if (json == null) return null;
+        try
+        {
+            return gson.fromJson(json, type);
+        }
+        catch (RuntimeException ignored)
+        {
+            // One corrupt character-local value must not interrupt startup.
+            return null;
+        }
     }
 
     private void set(String key, Object value)
     {
-        configuration.set(GROUP, key, gson.toJson(value));
+        var profileKey = activeProfileKey();
+        if (profileKey != null) set(profileKey, key, value);
+    }
+
+    private void set(String profileKey, String key, Object value)
+    {
+        configuration.set(profileKey, GROUP, key, gson.toJson(value));
     }
 
     private void unset(String key)
     {
-        if (activeProfileKey() != null) configuration.unset(GROUP, key);
+        var profileKey = activeProfileKey();
+        if (profileKey != null) unset(profileKey, key);
+    }
+
+    private void unset(String profileKey, String key)
+    {
+        configuration.unset(profileKey, GROUP, key);
     }
 
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
@@ -150,11 +181,11 @@ public class AccountProfileStore
     {
         private final ConfigManager config;
         public String activeProfileKey() { return config.getRSProfileKey(); }
-        public String get(String group, String key)
-        { return config.getRSProfileConfiguration(group, key); }
-        public void set(String group, String key, String value)
-        { config.setRSProfileConfiguration(group, key, value); }
-        public void unset(String group, String key)
-        { config.unsetRSProfileConfiguration(group, key); }
+        public String get(String profileKey, String group, String key)
+        { return config.getConfiguration(group, profileKey, key); }
+        public void set(String profileKey, String group, String key, String value)
+        { config.setConfiguration(group, profileKey, key, value); }
+        public void unset(String profileKey, String group, String key)
+        { config.unsetConfiguration(group, profileKey, key); }
     }
 }

@@ -56,14 +56,6 @@ public final class Recommendation
                 StrategicValue.neutral());
     }
 
-    public Recommendation(String id, String title, String reason, double score,
-            TrainingPlan trainingPlan, Confidence confidence,
-            int currentLevel, int targetLevel, Guidance guidance)
-    {
-        this(id, title, reason, score, trainingPlan, confidence, currentLevel,
-                targetLevel, guidance, Safety.unknown());
-    }
-
     private Recommendation(
             String id, String title, String reason, double score,
             TrainingPlan trainingPlan, Confidence confidence,
@@ -118,13 +110,6 @@ public final class Recommendation
     {
         return new Recommendation(id, title, reason, score, trainingPlan,
                 confidence, currentLevel, targetLevel, value, safetyEvidence,
-                goalProvenance, strategicValue);
-    }
-
-    public Recommendation withSafetyEvidence(Safety value)
-    {
-        return new Recommendation(id, title, reason, score, trainingPlan,
-                confidence, currentLevel, targetLevel, guidance, value,
                 goalProvenance, strategicValue);
     }
 

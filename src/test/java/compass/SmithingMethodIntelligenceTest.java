@@ -109,7 +109,7 @@ public class SmithingMethodIntelligenceTest
 
     private TrainingMethodSelector selector(AccountResourcePlanner resources)
     {
-        return new TrainingMethodSelector(new TrainingMethodCatalog(), null,
+        return TestFixtures.trainingMethodSelector(new TrainingMethodCatalog(), null,
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService(),
                 new MethodReadinessService(catalog, new MethodPreparationService(resources)));

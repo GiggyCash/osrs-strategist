@@ -1,28 +1,40 @@
 # Method intelligence coverage audit
 
-Snapshot: 2026-10-01, local development tree after checkpoint `bc082bd`.
+Measured: 2026-11-17 against the current local development worktree.
 This is a measured implementation inventory, not whole-product completion.
 
 ## Evidence layers
 
 | Layer | Current coverage | What it proves |
 |---|---:|---|
-| Reviewed action ingredients | 169 records: Cooking 30, Fletching 42, Smithing 36, Crafting 61 | Reviewed input identity, quantities, membership and calculator batch units where supplied. |
-| Execution profiles | 74 profiles; 11 have reviewed references, including one intentionally empty list | Method-specific action filtering and progress/input calculations. Ten profiles have nonempty reviewed references. |
-| Legacy profile input rules | 40 FIXED, 3 ACTION_ITEM, 2 SAPLING_FOR_TREE rules | Remaining rule-based inputs; this count does not certify their mechanics. |
-| Full method contracts | 9 records covering 11 method IDs | Explicit readiness evaluation for those IDs; two records intentionally remain unresolved. |
-| Full recipe flow | 30 recipes: 10 Cooking, 14 Fletching, 6 Smithing | Working/efficient batch targets, reusable tools, retained outputs and capacity models for these recipes. |
+| Reviewed action ingredients | 237 records: Cooking 30, Fletching 57, Smithing 36, Crafting 72, Herblore 23, Hunter 9, Magic 5, Construction 5 | Reviewed input identity, quantities, membership and calculator batch units where supplied. |
+| Execution profiles | 71 profiles; 12 have reviewed recipes, including one intentionally empty list | Method-specific action filtering and progress/input calculations. Eleven profiles have nonempty reviewed recipes. |
+| Legacy profile input rules | 41 FIXED, 3 ACTION_ITEM, 2 SAPLING_FOR_TREE rules | Remaining rule-based inputs; this count does not certify their mechanics. |
+| Full method contracts | 11 records covering 13 method IDs | Explicit readiness evaluation for those IDs; two records intentionally remain unresolved. |
+| Full recipe flow | 36 recipes: Cooking 10, Fletching 14, Smithing 6, Firemaking 5, Prayer 1 | Working/efficient batch targets, reusable tools, retained outputs and capacity models for these recipes. |
 
 Counts come from `reviewed-action-recipes.json`, `method-execution-profiles.json`
 and `method-intelligence.json` under `src/main/resources/content/catalogs`.
 They are different units of coverage and must not be added together.
 
+The six Smithing full-flow recipes are exactly the six ordinary F2P platebody
+records in the reviewed `smithing-platebodies` knowledge snapshot. All twelve
+normal-through-magic shortbow and longbow flows are in the reviewed
+`fletching-normal-bows` snapshot. Nine ordinary F2P fish flows are in the
+`cooking-f2p-fish` snapshot with an explicit stochastic-output boundary. The
+`knowledge-snapshots` freshness family records the combined count and latest
+review date. These source-backed statements do not extend to the other 9
+full-flow recipes, the remaining 30 Smithing ingredient records, the remaining
+45 Fletching ingredient records, or the remaining 21 Cooking ingredient
+records.
+
 ## Full contract boundaries
 
 The modeled method IDs are cooking_f2p_fish, cooking_f2p_fish_baseline,
 cooking_wines, cooking_hosidius, cooking_f2p_uim_carried_fish,
-fletching_arrow_shafts, fletching_bows, smithing_f2p_platebodies and
-smithing_f2p_platebody_baseline. cooking_karambwan_1t and
+fletching_arrow_shafts, fletching_bows, smithing_f2p_platebodies,
+smithing_f2p_platebody_baseline, firemaking_f2p_logs and
+prayer_f2p_bones. cooking_karambwan_1t and
 cooking_gnome_restaurant have explicit unresolved contracts; neither is counted
 as supported execution.
 
@@ -46,6 +58,57 @@ needs reviewed, normalized economic facts for a complete comparable cohort; live
 prices and GE infrastructure are outside this boundary. Gem full contracts remain
 disabled until that evidence exists. Other Smithing routes, including smelting,
 Blast Furnace and boosted or catalysed variants, require separate setup facts.
+
+### Ordinary fish provenance boundary
+
+The nine supported F2P fish flows now have pinned raw-material and cooked-output
+pages plus exact recipe projection. The adapter selects Cooking recipes by raw
+material and cooked output, requires a Cooking range and no tool, and rejects
+membership, identity, level, quantity, facility, or runtime drift. Because fish
+can burn, every record is explicitly stochastic: runtime keeps
+`outputItemId = 0`, guidance keeps its non-guaranteed-output warning, and the
+source-backed claim does not include burn rates or exact successful counts.
+
+### Firemaking provenance preflight
+
+The five Firemaking full flows are explicit consumed-input contracts with one
+log input, a reusable Tinderbox, and no retained output. They have no reviewed
+action-ingredient rows. The current Wiki revisions for Tinderbox and the five
+log pages contain no `Recipe` template, so the existing output-recipe pipeline
+cannot source them without inventing a template shape. They remain functional
+runtime contracts but are outside the source-backed knowledge claim. A future
+slice needs a separately reviewed consumed-action source and projection; it must
+not reinterpret ashes as a deterministic retained output.
+
+### Prayer provenance preflight
+
+The one Prayer full flow likewise consumes one normal Bones item, uses no tool,
+and retains no inventory output. The pinned current Bones page directly states
+the ordinary bury action and base XP, but has no `Recipe` template. Its existing
+method provenance was re-reviewed without changing the revision or executable
+contract. It remains outside the manifest/snapshot projection claim: altar,
+offering, bone-preservation, remains, and bonus-XP behavior are not inferred.
+
+### Arrow-shaft provenance preflight
+
+The two remaining Fletching full flows produce 15 or 30 stackable Arrow shafts
+from normal or oak logs. They share one output item and one Wiki output page,
+which contains multiple recipes selected by material. The existing reviewed
+snapshot adapter deliberately requires one recipe per output page, output
+quantity one, and a unique non-stackable output per record. A regression keeps
+these two already-functional runtime contracts outside the snapshot claim until
+a material-selected multi-recipe adapter and pinned candidate are reviewed; the
+checks are not weakened merely to increase coverage.
+
+### Wine provenance preflight
+
+The one wine full flow consumes Grapes and a Jug of water, then waits for
+batch-based fermentation. Its current output page contains both the two-material
+Cooking recipe and a separate fountain recipe. Below the guaranteed-success
+level, an attempt can produce bad wine, so the runtime contract deliberately
+uses no deterministic output item and its reviewed action warns that success is
+not guaranteed. The source revision is refreshed, but wine remains outside the
+single-material deterministic-output snapshot claim.
 
 ## Whole-product and release limits
 

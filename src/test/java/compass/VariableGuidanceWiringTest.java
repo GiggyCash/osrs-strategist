@@ -56,7 +56,7 @@ public class VariableGuidanceWiringTest
     @Test
     public void recommendationGuidanceServiceActuallyRoutesVariableMethods()
     {
-        RecommendationGuidanceService service = new RecommendationGuidanceService(
+        RecommendationGuidanceService service = TestFixtures.recommendationGuidanceService(
                 null,
                 new VariableMethodGuidanceService(),
                 null);
@@ -122,7 +122,7 @@ public class VariableGuidanceWiringTest
 
     private static TrainingPlan plan(String id, Skill skill)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 id,
                 skill,
                 1,

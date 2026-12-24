@@ -60,6 +60,8 @@ public class RecommendationCoverageCensusTest
                     {
                         StrategyResult result = engine.evaluate(
                                 data(account, level), mode, session,
+                                QuestTolerance.NORMAL, GoalType.MAX,
+                                true, false, false,
                                 new PreferenceProfile());
                         assertFalse(label(account, level, mode, session),
                                 result.getRecommendations().isEmpty());
@@ -284,7 +286,7 @@ public class RecommendationCoverageCensusTest
                     account.membership);
             StrategyEngine strategy = TestFixtures.strategyEngine(
                     engine, null, null, null, policy,
-                    new RecommendationIntelligenceService());
+                    TestFixtures.recommendationIntelligenceService());
             for (int level : LEVELS)
             {
                 GameData data = data(account, level, true);
@@ -297,6 +299,8 @@ public class RecommendationCoverageCensusTest
                                 GoalType.AUTOMATIC, new PreferenceProfile());
                         Recommendation recovery = strategy.evaluate(
                                 data, mode, session,
+                                QuestTolerance.NORMAL, GoalType.MAX,
+                                true, false, false,
                                 new PreferenceProfile())
                                 .getRecommendations().get(0);
                         for (Skill skill : resourceBound)
@@ -359,6 +363,8 @@ public class RecommendationCoverageCensusTest
                                     GoalType.AUTOMATIC, new PreferenceProfile());
                             Recommendation recovery = strategy.evaluate(
                                     data, mode, session,
+                                    QuestTolerance.NORMAL, GoalType.MAX,
+                                    true, false, false,
                                     new PreferenceProfile())
                                     .getRecommendations().get(0);
                             for (Skill skill : Skill.values())
@@ -455,7 +461,7 @@ public class RecommendationCoverageCensusTest
                         account.membership);
                 StrategyEngine strategy = TestFixtures.strategyEngine(
                         engine, null, null, null, policy,
-                        new RecommendationIntelligenceService());
+                        TestFixtures.recommendationIntelligenceService());
                 for (int level : LEVELS)
                 {
                     GameData data = data(account, level, prepared);
@@ -468,6 +474,8 @@ public class RecommendationCoverageCensusTest
                                     GoalType.AUTOMATIC, new PreferenceProfile());
                             Recommendation recovery = strategy.evaluate(
                                     data, mode, session,
+                                    QuestTolerance.NORMAL, GoalType.MAX,
+                                    true, false, false,
                                     new PreferenceProfile())
                                     .getRecommendations().get(0);
                             for (Skill skill : Skill.values())
@@ -554,7 +562,7 @@ public class RecommendationCoverageCensusTest
                     account.membership);
             StrategyEngine strategyEngine = TestFixtures.strategyEngine(
                     recommendationEngine, null, null, null, policy,
-                    new RecommendationIntelligenceService());
+                    TestFixtures.recommendationIntelligenceService());
             for (int level : LEVELS)
             {
                 GameData data = data(account, level, prepared);
@@ -568,7 +576,9 @@ public class RecommendationCoverageCensusTest
                                         GoalType.AUTOMATIC,
                                         new PreferenceProfile());
                         StrategyResult global = strategyEngine.evaluate(
-                                data, mode, session, new PreferenceProfile());
+                                data, mode, session, QuestTolerance.NORMAL,
+                                GoalType.MAX, true, false, false,
+                                new PreferenceProfile());
                         Recommendation recovery = global.getRecommendations().isEmpty()
                                 ? null : global.getRecommendations().get(0);
                         for (Skill skill : Skill.values())
@@ -723,7 +733,7 @@ public class RecommendationCoverageCensusTest
         RuneLiteSkillActionCatalog actions =
                 new CensusSkillActionCatalog(membership);
         RecommendationGuidanceService guidance =
-                new RecommendationGuidanceService(
+                TestFixtures.recommendationGuidanceService(
                         TestFixtures.adaptiveMilestoneGuidanceService(
                                 actions,
                                 new MethodExecutionProfileCatalog(),
@@ -734,9 +744,9 @@ public class RecommendationCoverageCensusTest
                                 new UniversalActionRecipeResolver(),
                                 new SkillingXpModifierService(),
                                 TestFixtures.accountResourcePlanner()));
-        return TestFixtures.recommendationEngine(new TrainingMethodSelector(
+        return TestFixtures.recommendationEngine(TestFixtures.trainingMethodSelector(
                 new TrainingMethodCatalog(),
-                new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new FarmingSupplyCatalog(), new RunecraftSupplyCatalog()),
+                new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new SkillSupplyCatalog()),
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService()), guidance);
     }
@@ -745,7 +755,7 @@ public class RecommendationCoverageCensusTest
     {
         return TestFixtures.strategyEngine(recommendationEngine(membership), null, null, null,
                 new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
     }
 
     /**

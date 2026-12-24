@@ -5,6 +5,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class ResourceSourceCatalogTest
@@ -18,6 +19,21 @@ public class ResourceSourceCatalogTest
             assertFalse(source.getId(), source.getSourceIds().isEmpty());
     }
     private final ResourceSourceCatalog catalog = new ResourceSourceCatalog();
+
+    @Test
+    public void sourceOrderIsImmutableAndRawFishDoesNotMatchCookedRoutes()
+    {
+        assertEquals("logs", catalog.all().get(0).getId());
+        assertThrows(UnsupportedOperationException.class, catalog.all()::clear);
+
+        List<ResourceSource> raw = catalog.match("Raw salmon");
+        assertTrue(raw.stream().anyMatch(source -> "raw-fish".equals(source.getId())));
+        assertFalse(raw.stream().anyMatch(source -> "cooked-food".equals(source.getId())));
+
+        List<ResourceSource> cooked = catalog.match("Salmon");
+        assertTrue(cooked.stream().anyMatch(source -> "cooked-food".equals(source.getId())));
+        assertFalse(cooked.stream().anyMatch(source -> "raw-fish".equals(source.getId())));
+    }
 
     @Test
     public void commonProgressionResourcesHaveConcreteRoutes()
@@ -35,7 +51,8 @@ public class ResourceSourceCatalogTest
     public void uimRoutesDoNotTellPlayerToBankResources()
     {
         List<String> routes = catalog.suggestions(
-                "Oak plank", AccountMode.ULTIMATE_IRONMAN, false);
+                "Oak plank", AccountMode.ULTIMATE_IRONMAN,
+                Membership.P2P, false);
         assertFalse(routes.isEmpty());
         for (String route : routes)
             assertFalse(route.toLowerCase().contains("bank the"));
@@ -45,7 +62,8 @@ public class ResourceSourceCatalogTest
     public void hardcoreHidesHighRiskWildernessBoneRoute()
     {
         List<String> safe = catalog.suggestions(
-                "Dragon bones", AccountMode.HARDCORE_IRONMAN, true);
+                "Dragon bones", AccountMode.HARDCORE_IRONMAN,
+                Membership.P2P, true);
         assertFalse(safe.isEmpty());
         for (String route : safe)
             assertFalse(route.toLowerCase().contains("wilderness dragon routes"));
@@ -55,9 +73,11 @@ public class ResourceSourceCatalogTest
     public void wildernessRouteCanBeFilteredGlobally()
     {
         List<String> noWildy = catalog.suggestions(
-                "Dragon bones", AccountMode.IRONMAN, false);
+                "Dragon bones", AccountMode.IRONMAN,
+                Membership.P2P, false);
         List<String> wildy = catalog.suggestions(
-                "Dragon bones", AccountMode.IRONMAN, true);
+                "Dragon bones", AccountMode.IRONMAN,
+                Membership.P2P, true);
         assertTrue(wildy.size() >= noWildy.size());
     }
 
@@ -67,7 +87,8 @@ public class ResourceSourceCatalogTest
         for (AccountMode mode : new AccountMode[]{AccountMode.IRONMAN,
                 AccountMode.ULTIMATE_IRONMAN})
         {
-            String route = catalog.suggestions("Bow string", mode, false)
+            String route = catalog.suggestions("Bow string", mode,
+                    Membership.P2P, false)
                     .get(0);
             assertTrue(mode.name(), route.contains("south of Seers' Village"));
             assertTrue(mode.name(), route.contains("west"));

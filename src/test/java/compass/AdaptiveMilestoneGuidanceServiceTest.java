@@ -17,6 +17,19 @@ import static org.junit.Assert.assertTrue;
 public class AdaptiveMilestoneGuidanceServiceTest
 {
     @Test
+    public void sharedGuidanceNumbersPreserveRoundUpAndDisplayBoundaries()
+    {
+        assertEquals(0, GuidanceNumbers.divideRoundUp(0, 2.0));
+        assertEquals(0, GuidanceNumbers.divideRoundUp(5, 0.0));
+        assertEquals(3, GuidanceNumbers.divideRoundUp(5, 2.0));
+        assertEquals("1,000", GuidanceNumbers.format(1000.0));
+        assertEquals("1.5", GuidanceNumbers.format(1.5));
+        assertEquals("1,000", GuidanceNumbers.integer(1000));
+        assertEquals("0", GuidanceNumbers.integer(0));
+        assertEquals("-1,000", GuidanceNumbers.integer(-1000));
+    }
+
+    @Test
     public void highAlchemyCountsEveryModeledRuneAndMainShortfall()
     {
         AdaptiveMilestoneGuidanceService service = serviceWith(
@@ -449,7 +462,7 @@ public class AdaptiveMilestoneGuidanceServiceTest
     private static TrainingPlan plan(String id, Skill skill,
             String instructions)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 id, skill, 1, 99, id,
                 instructions,
                 10, 10, 10, AttentionLevel.MODERATE,

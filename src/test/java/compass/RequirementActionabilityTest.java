@@ -22,7 +22,7 @@ public class RequirementActionabilityTest
                         "Steel bar supply",
                         RequirementState.CHECK_NEEDED,
                         "Acquire the missing bars.")));
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "skill:smithing",
                 "Train Smithing to 50",
                 "test",
@@ -42,9 +42,9 @@ public class RequirementActionabilityTest
         assertTrue(RequirementActionability.isActionablePreparation(
                 plan, recommendation.getGuidance()));
         assertTrue(policy.canLeadQueue(recommendation));
-        assertTrue(Presentation.compactText(recommendation)
+        assertTrue(Presentation.compactText(recommendation, null)
                 .contains("Need 500 steel bars"));
-        assertTrue(Presentation.compactText(recommendation)
+        assertTrue(Presentation.compactText(recommendation, null)
                 .contains("BRING"));
     }
 
@@ -61,7 +61,7 @@ public class RequirementActionabilityTest
                         "Volcanic Mine access",
                         RequirementState.CHECK_NEEDED,
                         "Access has not been proven.")));
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "skill:mining",
                 "Train Mining",
                 "test",
@@ -83,7 +83,7 @@ public class RequirementActionabilityTest
                 .canLeadQueue(recommendation));
         assertFalse(new ActionabilityPolicy()
                 .mayAppearAsAlternative(recommendation));
-        assertTrue(Presentation.compactText(recommendation)
+        assertTrue(Presentation.compactText(recommendation, null)
                 .contains("NEEDED"));
     }
 
@@ -230,7 +230,7 @@ public class RequirementActionabilityTest
                         "Build restriction",
                         RequirementState.BLOCKED,
                         "This action would violate the protected account build.")));
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "skill:prayer",
                 "Train Prayer",
                 "test",
@@ -251,7 +251,7 @@ public class RequirementActionabilityTest
 
     private static TrainingMethod method(String id, Skill skill)
     {
-        return new TrainingMethod(
+        return TestFixtures.trainingMethod(
                 id,
                 skill,
                 1,

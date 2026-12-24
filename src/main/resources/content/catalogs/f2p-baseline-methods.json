@@ -138,6 +138,7 @@
   {
     "method": {
       "id": "prayer_f2p_bones",
+      "conventionalBankLoop": true,
       "skill": "PRAYER",
       "minLevel": 1,
       "maxLevel": 99,
@@ -172,6 +173,7 @@
   {
     "method": {
       "id": "cooking_f2p_fish_baseline",
+      "conventionalBankLoop": true,
       "skill": "COOKING",
       "minLevel": 1,
       "maxLevel": 99,
@@ -274,6 +276,7 @@
   {
     "method": {
       "id": "woodcutting_f2p_oaks",
+      "conventionalBankLoop": true,
       "skill": "WOODCUTTING",
       "minLevel": 15,
       "maxLevel": 29,
@@ -308,6 +311,7 @@
   {
     "method": {
       "id": "woodcutting_f2p_willows_baseline",
+      "conventionalBankLoop": true,
       "skill": "WOODCUTTING",
       "minLevel": 30,
       "maxLevel": 99,
@@ -410,6 +414,7 @@
   {
     "method": {
       "id": "firemaking_f2p_logs",
+      "conventionalBankLoop": true,
       "skill": "FIREMAKING",
       "minLevel": 1,
       "maxLevel": 99,
@@ -478,6 +483,7 @@
   {
     "method": {
       "id": "crafting_f2p_gold_amulets",
+      "conventionalBankLoop": true,
       "skill": "CRAFTING",
       "minLevel": 8,
       "maxLevel": 22,
@@ -512,6 +518,7 @@
   {
     "method": {
       "id": "crafting_f2p_tiaras",
+      "conventionalBankLoop": true,
       "skill": "CRAFTING",
       "minLevel": 23,
       "maxLevel": 99,
@@ -546,6 +553,7 @@
   {
     "method": {
       "id": "smithing_f2p_bronze",
+      "conventionalBankLoop": true,
       "skill": "SMITHING",
       "minLevel": 1,
       "maxLevel": 14,
@@ -614,6 +622,7 @@
   {
     "method": {
       "id": "smithing_f2p_iron",
+      "conventionalBankLoop": true,
       "skill": "SMITHING",
       "minLevel": 15,
       "maxLevel": 29,
@@ -648,6 +657,7 @@
   {
     "method": {
       "id": "smithing_f2p_steel",
+      "conventionalBankLoop": true,
       "skill": "SMITHING",
       "minLevel": 30,
       "maxLevel": 47,
@@ -682,6 +692,7 @@
   {
     "method": {
       "id": "smithing_f2p_platebody_baseline",
+      "conventionalBankLoop": true,
       "skill": "SMITHING",
       "minLevel": 48,
       "maxLevel": 99,
@@ -818,6 +829,7 @@
   {
     "method": {
       "id": "runecraft_f2p_air",
+      "conventionalBankLoop": true,
       "skill": "RUNECRAFT",
       "minLevel": 1,
       "maxLevel": 1,
@@ -855,6 +867,7 @@
   {
     "method": {
       "id": "runecraft_f2p_mind",
+      "conventionalBankLoop": true,
       "skill": "RUNECRAFT",
       "minLevel": 2,
       "maxLevel": 4,
@@ -892,6 +905,7 @@
   {
     "method": {
       "id": "runecraft_f2p_water",
+      "conventionalBankLoop": true,
       "skill": "RUNECRAFT",
       "minLevel": 5,
       "maxLevel": 8,
@@ -929,6 +943,7 @@
   {
     "method": {
       "id": "runecraft_f2p_earth",
+      "conventionalBankLoop": true,
       "skill": "RUNECRAFT",
       "minLevel": 9,
       "maxLevel": 13,
@@ -966,6 +981,7 @@
   {
     "method": {
       "id": "runecraft_f2p_fire",
+      "conventionalBankLoop": true,
       "skill": "RUNECRAFT",
       "minLevel": 14,
       "maxLevel": 19,
@@ -1003,6 +1019,7 @@
   {
     "method": {
       "id": "runecraft_f2p_body",
+      "conventionalBankLoop": true,
       "skill": "RUNECRAFT",
       "minLevel": 20,
       "maxLevel": 99,

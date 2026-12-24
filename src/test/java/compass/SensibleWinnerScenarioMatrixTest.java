@@ -48,7 +48,7 @@ public class SensibleWinnerScenarioMatrixTest
 
         StrategyEngine engine = TestFixtures.strategyEngine(null, null, null, null,
                 new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
         for (Map.Entry<GoalType, String> entry : expected.entrySet())
         {
             StrategyContext context = context(0, Membership.P2P,
@@ -70,7 +70,7 @@ public class SensibleWinnerScenarioMatrixTest
         assertTrue(cases.size() >= 50);
         StrategyEngine engine = TestFixtures.strategyEngine(null, null, null, null,
                 new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
         StringBuilder failures = new StringBuilder();
         for (Scenario scenario : cases)
         {
@@ -376,7 +376,7 @@ public class SensibleWinnerScenarioMatrixTest
             AttentionLevel attention, int setup, int minimum,
             int current, int target, boolean freeToPlay)
     {
-        TrainingMethod method = new TrainingMethod(id + ":method", skill, 1,
+        TrainingMethod method = TestFixtures.trainingMethod(id + ":method", skill, 1,
                 99, "Train " + skill.getName(), "Use the verified method.",
                 1, 1, 1, attention, minimum, setup, Collections.emptyList(),
                 Confidence.VERIFIED);
@@ -440,7 +440,7 @@ public class SensibleWinnerScenarioMatrixTest
     private static Recommendation bankRequired(
             Recommendation recommendation)
     {
-        return recommendation.withSafetyEvidence(
+        return TestFixtures.withSafetyEvidence(recommendation,
                 recommendation.getSafetyEvidence()
                         .requiringConventionalBank());
     }

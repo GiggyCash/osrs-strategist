@@ -10,7 +10,7 @@ import org.junit.Test;
 public class QuestPathPlanningServiceTest
 {
     private final GoalDependencyProvenanceService service =
-            new GoalDependencyProvenanceService();
+            TestFixtures.goalDependencyProvenanceService();
 
     @Test
     public void unfinishedPrerequisiteReceivesDependencyValue()

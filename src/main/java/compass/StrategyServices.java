@@ -19,20 +19,11 @@ import static compass.Text.get;
  */
 /** Applies cross-domain sourced strategy and plan-relative UIM inventory fit. */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 final class ActivityStrategyKnowledgeService
 {
     private final ActivityStrategyKnowledgeCatalog catalog;
     private final UimInventoryResolutionService inventoryResolution;
-
-    @Inject
-    public ActivityStrategyKnowledgeService(ActivityStrategyKnowledgeCatalog catalog,
-            UimInventoryResolutionService inventoryResolution)
-    {
-        this.catalog = catalog == null
-                ? new ActivityStrategyKnowledgeCatalog() : catalog;
-        this.inventoryResolution = inventoryResolution == null
-                ? new UimInventoryResolutionService() : inventoryResolution;
-    }
 
     public ActivityStrategyKnowledgeService()
     {
@@ -49,7 +40,7 @@ final class ActivityStrategyKnowledgeService
                 recommendation.id, context.accountMode());
         if (profile == null) return recommendation;
 
-        if (context.accountMode() == AccountMode.ULTIMATE_IRONMAN
+        if (context.accountMode().isUltimateIronman()
                 && !fitsObservedInventory(context.data(), profile,
                         inventoryResolution))
             return null;
@@ -80,23 +71,11 @@ final class ActivityStrategyKnowledgeService
 
 /** Resolves recommendation relationships from actual typed goal dependencies. */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class GoalDependencyProvenanceService
 {
     private final GoalGraph goalGraph;
     private final QuestKnowledgeCatalog quests;
-
-    @Inject
-    public GoalDependencyProvenanceService(
-            GoalGraph goalGraph, QuestKnowledgeCatalog quests)
-    {
-        this.goalGraph = goalGraph == null ? new GoalGraph() : goalGraph;
-        this.quests = quests == null ? new QuestKnowledgeCatalog() : quests;
-    }
-
-    public GoalDependencyProvenanceService()
-    {
-        this(new GoalGraph(), new QuestKnowledgeCatalog());
-    }
 
     public Recommendation attach(
             Recommendation recommendation, StrategyContext context)
@@ -293,7 +272,7 @@ class GoalDependencyProvenanceService
         {
             var target = goal == GoalType.BASE_70S ? 70 : 99;
             if (goal == GoalType.SLAYER_85) target = 85;
-            return list(goal.toString(), target + " " + display(skill));
+            return list(goal.toString(), target + " " + skill.getName());
         }
         if (goal == GoalType.QUEST_CAPE)
         {
@@ -352,7 +331,7 @@ class GoalDependencyProvenanceService
         var current = context.data().account().level(skill);
         List<String> best = null;
         if (required > current)
-            best = list(quest, required + " " + display(skill));
+            best = list(quest, required + " " + skill.getName());
         for (String prerequisite : definition.prerequisites)
         {
             List<String> child = skillPathInQuest(
@@ -527,7 +506,7 @@ class GoalDependencyProvenanceService
                 || context.data().quests() == null) return null;
         var slug = id.substring("quest:".length());
         for (String quest : context.data().quests().quests().keySet())
-            if (slug(quest).equals(slug)) return quest;
+            if (Names.slug(quest).equals(slug)) return quest;
         return null;
     }
 
@@ -537,25 +516,12 @@ class GoalDependencyProvenanceService
         return QuestGraphs.status(context, quest);
     }
 
-    private static String display(Skill skill)
-    {
-        var value = skill.name().toLowerCase(Locale.ROOT).replace('_', ' ');
-        return Character.toUpperCase(value.charAt(0)) + value.substring(1);
-    }
-
     private static boolean contains(String value, String... tokens)
     {
         for (String token : tokens)
             if (value.contains(Names.words(token))) return true;
         return false;
     }
-
-    private static String slug(String value)
-    {
-        return value == null ? "" : value.toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
-    }
-
 
     private static List<String> list(String... values)
     {
@@ -680,10 +646,9 @@ final class InfrastructureUnlockValueService
         if (mode == AccountMode.UNKNOWN)
             return benefit == InfraBenefit.SELF_SUFFICIENCY
                     ? Priority.CRITICAL : Priority.NONE;
-        boolean uim = mode == AccountMode.ULTIMATE_IRONMAN;
+        boolean uim = mode.isUltimateIronman();
         boolean iron = mode.isIronLike();
-        boolean hardcore = mode == AccountMode.HARDCORE_IRONMAN
-                || mode == AccountMode.HARDCORE_GROUP_IRONMAN;
+        boolean hardcore = mode.isHardcore();
         switch (benefit)
         {
             case INVENTORY_RELIEF:
@@ -890,11 +855,6 @@ final class MethodRecommendationValueService
 {
     private final MethodLocationCatalog locations;
     private final TravelRouteEvidenceCatalog routes;
-
-    MethodRecommendationValueService()
-    {
-        this(new MethodLocationCatalog(), new TravelRouteEvidenceCatalog());
-    }
 
     public Recommendation attach(
             Recommendation recommendation, StrategyContext context)
@@ -1381,26 +1341,11 @@ class ProgressAnalyticsService
 
 /** Global account-value ranking after all legal candidates enter one pool. */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class RecommendationIntelligenceService
 {
     private final UimSetupCostService uimSetupCostService;
     private final GoalDependencyProvenanceService goalProvenanceService;
-
-    @Inject
-    public RecommendationIntelligenceService(UimSetupCostService uimSetupCostService,
-            GoalDependencyProvenanceService goalProvenanceService)
-    {
-        this.uimSetupCostService = uimSetupCostService == null
-                ? new UimSetupCostService() : uimSetupCostService;
-        this.goalProvenanceService = goalProvenanceService == null
-                ? new GoalDependencyProvenanceService() : goalProvenanceService;
-    }
-
-    public RecommendationIntelligenceService()
-    {
-        this(new UimSetupCostService(),
-                new GoalDependencyProvenanceService());
-    }
 
     public double rankScore(Recommendation recommendation, StrategyContext context)
     {
@@ -1452,7 +1397,7 @@ class RecommendationIntelligenceService
         switch (selectedGoal)
         {
             case MAX: direct = 8.0; break;
-            case QUEST_CAPE: direct = 28.0; break;
+            case QUEST_CAPE: direct = 38.0; break;
             case BARROWS_GLOVES: direct = 38.0; break;
             case FIRE_CAPE: direct = 45.0; break;
             case PRIFDDINAS: direct = 42.0; break;
@@ -1565,6 +1510,7 @@ class RecommendationIntelligenceService
 
 /** Chooses actual unlock/requirement levels before generic level checkpoints. */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 final class SkillBreakpointService
 {
     private final GoalDependencyProvenanceService goals;
@@ -1572,34 +1518,6 @@ final class SkillBreakpointService
     private final RuneLiteSkillActionCatalog actions;
     private final InfrastructureMilestoneCatalog infrastructure;
     private final InfrastructureUnlockValueService infrastructureValue;
-
-    @Inject
-    public SkillBreakpointService(
-            GoalDependencyProvenanceService goals,
-            AbilityUnlockCatalog abilities,
-            RuneLiteSkillActionCatalog actions,
-            InfrastructureMilestoneCatalog infrastructure,
-            InfrastructureUnlockValueService infrastructureValue)
-    {
-        this.goals = goals == null
-                ? new GoalDependencyProvenanceService() : goals;
-        this.abilities = abilities == null
-                ? new AbilityUnlockCatalog() : abilities;
-        this.actions = actions == null
-                ? new RuneLiteSkillActionCatalog() : actions;
-        this.infrastructure = infrastructure == null
-                ? new InfrastructureMilestoneCatalog() : infrastructure;
-        this.infrastructureValue = infrastructureValue == null
-                ? new InfrastructureUnlockValueService() : infrastructureValue;
-    }
-
-    public SkillBreakpointService()
-    {
-        this(new GoalDependencyProvenanceService(),
-                new AbilityUnlockCatalog(), new RuneLiteSkillActionCatalog(),
-                new InfrastructureMilestoneCatalog(),
-                new InfrastructureUnlockValueService());
-    }
 
     public SkillBreakpoint next(
             Skill skill, int currentLevel, StrategyContext context)
@@ -1726,27 +1644,45 @@ class SkillingXpModifierService
         switch (skill)
         {
             case FISHING:
-                if (hasAngler(items))
+                if (items.has("Angler hat", get(1214))
+                        && items.has("Angler top", get(1856))
+                        && items.has("Angler waders", get(1215))
+                        && items.has("Angler boots", get(1216)))
                     return full(get(1208));
                 break;
             case MINING:
-                if (hasProspector(items))
+                if (items.has(get(1979), get(1217))
+                        && items.has(get(1980), get(1218), get(1981))
+                        && items.has("Prospector legs", get(1219))
+                        && items.has(get(1982), get(1220)))
                     return full(get(1209));
                 break;
             case WOODCUTTING:
-                if (hasLumberjack(items))
+                if (items.has("Lumberjack hat", "Forestry hat")
+                        && items.has("Lumberjack top", "Forestry top")
+                        && items.has("Lumberjack legs", "Forestry legs")
+                        && items.has(get(1983), "Forestry boots"))
                     return full(get(1210));
                 break;
             case FARMING:
-                if (hasFarmer(items))
+                if (items.has(get(1984))
+                        && items.has("Farmer's jacket", "Farmer's shirt")
+                        && items.has(get(1221))
+                        && items.has("Farmer's boots"))
                     return full(get(1211));
                 break;
             case FIREMAKING:
-                if (hasPyromancer(items))
+                if (items.has("Pyromancer hood")
+                        && items.has("Pyromancer garb")
+                        && items.has("Pyromancer robe")
+                        && items.has(get(1985)))
                     return full(get(1212));
                 break;
             case CONSTRUCTION:
-                if (hasCarpenter(items))
+                if (items.has(get(1222))
+                        && items.has(get(1986))
+                        && items.has(get(1223))
+                        && items.has(get(1987)))
                     return full(get(1213));
                 break;
             default:
@@ -1760,66 +1696,14 @@ class SkillingXpModifierService
         return new SkillingXpModifier(FULL_SET_MULTIPLIER, label);
     }
 
-    private static boolean hasAngler(ItemIndex items)
-    {
-        return items.has("Angler hat", get(1214))
-                && items.has("Angler top", get(1856))
-                && items.has("Angler waders", get(1215))
-                && items.has("Angler boots", get(1216));
-    }
-
-    private static boolean hasProspector(ItemIndex items)
-    {
-        return items.has(get(1979), get(1217))
-                && items.has(get(1980), get(1218), get(1981))
-                && items.has("Prospector legs", get(1219))
-                && items.has(get(1982), get(1220));
-    }
-
-    private static boolean hasLumberjack(ItemIndex items)
-    {
-        return items.has("Lumberjack hat", "Forestry hat")
-                && items.has("Lumberjack top", "Forestry top")
-                && items.has("Lumberjack legs", "Forestry legs")
-                && items.has(get(1983), "Forestry boots");
-    }
-
-    private static boolean hasFarmer(ItemIndex items)
-    {
-        return items.has(get(1984))
-                && items.has("Farmer's jacket", "Farmer's shirt")
-                && items.has(get(1221))
-                && items.has("Farmer's boots");
-    }
-
-    private static boolean hasPyromancer(ItemIndex items)
-    {
-        return items.has("Pyromancer hood")
-                && items.has("Pyromancer garb")
-                && items.has("Pyromancer robe")
-                && items.has(get(1985));
-    }
-
-    private static boolean hasCarpenter(ItemIndex items)
-    {
-        return items.has(get(1222))
-                && items.has(get(1986))
-                && items.has(get(1223))
-                && items.has(get(1987));
-    }
 }
 
 /** Builds a concise ordered plan from the same proven path used by DO NEXT. */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 final class StrategicPlanService
 {
     private final QuestKnowledgeCatalog quests;
-
-    @Inject
-    public StrategicPlanService(QuestKnowledgeCatalog quests)
-    {
-        this.quests = quests == null ? new QuestKnowledgeCatalog() : quests;
-    }
 
     public StrategicPlanService()
     {
@@ -1888,7 +1772,7 @@ final class StrategicPlanService
                     "skill:" + skill.name().toLowerCase(Locale.ROOT) + ":"
                             + currentTarget,
                     GoalNodeKind.SKILL_LEVEL,
-                    display(skill) + " " + recommendation.currentLevel
+                    skill.getName() + " " + recommendation.currentLevel
                             + " → " + currentTarget,
                     provenance.compactPath(),
                     CompletionRule.skillLevel(
@@ -1899,13 +1783,14 @@ final class StrategicPlanService
         var quest = questName(recommendation);
         if (quest != null)
             return new StrategicPlanStep(
-                    "quest:" + slug(quest), GoalNodeKind.QUEST,
+                    "quest:" + Names.slug(quest), GoalNodeKind.QUEST,
                     quest, provenance.compactPath(),
                     CompletionRule.questComplete(quest),
                     recommendation.id);
 
         return new StrategicPlanStep(
-                "action:" + slug(recommendation.id),
+                "action:" + Names.slug(recommendation.id == null
+                        ? "unknown" : recommendation.id),
                 GoalNodeKind.ACTIVITY,
                 recommendation.title, provenance.compactPath(),
                 CompletionRule.none(), recommendation.id);
@@ -1916,14 +1801,14 @@ final class StrategicPlanService
         var definition = quests.definitionFor(label);
         if (definition != null)
             return new StrategicPlanStep(
-                    "quest:" + slug(definition.getName()), GoalNodeKind.QUEST,
+                    "quest:" + Names.slug(definition.getName()), GoalNodeKind.QUEST,
                     definition.getName(), get(1298) + goal,
                     CompletionRule.questComplete(definition.getName()),
-                    "quest:" + slug(definition.getName()));
+                    "quest:" + Names.slug(definition.getName()));
 
         var target = label.equalsIgnoreCase(goal.toString());
         return new StrategicPlanStep(
-                (target ? "goal:" : "dependency:") + slug(label),
+                (target ? "goal:" : "dependency:") + Names.slug(label),
                 target ? GoalNodeKind.META : GoalNodeKind.ACCESS,
                 label,
                 target ? "Selected target" : get(1299) + goal,
@@ -1943,19 +1828,6 @@ final class StrategicPlanService
         return definition == null ? null : definition.getName();
     }
 
-    private static String display(Skill skill)
-    {
-        String value = skill.name().toLowerCase(Locale.ROOT)
-                .replace('_', ' ');
-        return Character.toUpperCase(value.charAt(0)) + value.substring(1);
-    }
-
-    private static String slug(String value)
-    {
-        return value == null ? "unknown" : value.toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9]+", "-")
-                .replaceAll("^-|-$", "");
-    }
 }
 
 /**
@@ -1983,10 +1855,8 @@ class UimCapabilityService
                     get(1421));
         }
 
-        AccountMode mode = AccountMode.fromTypeCode(
-                data.account().modeCode()
-        );
-        if (mode != AccountMode.ULTIMATE_IRONMAN)
+        AccountMode mode = AccountMode.from(data);
+        if (!mode.isUltimateIronman())
         {
             return decision(capability, false,
                     Confidence.CHECK_NEEDED,
@@ -2070,31 +1940,11 @@ class UimCapabilityService
                 get(941));
     }
 
-    public boolean shouldRequireExplicitWarning(StorageKind capability)
-    {
-        var risk = riskFor(capability);
-        return risk == RiskLevel.HIGH || risk == RiskLevel.IRREVERSIBLE;
-    }
-
     private static RiskLevel riskFor(StorageKind capability)
     {
         UimStorageMechanicProfile profile =
                 UimStorageMechanics.profile(capability);
-        if (profile != null) return profile.getRisk();
-        if (capability == StorageKind.DEATH_STORAGE
-                || UimStorageMechanics.isExactItemRetrievalService(capability))
-        {
-            return RiskLevel.HIGH;
-        }
-        if (capability == StorageKind.DEATHPILE)
-        {
-            return RiskLevel.IRREVERSIBLE;
-        }
-        if (capability == StorageKind.LOOTING_BAG)
-        {
-            return RiskLevel.MEDIUM;
-        }
-        return RiskLevel.LOW;
+        return profile == null ? RiskLevel.LOW : profile.getRisk();
     }
 
     private static UimStorageDecision decision(
@@ -2116,16 +1966,10 @@ class UimCapabilityService
  * possibility alone is insufficient.
  */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 final class UimInventoryResolutionService
 {
     private final UimCapabilityService capabilityService;
-
-    @Inject
-    public UimInventoryResolutionService(UimCapabilityService capabilityService)
-    {
-        this.capabilityService = capabilityService == null
-                ? new UimCapabilityService() : capabilityService;
-    }
 
     public UimInventoryResolutionService()
     {
@@ -2138,10 +1982,8 @@ final class UimInventoryResolutionService
             boolean productiveConsumptionKnown,
             List<UimStorageOption> proposedStorage)
     {
-        AccountMode mode = data == null || data.account() == null
-                ? AccountMode.UNKNOWN : AccountMode.fromTypeCode(
-                        data.account().modeCode());
-        if (mode != AccountMode.ULTIMATE_IRONMAN)
+        AccountMode mode = AccountMode.from(data);
+        if (!mode.isUltimateIronman())
             return unresolved(get(997));
 
         var inventory = data.inventory();
@@ -2265,16 +2107,26 @@ final class UimInventoryResolutionService
  * value.
  */
 @Singleton
-final class UimRecurringPressureService
+class UimRecurringPressureService
 {
+    private static final int MAX_TRACKED_ACCOUNTS = 16;
     private static final int MAX_LAYOUTS_PER_ACCOUNT = 8;
-    private final Map<String, LinkedHashSet<Integer>> layouts = new HashMap<>();
-    private final ActivityStrategyKnowledgeCatalog activityCatalog =
-            new ActivityStrategyKnowledgeCatalog();
-    private final MethodStrategyKnowledgeCatalog methodCatalog =
-            new MethodStrategyKnowledgeCatalog();
-    private final List<CuratedTrainingMethod> skillingMethods =
-            skillingMethods();
+    private final Map<String, LinkedHashSet<Integer>> layouts =
+            new LinkedHashMap<>(MAX_TRACKED_ACCOUNTS, 0.75f, true);
+    private final ActivityStrategyKnowledgeCatalog activityCatalog;
+    private final MethodStrategyKnowledgeCatalog methodCatalog;
+    private final List<CuratedTrainingMethod> skillingMethods;
+
+    @Inject
+    public UimRecurringPressureService(
+            ActivityStrategyKnowledgeCatalog activityCatalog,
+            MethodStrategyKnowledgeCatalog methodCatalog,
+            TrainingMethodCatalog trainingMethods)
+    {
+        this.activityCatalog = activityCatalog;
+        this.methodCatalog = methodCatalog;
+        this.skillingMethods = skillingMethods(trainingMethods);
+    }
 
     public synchronized UimRecurringPressureAssessment observe(
             StrategyContext context)
@@ -2287,6 +2139,8 @@ final class UimRecurringPressureService
         var account = accountKey(data.account());
         LinkedHashSet<Integer> observed = layouts.computeIfAbsent(account,
                 ignored -> new LinkedHashSet<>());
+        while (layouts.size() > MAX_TRACKED_ACCOUNTS)
+            layouts.remove(layouts.keySet().iterator().next());
         observed.add(fingerprint(data.inventory()));
         while (observed.size() > MAX_LAYOUTS_PER_ACCOUNT)
             observed.remove(observed.iterator().next());
@@ -2297,7 +2151,7 @@ final class UimRecurringPressureService
     {
         List<String> result = new ArrayList<>();
         if (context == null
-                || context.accountMode() != AccountMode.ULTIMATE_IRONMAN
+                || !context.accountMode().isUltimateIronman()
                 || context.data() == null) return result;
         var inventory = context.data().inventory();
         if (inventory == null || !inventory.hasCompleteSlotObservation())
@@ -2340,13 +2194,8 @@ final class UimRecurringPressureService
         {
             var method = candidate.method();
             var metadata = candidate.getMetadata();
-            if (method == null || metadata == null
-                    || !metadata.uimFriendly
-                    || !method.supportsLevel(account.level(
+            if (!method.supportsLevel(account.level(
                             method.getSkill()))
-                    || method.confidence
-                            != Confidence.VERIFIED
-                    || !method.requirements.isEmpty()
                     || !AccountBuildPolicy.allowsMethod(account, method)
                     || !ContentAccessRules.isMethodAvailable(method,
                             account.membership())) continue;
@@ -2389,15 +2238,22 @@ final class UimRecurringPressureService
         return value;
     }
 
-    private static List<CuratedTrainingMethod> skillingMethods()
+    private static List<CuratedTrainingMethod> skillingMethods(
+            TrainingMethodCatalog catalog)
     {
         List<CuratedTrainingMethod> result = new ArrayList<>();
-        var catalog = new TrainingMethodCatalog();
         for (Skill skill : Skill.values())
         {
             result.addAll(catalog.curatedFor(skill));
             result.addAll(catalog.f2pFor(skill));
         }
+        result.removeIf(candidate -> {
+            var method = candidate.method();
+            var metadata = candidate.getMetadata();
+            return method == null || metadata == null || !metadata.uimFriendly
+                    || method.confidence != Confidence.VERIFIED
+                    || !method.requirements.isEmpty();
+        });
         return unmodifiableList(result);
     }
 }
@@ -2417,7 +2273,7 @@ class UimSetupCostService
     public double score(Recommendation recommendation, StrategyContext context)
     {
         if (recommendation == null || context == null
-                || context.accountMode() != AccountMode.ULTIMATE_IRONMAN)
+                || !context.accountMode().isUltimateIronman())
         {
             return 0.0;
         }

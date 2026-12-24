@@ -121,6 +121,23 @@ public class QuestGraphLookupTest
                 new ArrayList<>(collected));
     }
 
+    @Test
+    public void invalidTraversalInputsFailClosedWithoutMutatingResults()
+    {
+        QuestKnowledgeCatalog catalog = new QuestKnowledgeCatalog();
+        assertNull(QuestGraphs.path(null, "Root", "Target"));
+        assertNull(QuestGraphs.path(catalog, null, null));
+        assertNull(QuestGraphs.path(catalog, " ", "Target"));
+        assertNull(QuestGraphs.path(catalog, "Root", " "));
+
+        Set<String> result = new LinkedHashSet<>(Collections.singleton("Seed"));
+        QuestGraphs.collect(null, "Root", result);
+        QuestGraphs.collect(catalog, null, result);
+        QuestGraphs.collect(catalog, " ", result);
+        QuestGraphs.collect(catalog, "Root", null);
+        assertEquals(Collections.singleton("Seed"), result);
+    }
+
     private static QuestStatus scan(QuestSnapshot snapshot, String name)
     {
         for (Map.Entry<String, QuestStatus> entry : snapshot.quests().entrySet())

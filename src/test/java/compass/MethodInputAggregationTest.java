@@ -48,7 +48,8 @@ public class MethodInputAggregationTest
         {
             GameData data = MethodIntelligenceTest.data(mode, -1,
                     Collections.emptyList(), Collections.emptyList());
-            AdaptiveActionSelector selector = new AdaptiveActionSelector();
+            AdaptiveActionSelector selector =
+                    TestFixtures.adaptiveActionSelector();
             assertNull(selector.select(data, profile, Collections.singletonList(overflow),
                     1, Membership.P2P, 0, 10_000, 1, false));
             assertSame(valid, selector.select(data, profile, Arrays.asList(overflow, valid),

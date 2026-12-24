@@ -425,14 +425,6 @@ final class MinigameSnapshot
         this.currencies = SnapshotCollections.map(currencies);
     }
 
-    public static MinigameSnapshot unknown()
-    {
-        return new MinigameSnapshot(
-                emptySet(),
-                emptyMap()
-        );
-    }
-
     public boolean isUnlocked(String minigameId)
     {
         return minigameId != null && unlocked.contains(minigameId);
@@ -463,15 +455,6 @@ final class PohSnapshot
                 : houseAccess;
         this.furniture = SnapshotCollections.map(furniture);
     }
-
-    public static PohSnapshot unknown()
-    {
-        return new PohSnapshot(
-                Capability.UNKNOWN,
-                emptyMap()
-        );
-    }
-
 
     public Capability furnitureState(String furnitureId)
     {
@@ -666,15 +649,6 @@ final class SailingSnapshot
                 : confidence;
     }
 
-    public static SailingSnapshot unknown()
-    {
-        return new SailingSnapshot(
-                emptySet(),
-                emptySet(),
-                Confidence.CHECK_NEEDED
-        );
-    }
-
     public boolean hasPort(String portId)
     {
         return portId != null && verifiedPorts.contains(portId);
@@ -762,32 +736,28 @@ final class StorageSnapshot
         return contents.getOrDefault(capability, emptyList());
     }
 
-    /**
-     * Convenience view for planners that must reason about dangerous-death UIM
-     * state. This returns observed contents only. An empty list does not imply
-     * the capability is unavailable; callers should use {@link #verified} or
-     * {@link #hasObservedContents} when that distinction matters.
-     */
-    public List<ItemState> getDeathStorageItems()
+    /** Observed dangerous-death contents; capability state remains separate. */
+    public boolean hasDeathStorageItems()
     {
-        List<ItemState> observed = new ArrayList<>();
-        observed.addAll(contentsOf(StorageKind.DEATH_STORAGE));
-        observed.addAll(contentsOf(StorageKind.HESPORI_ITEM_RETRIEVAL));
-        observed.addAll(contentsOf(StorageKind.ZULRAH_ITEM_RETRIEVAL));
-        observed.addAll(contentsOf(
-                StorageKind.VOLCANIC_MINE_ITEM_RETRIEVAL));
-        return unmodifiableList(observed);
+        return !contentsOf(StorageKind.DEATH_STORAGE).isEmpty()
+                || !contentsOf(StorageKind.HESPORI_ITEM_RETRIEVAL).isEmpty()
+                || !contentsOf(StorageKind.ZULRAH_ITEM_RETRIEVAL).isEmpty()
+                || !contentsOf(StorageKind.VOLCANIC_MINE_ITEM_RETRIEVAL).isEmpty();
     }
 
     public int quantityOf(StorageKind capability, int itemId)
     {
         if (!verified(capability) || !hasObservedContents(capability)) return 0;
-        var total = 0;
+        long total = 0;
         for (ItemState item : contentsOf(capability))
         {
-            if (item.itemId == itemId) total += item.quantity;
+            if (item != null && item.itemId == itemId && item.quantity > 0)
+            {
+                total += item.quantity;
+                if (total >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
+            }
         }
-        return total;
+        return (int) total;
     }
 
 
@@ -812,11 +782,6 @@ final class TransportSnapshot
     public TransportSnapshot(Set<String> verifiedRoutes)
     {
         this.verifiedRoutes = SnapshotCollections.set(verifiedRoutes);
-    }
-
-    public static TransportSnapshot unknown()
-    {
-        return new TransportSnapshot(emptySet());
     }
 
     public boolean hasVerifiedRoute(String routeId)

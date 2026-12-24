@@ -36,18 +36,18 @@ public class CurrentExecutionPlanIntegrityTest
     public void distantFishingTargetStopsAtEveryCurrentExecutionTransition()
     {
         AdaptiveActionSelector resolver =
-                new AdaptiveActionSelector(fishingActions,
+                new AdaptiveActionSelector(new UniversalActionRecipeResolver(), fishingActions,
                         new MethodExecutionProfileCatalog());
 
         assertEquals(20, resolver.resolve(
                 plan(method("fishing_lumbridge_shrimps", 1, 19,
-                        "Lumbridge shrimp")), 18, 53));
+                        "Lumbridge shrimp")), 18, 53, Membership.UNKNOWN));
         assertEquals(30, resolver.resolve(
                 plan(method("fishing_f2p_fly", 20, 99,
-                        "Fly fishing")), 20, 53));
+                        "Fly fishing")), 20, 53, Membership.UNKNOWN));
         assertEquals(53, resolver.resolve(
                 plan(method("fishing_f2p_fly", 20, 99,
-                        "Fly fishing")), 30, 53));
+                        "Fly fishing")), 30, 53, Membership.UNKNOWN));
     }
 
     @Test
@@ -86,11 +86,12 @@ public class CurrentExecutionPlanIntegrityTest
                 .findFirst().orElseThrow(AssertionError::new);
         TrainingPlan fallbackPlan = plan(fallback);
         AdaptiveActionSelector resolver =
-                new AdaptiveActionSelector(fishingActions,
+                new AdaptiveActionSelector(new UniversalActionRecipeResolver(), fishingActions,
                         new MethodExecutionProfileCatalog());
 
         assertEquals("Fly fishing", fallback.getName());
-        assertEquals(30, resolver.resolve(fallbackPlan, 20, 53));
+        assertEquals(30, resolver.resolve(fallbackPlan, 20, 53,
+                Membership.UNKNOWN));
 
         Guidance guidance =
                 TestFixtures.adaptiveMilestoneGuidanceService(fishingActions,
@@ -204,7 +205,7 @@ public class CurrentExecutionPlanIntegrityTest
     {
         ExpandedTrainingMethodCatalog catalog =
                 new ExpandedTrainingMethodCatalog();
-        AdaptiveActionSelector resolver = new AdaptiveActionSelector();
+        AdaptiveActionSelector resolver = TestFixtures.adaptiveActionSelector();
         EnumSet<Skill> covered = EnumSet.noneOf(Skill.class);
         for (Skill skill : Skill.values())
         {
@@ -214,7 +215,8 @@ public class CurrentExecutionPlanIntegrityTest
                 covered.add(skill);
                 int current = Math.max(1, method.getMinLevel());
                 if (current >= 99) continue;
-                int target = resolver.resolve(plan(method), current, 99);
+                int target = resolver.resolve(plan(method), current, 99,
+                        Membership.UNKNOWN);
                 assertTrue(method.getId(), method.supportsLevel(current));
                 assertTrue(method.getId(), target > current);
                 assertTrue(method.getId(), target <= 99);
@@ -247,7 +249,7 @@ public class CurrentExecutionPlanIntegrityTest
         String instructions = id.contains("fly")
                 ? "Barbarian Village fishing spots: catch trout and salmon, drop the fish when full, and repeat."
                 : "Lumbridge Swamp fishing spots: net shrimp and anchovies, drop the fish when full, and repeat.";
-        return new TrainingMethod(id, Skill.FISHING, min, max, name,
+        return TestFixtures.trainingMethod(id, Skill.FISHING, min, max, name,
                 instructions, 10, 10, 10, AttentionLevel.MODERATE,
                 10, 1, Collections.emptyList(),
                 Confidence.VERIFIED);

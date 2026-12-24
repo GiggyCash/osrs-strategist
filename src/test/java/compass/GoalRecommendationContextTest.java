@@ -3,6 +3,7 @@ package compass;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class GoalRecommendationContextTest
@@ -23,6 +24,9 @@ public class GoalRecommendationContextTest
         assertEquals("Max cape", max.getGoal().toString());
         assertEquals(PlayerGoal.AUTOMATIC,
                 new OsrsStrategistConfig() { }.activeGoal());
+        assertFalse(Presentation.detailsSections(
+                recommendation("skill:woodcutting", Confidence.VERIFIED), automatic)
+                .stream().anyMatch(section -> "GOAL".equals(section.getHeading())));
     }
 
     @Test
@@ -49,30 +53,40 @@ public class GoalRecommendationContextTest
     @Test
     public void unavailableMembersGoalExplainsSafeFallback()
     {
+        Recommendation recommendation = recommendation("skill:woodcutting",
+                Confidence.VERIFIED);
         GoalRecommendationContext context = GoalRecommendationContext.assess(
-                GoalType.BOWFA, recommendation("skill:woodcutting",
-                        Confidence.VERIFIED), Membership.F2P);
+                GoalType.BOWFA, recommendation, Membership.F2P);
         assertEquals(GoalRelation.FALLBACK,
                 context.getRelationship());
         assertTrue(context.getStatus().contains("requires members content"));
         assertTrue(context.getStatus().contains("F2P progression"));
+        assertFalse(Presentation.compactText(recommendation, context)
+                .contains("requires members content"));
+        assertTrue(TestFixtures.detailedText(recommendation, context)
+                .contains("F2P progression"));
     }
 
     @Test
     public void unknownMembershipStaysCheckNeeded()
     {
+        Recommendation recommendation = recommendation("skill:agility",
+                Confidence.VERIFIED);
         GoalRecommendationContext context = GoalRecommendationContext.assess(
-                GoalType.PRIFDDINAS, recommendation("skill:agility",
-                        Confidence.VERIFIED), Membership.UNKNOWN);
+                GoalType.PRIFDDINAS, recommendation, Membership.UNKNOWN);
         assertEquals(GoalRelation.CHECK_NEEDED,
                 context.getRelationship());
         assertTrue(context.getStatus().startsWith("Confirm membership"));
+        assertFalse(Presentation.compactText(recommendation, context)
+                .contains("Confirm membership"));
+        assertTrue(TestFixtures.detailedText(recommendation, context)
+                .contains("Confirm membership"));
     }
 
     private static Recommendation recommendation(String id,
             Confidence confidence)
     {
-        return new Recommendation(id, "A useful move", "Useful progression.",
+        return TestFixtures.recommendation(id, "A useful move", "Useful progression.",
                 1.0, null, confidence, 0, 0,
                 new Guidance("Do the current step.", null,
                         null, null));

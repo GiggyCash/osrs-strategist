@@ -31,9 +31,9 @@ public class DangerousStorageDisclosureTest
                 RecommendationRiskDisclosure.deathStorage();
         Recommendation warned = recommendation(guidance(decision, disclosure));
         assertTrue(safety.isAllowed(warned, context));
-        assertTrue(Presentation.compactText(warned)
+        assertTrue(Presentation.compactText(warned, null)
                 .contains("HIGH RISK"));
-        assertTrue(Presentation.compactText(warned)
+        assertTrue(Presentation.compactText(warned, null)
                 .contains("acknowledge"));
     }
 
@@ -80,7 +80,7 @@ public class DangerousStorageDisclosureTest
                 .build();
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false,
+                GoalType.AUTOMATIC, false, false, false,
                 new PreferenceProfile());
     }
 

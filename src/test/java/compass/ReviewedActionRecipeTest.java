@@ -162,7 +162,7 @@ public class ReviewedActionRecipeTest
         };
         UniversalSkillActionGuidanceService service = new UniversalSkillActionGuidanceService(
                 catalog, resolver, new SkillingXpModifierService(), TestFixtures.accountResourcePlanner());
-        TrainingMethod method = new TrainingMethod("test:cooking", Skill.COOKING, 1, 99,
+        TrainingMethod method = TestFixtures.trainingMethod("test:cooking", Skill.COOKING, 1, 99,
                 "Cook fish", "Cook fish on a range.", 10, 10, 10, AttentionLevel.LOW,
                 10, 0, Collections.emptyList(), Confidence.VERIFIED);
         TrainingPlan plan = new TrainingPlan(method, "test", Confidence.VERIFIED, Collections.emptyList());

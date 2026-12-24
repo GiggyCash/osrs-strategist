@@ -17,8 +17,31 @@ public final class UimStorageMechanics
                     StorageKind.ZULRAH_ITEM_RETRIEVAL,
                     StorageKind.VOLCANIC_MINE_ITEM_RETRIEVAL,
                     StorageKind.DEATHPILE);
-    private static final Map<StorageKind, UimStorageMechanicProfile>
-            PROFILES = profiles();
+    private static final IndexedCatalog<UimStorageMechanicProfile> PROFILES =
+            new IndexedCatalog<>(
+                    "/content/catalogs/uim-storage-mechanics.json",
+                    UimStorageMechanicProfile[].class,
+                    value -> value.capability == null
+                            ? null : value.capability.name());
+
+    static
+    {
+        if (PROFILES.values.size() != RESTRICTED_RETRIEVAL.size())
+            throw new IllegalStateException("Invalid UIM catalog");
+        for (StorageKind capability : RESTRICTED_RETRIEVAL)
+        {
+            UimStorageMechanicProfile profile =
+                    PROFILES.indexed(capability.name());
+            if (profile == null || profile.risk == null
+                    || profile.source == null || profile.displayName == null
+                    || profile.displayName.isEmpty()
+                    || profile.recommendationEligible
+                            != (capability != StorageKind.DEATH_STORAGE)
+                    || profile.recommendationEligible
+                            && !profile.hasCompleteRecommendationRules())
+                throw new IllegalStateException(capability.name());
+        }
+    }
 
     private UimStorageMechanics() {}
 
@@ -49,24 +72,16 @@ public final class UimStorageMechanics
     public static UimStorageMechanicProfile profile(
             StorageKind capability)
     {
-        return capability == null ? null : PROFILES.get(capability);
+        return capability == null ? null : PROFILES.indexed(capability.name());
     }
 
     public static String displayName(StorageKind capability)
     {
         if (capability == null) return "unknown storage";
+        UimStorageMechanicProfile profile = profile(capability);
+        if (profile != null) return profile.displayName;
         switch (capability)
         {
-            case HESPORI_ITEM_RETRIEVAL:
-                return get(1189);
-            case ZULRAH_ITEM_RETRIEVAL:
-                return get(1190);
-            case VOLCANIC_MINE_ITEM_RETRIEVAL:
-                return get(1021);
-            case DEATHPILE:
-                return get(1191);
-            case LOOTING_BAG:
-                return "the looting bag";
             case POH_COSTUME_ROOM:
                 return get(1192);
             case POH_STORAGE:
@@ -76,83 +91,5 @@ public final class UimStorageMechanics
             default:
                 return capability.name().toLowerCase().replace('_', ' ');
         }
-    }
-
-    private static Map<StorageKind, UimStorageMechanicProfile> profiles()
-    {
-        EnumMap<StorageKind, UimStorageMechanicProfile> values =
-                new EnumMap<>(StorageKind.class);
-        add(values, StorageKind.LOOTING_BAG,
-                get(1195),
-                get(1032),
-                get(1043),
-                get(1051),
-                get(1052),
-                get(1053),
-                get(1054),
-                get(1055),
-                RiskLevel.MEDIUM, Source.UIM_ITEM_MANAGEMENT, true);
-        add(values, StorageKind.HESPORI_ITEM_RETRIEVAL,
-                get(1056),
-                get(1022),
-                get(1023),
-                get(1024),
-                get(1025),
-                "25,000 coins.",
-                get(1026),
-                get(1027),
-                RiskLevel.HIGH, Source.ITEM_RETRIEVAL_SERVICES, true);
-        add(values, StorageKind.ZULRAH_ITEM_RETRIEVAL,
-                get(1196),
-                get(1028),
-                get(1029),
-                get(1030),
-                get(1031),
-                get(1033),
-                get(1034),
-                get(1035),
-                RiskLevel.HIGH, Source.ITEM_RETRIEVAL_SERVICES, true);
-        add(values, StorageKind.VOLCANIC_MINE_ITEM_RETRIEVAL,
-                get(1036),
-                get(1037),
-                get(1038),
-                get(1039),
-                get(1040),
-                "150 numulite.",
-                get(1041),
-                get(1042),
-                RiskLevel.HIGH, Source.ITEM_RETRIEVAL_SERVICES, true);
-        add(values, StorageKind.DEATHPILE,
-                get(1044),
-                get(1045),
-                get(1046),
-                get(1047),
-                get(1048),
-                "No service fee.",
-                get(1049),
-                get(1050),
-                RiskLevel.IRREVERSIBLE, Source.UIM_ITEM_MANAGEMENT,
-                true);
-        values.put(StorageKind.DEATH_STORAGE,
-                new UimStorageMechanicProfile(StorageKind.DEATH_STORAGE,
-                        "Unknown", get(1197), "Unknown",
-                        "Unknown", "Unknown", "Unknown", "Unknown",
-                        "Unknown", RiskLevel.HIGH,
-                        Source.ITEM_RETRIEVAL_SERVICES, false));
-        return Collections.unmodifiableMap(values);
-    }
-
-    private static void add(
-            Map<StorageKind, UimStorageMechanicProfile> values,
-            StorageKind capability, String location,
-            String accessRequirements, String eligibleItems,
-            String insertionRules, String retrievalRules, String cost,
-            String expiration, String secondDeathBehavior, RiskLevel risk,
-            Source source, boolean recommendationEligible)
-    {
-        values.put(capability, new UimStorageMechanicProfile(capability,
-                location, accessRequirements, eligibleItems, insertionRules,
-                retrievalRules, cost, expiration, secondDeathBehavior, risk,
-                source, recommendationEligible));
     }
 }

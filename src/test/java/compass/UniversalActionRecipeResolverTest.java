@@ -454,6 +454,24 @@ public class UniversalActionRecipeResolverTest
         assertTrue(water.hasExactInputs());
         assertInput(water, "Pure essence", 28);
 
+        UniversalActionRecipe sameNameWrongIdentity = resolver.resolve(
+                action(Skill.RUNECRAFT, "test:air_rune", "Air rune", 1,
+                        Membership.F2P),
+                28, Membership.F2P);
+        assertFalse(sameNameWrongIdentity.hasExactInputs());
+
+        for (Membership membership : new Membership[] {
+                Membership.UNKNOWN, Membership.F2P})
+        {
+            UniversalActionRecipe membersAction = resolver.resolve(
+                    action(Skill.RUNECRAFT,
+                            "runelite:runecraft:air_rune", "Air rune", 1,
+                            Membership.P2P),
+                    28, membership);
+            assertFalse(membership.toString(),
+                    membersAction.hasExactInputs());
+        }
+
         String[][] unsupported = {
                 {"runelite:runecraft:water_tiara", "Water tiara"},
                 {"runelite:runecraft:lava_rune", "Lava rune"},

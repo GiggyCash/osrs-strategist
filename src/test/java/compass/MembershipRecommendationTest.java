@@ -13,7 +13,7 @@ import static org.junit.Assert.assertNotNull;
 public class MembershipRecommendationTest
 {
     private final TrainingMethodSelector selector =
-            new TrainingMethodSelector(new TrainingMethodDatabase(), null, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
+            TestFixtures.trainingMethodSelector(new TrainingMethodDatabase(), null, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
 
     private final RecommendationEngine engine =
             TestFixtures.recommendationEngine(selector);

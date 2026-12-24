@@ -14,6 +14,14 @@ import static org.junit.Assert.assertTrue;
 public class DiaryCandidateProviderTest
 {
     @Test
+    public void sharedProviderLabelsPreserveTierAndStyleFormatting()
+    {
+        assertEquals("Easy", CandidateProvider.pretty(DiaryTier.EASY));
+        assertEquals("Melee slash",
+                CandidateProvider.pretty(CombatStyle.MELEE_SLASH));
+    }
+
+    @Test
     public void asksForOneObservablePageInsteadOfManualTaskGuessing()
     {
         Recommendation candidate = new DiaryCandidateProvider()

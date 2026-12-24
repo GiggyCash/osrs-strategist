@@ -390,6 +390,7 @@ final class PvmActivity
     boolean freeToPlay;
     RiskLevel riskLevel;
     boolean hardcoreSafeByDefault;
+    boolean curatedReadinessProfile;
 
 }
 
@@ -397,50 +398,41 @@ final class PvmActivity
 @Getter
 final class PvmEvidenceProfile
 {
-    final String activityId;
-    final String weaponStyle;
-    final List<String> accessItems;
-    final int minimumFood;
-    final int minimumRestoration;
-    final Map<String, List<String>> weaponOptionGroups;
-    final Map<EquipmentInventorySlot, String> requiredEquippedSlots;
-    final Map<EquipmentInventorySlot, List<String>> requiredEquippedOptions;
-    final boolean inventoryWeaponOptions;
+    private String activityId;
+    private String weaponStyle;
+    private List<String> accessItems;
+    private int minimumFood;
+    private int minimumRestoration;
+    private Map<String, List<String>> weaponOptionGroups;
+    private Map<EquipmentInventorySlot, String> requiredEquippedSlots;
+    private Map<EquipmentInventorySlot, List<String>> requiredEquippedOptions;
+    private boolean inventoryWeaponOptions;
+    private String provenance;
 
-    PvmEvidenceProfile(String activityId, String weaponStyle,
-            List<String> accessItems, int minimumFood, int minimumRestoration)
+    void freeze()
     {
-        this(activityId, weaponStyle, accessItems, minimumFood,
-                minimumRestoration, emptyMap(), emptyMap(), emptyMap(), false);
+        if (activityId == null || activityId.isBlank()
+                || weaponStyle == null || weaponStyle.isBlank()
+                || provenance == null || provenance.isBlank()
+                || minimumFood < 0 || minimumRestoration < 0)
+            throw new IllegalStateException("Invalid PvM evidence profile");
+        accessItems = accessItems == null ? emptyList() : List.copyOf(accessItems);
+        weaponOptionGroups = immutableLists(weaponOptionGroups);
+        requiredEquippedOptions = immutableLists(requiredEquippedOptions);
+        requiredEquippedSlots = requiredEquippedSlots == null ? emptyMap()
+                : Map.copyOf(requiredEquippedSlots);
+        if (!requiredEquippedSlots.keySet().equals(
+                requiredEquippedOptions.keySet())
+                || inventoryWeaponOptions && weaponOptionGroups.isEmpty())
+            throw new IllegalStateException("Incomplete PvM evidence profile");
     }
 
-    PvmEvidenceProfile(String activityId, String weaponStyle,
-            List<String> accessItems, int minimumFood, int minimumRestoration,
-            Map<String, List<String>> weaponOptionGroups,
-            Map<EquipmentInventorySlot, String> requiredEquippedSlots,
-            Map<EquipmentInventorySlot, List<String>> requiredEquippedOptions,
-            boolean inventoryWeaponOptions)
+    private static <K> Map<K, List<String>> immutableLists(
+            Map<K, List<String>> source)
     {
-        this.activityId = activityId;
-        this.weaponStyle = weaponStyle;
-        this.accessItems = unmodifiableList(new ArrayList<>(accessItems));
-        Map<String, List<String>> options = new LinkedHashMap<>();
-        weaponOptionGroups.forEach((label, terms) -> options.put(label,
-                unmodifiableList(new ArrayList<>(terms))));
-        this.weaponOptionGroups = unmodifiableMap(options);
-        Map<EquipmentInventorySlot, String> slots =
-                new EnumMap<>(EquipmentInventorySlot.class);
-        slots.putAll(requiredEquippedSlots);
-        this.requiredEquippedSlots = unmodifiableMap(slots);
-        Map<EquipmentInventorySlot, List<String>> equippedOptions =
-                new EnumMap<>(EquipmentInventorySlot.class);
-        requiredEquippedOptions.forEach((slot, terms) ->
-                equippedOptions.put(slot,
-                        unmodifiableList(new ArrayList<>(terms))));
-        this.requiredEquippedOptions = unmodifiableMap(equippedOptions);
-        this.inventoryWeaponOptions = inventoryWeaponOptions;
-        this.minimumFood = minimumFood;
-        this.minimumRestoration = minimumRestoration;
+        if (source == null) return emptyMap();
+        source.replaceAll((key, values) -> List.copyOf(values));
+        return Map.copyOf(source);
     }
 }
 
@@ -554,6 +546,7 @@ final class SlayerTaskProfile
     String mechanicsNote;
     Capability cannonEligibility;
     Capability multiTargetMagicEligibility;
+    boolean intrinsicWilderness;
     boolean wildernessVariantKnown;
     List<String> ironObjectives;
     String taskDecisionGuidance;
@@ -609,6 +602,7 @@ final class RouteEvidence
 final class UimStorageMechanicProfile
 {
     final StorageKind capability;
+    final String displayName;
     final String location;
     final String accessRequirements;
     final String eligibleItems;

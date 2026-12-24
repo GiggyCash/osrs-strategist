@@ -9,6 +9,7 @@ import javax.inject.*;
 import net.runelite.api.Skill;
 
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 public class TrainingMethodSelector
 {
     private final TrainingMethodCatalog catalog;
@@ -17,34 +18,6 @@ public class TrainingMethodSelector
     private final MethodStrategyKnowledgeCatalog strategyCatalog;
     private final UimInventoryResolutionService inventoryResolution;
     private final MethodReadinessService methodReadiness;
-
-    public TrainingMethodSelector(
-            TrainingMethodCatalog catalog,
-            RequirementEvidenceEngine requirementEvidenceEngine,
-            TrainingMethodPolicy methodPolicy,
-            MethodStrategyKnowledgeCatalog strategyCatalog,
-            UimInventoryResolutionService inventoryResolution)
-    {
-        this(catalog, requirementEvidenceEngine, methodPolicy, strategyCatalog, inventoryResolution,
-                new MethodReadinessService(new MethodIntelligenceCatalog(),
-                        new MethodPreparationService(new AccountResourcePlanner(null, new ResourceSourceCatalog()))));
-    }
-
-    @Inject
-    public TrainingMethodSelector(TrainingMethodCatalog catalog,
-            RequirementEvidenceEngine requirementEvidenceEngine, TrainingMethodPolicy methodPolicy,
-            MethodStrategyKnowledgeCatalog strategyCatalog, UimInventoryResolutionService inventoryResolution,
-            MethodReadinessService methodReadiness)
-    {
-        this.catalog = catalog;
-        this.requirementEvidenceEngine = requirementEvidenceEngine;
-        this.methodPolicy = methodPolicy;
-        this.strategyCatalog = strategyCatalog == null
-                ? new MethodStrategyKnowledgeCatalog() : strategyCatalog;
-        this.inventoryResolution = inventoryResolution == null
-                ? new UimInventoryResolutionService() : inventoryResolution;
-        this.methodReadiness = methodReadiness;
-    }
 
     public TrainingPlan select(GameData data, Skill skill, int currentLevel,
             StrategyMode mode, SessionIntent intent, boolean... options)
@@ -64,9 +37,7 @@ public class TrainingMethodSelector
         var methods = candidates(data, skill);
         var membershipStatus = membershipStatus(data);
         List<ScoredPlan> ranked = new ArrayList<>();
-        AccountMode mode = data == null || data.account() == null
-                ? AccountMode.UNKNOWN : AccountMode.fromTypeCode(
-                        data.account().modeCode());
+        AccountMode mode = AccountMode.from(data);
 
         for (CuratedTrainingMethod candidate : methods)
         {
@@ -192,9 +163,7 @@ public class TrainingMethodSelector
             List<EvidenceCheck> checks, SessionIntent sessionIntent)
     {
         if (checks == null || checks.isEmpty()) return 0.0;
-        AccountMode mode = data == null || data.account() == null
-                ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(data.account().modeCode());
+        AccountMode mode = AccountMode.from(data);
         var fullyReady = true;
         var missingResourcePenalty = 0.0;
         for (EvidenceCheck check : checks)
@@ -342,29 +311,29 @@ public class TrainingMethodSelector
         if (data == null || data.account() == null)
             return profile == null ? Double.NaN : 0.0;
         if (profile == null) return Double.NaN;
-        AccountMode mode = AccountMode.fromTypeCode(data.account().modeCode());
+        AccountMode mode = AccountMode.from(data);
         if (!profile.supports(mode)
-                || mode == AccountMode.ULTIMATE_IRONMAN
+                || mode.isUltimateIronman()
                 && profile.bankingBehavior == BankingMode.CONVENTIONAL_BANK_LOOP)
             return Double.NaN;
 
         InventoryFootprint footprint = profile.inventoryFootprint;
         ItemsState inventory = data.inventory();
-        if (mode == AccountMode.ULTIMATE_IRONMAN && footprint != null
+        if (mode.isUltimateIronman() && footprint != null
                 && footprint.minimumPracticalFreeSlots > 0
                 && (inventory == null
                 || !inventory.hasCompleteSlotObservation()))
             return Double.NaN;
         int occupied = UimSetupCostService.occupiedInventorySlots(inventory);
         int free = Math.max(0, 28 - occupied);
-        if (mode == AccountMode.ULTIMATE_IRONMAN && inventory != null
+        if (mode.isUltimateIronman() && inventory != null
                 && inventory.hasCompleteSlotObservation()
                 && inventoryResolution.resolve(data, footprint, false, false,
                         emptyList()).getKind() != UimInventoryKind.USE_AS_IS)
             return Double.NaN;
 
         double score = profile.getAccountValueFit() * 8.0;
-        if (mode == AccountMode.ULTIMATE_IRONMAN && inventory != null
+        if (mode.isUltimateIronman() && inventory != null
                 && inventory.hasCompleteSlotObservation())
         {
             if (free - footprint.minimumPracticalFreeSlots <= 1) score -= 5.0;

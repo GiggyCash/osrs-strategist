@@ -21,14 +21,10 @@ final class CompassConfigKeys
     private static final Set<String> PLANNING = new HashSet<>(Arrays.asList(
             STRATEGY_MODE, SESSION_INTENT, ACTIVE_GOAL, QUEST_TOLERANCE,
             ALLOW_WILDERNESS, USE_GROUP_STORAGE, COLLECTIONIST));
-    private static final Set<String> PROFILE = new HashSet<>(Arrays.asList(
-            STRATEGY_MODE, SESSION_INTENT, ACTIVE_GOAL, QUEST_TOLERANCE,
-            ALLOW_WILDERNESS, USE_GROUP_STORAGE, COLLECTIONIST));
 
     private CompassConfigKeys() { }
 
     static boolean changesPlanning(String key) { return PLANNING.contains(key); }
-    static boolean changesStrategyProfile(String key) { return PROFILE.contains(key); }
     static boolean isOverlay(String key)
     {
         return DETAILS_OVERLAY.equals(key) || METHOD_OVERLAY.equals(key);

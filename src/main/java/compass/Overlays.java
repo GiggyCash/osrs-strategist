@@ -175,11 +175,6 @@ class RecommendationDetailsOverlay extends OverlayPanel
         panelComponent.setPreferredSize(new Dimension(PANEL_WIDTH, 0));
     }
 
-    public synchronized void showRecommendation(Recommendation recommendation)
-    {
-        showRecommendation(recommendation, null);
-    }
-
     public synchronized void showRecommendation(Recommendation recommendation,
             GoalRecommendationContext goalContext)
     {

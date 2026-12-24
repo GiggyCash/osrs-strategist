@@ -23,7 +23,7 @@ public class RecipeCandidateSelectionTest
         inventory.addAll(MethodIntelligenceTest.carried(1515, "Yew logs", 6));
         inventory.add(new ItemState(946, "Knife", 1));
         GameData data = MethodIntelligenceTest.data(1, -1, inventory, Collections.emptyList());
-        TrainingMethodSelector selector = new TrainingMethodSelector(methods, null,
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(methods, null,
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService(), readiness);
         List<TrainingPlan> plans = selector.rankedCandidates(data, Skill.FLETCHING, 80,

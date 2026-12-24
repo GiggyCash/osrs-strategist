@@ -148,7 +148,7 @@ public class F2pRunecraftRecommendationTest
         {
             assertNotNull(recommendation.getTrainingPlan());
             assertNotNull(recommendation.getTrainingPlan().getMethod());
-            assertFalse(Presentation.compactHtml(recommendation)
+            assertFalse(Presentation.compactHtml(recommendation, null)
                     .contains("Check needed before choosing a method"));
         }
     }
@@ -165,7 +165,7 @@ public class F2pRunecraftRecommendationTest
                 SessionIntent.PICK_FOR_ME,
                 false
         );
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "skill:runecraft",
                 "Train Runecraft to 10",
                 "Opens rune options and useful training activities.",
@@ -216,7 +216,7 @@ public class F2pRunecraftRecommendationTest
         TrainingPlan plan = selector().select(data, Skill.RUNECRAFT, 5,
                 StrategyMode.BALANCED, SessionIntent.ONE_HOUR, false);
         RecommendationGuidanceService guidanceService =
-                new RecommendationGuidanceService(
+                TestFixtures.recommendationGuidanceService(
                         TestFixtures.adaptiveMilestoneGuidanceService(actions,
                                 new MethodExecutionProfileCatalog(),
                                 new SkillingXpModifierService()),
@@ -241,7 +241,7 @@ public class F2pRunecraftRecommendationTest
                 new MethodExecutionProfileCatalog();
         UniversalActionRecipeResolver recipes =
                 new UniversalActionRecipeResolver();
-        AdaptiveActionSelector actions = new AdaptiveActionSelector();
+        AdaptiveActionSelector actions = TestFixtures.adaptiveActionSelector();
         GameData data = GameData.builder(account(Membership.P2P, 99)).build();
 
         MethodProfile blood = profiles.forMethod("runecraft_blood");
@@ -268,9 +268,9 @@ public class F2pRunecraftRecommendationTest
 
     private static TrainingMethodSelector selector()
     {
-        return new TrainingMethodSelector(
+        return TestFixtures.trainingMethodSelector(
                 new TrainingMethodCatalog(),
-                new RequirementEvidenceEngine((FarmingAccessEvaluator) null, null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog()),
+                new RequirementEvidenceEngine((FarmingAccessEvaluator) null, null, new SkillSupplyCatalog()),
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService()
         );

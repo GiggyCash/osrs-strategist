@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "domain": "cooking-f2p-fish",
+  "reviewedDate": "2026-12-06",
+  "license": "OSRS Wiki text: CC BY-NC-SA 3.0",
+  "wikiApi": "https://oldschool.runescape.wiki/api.php",
+  "retrievalMethod": "MediaWiki Action API latest revision candidate, locally pinned after review",
+  "sourceConfidence": "DIRECT_SOURCE_REVIEWED",
+  "runtimeNetworking": false,
+  "toolPage": null,
+  "materialPageMembership": {
+    "Raw shrimps": false,
+    "Raw sardine": false,
+    "Raw herring": false,
+    "Raw trout": false,
+    "Raw pike": false,
+    "Raw salmon": false,
+    "Raw tuna": false,
+    "Raw lobster": false,
+    "Raw swordfish": false
+  },
+  "records": [
+    {"recipeId": "shrimp", "match": "shrimps", "outputPage": "Shrimps", "materialPage": "Raw shrimps", "stochasticOutput": true},
+    {"recipeId": "sardine", "match": "sardine", "outputPage": "Sardine", "materialPage": "Raw sardine", "stochasticOutput": true},
+    {"recipeId": "herring", "match": "herring", "outputPage": "Herring", "materialPage": "Raw herring", "stochasticOutput": true},
+    {"recipeId": "trout", "match": "trout", "outputPage": "Trout", "materialPage": "Raw trout", "stochasticOutput": true},
+    {"recipeId": "pike", "match": "pike", "outputPage": "Pike", "materialPage": "Raw pike", "stochasticOutput": true},
+    {"recipeId": "salmon", "match": "salmon", "outputPage": "Salmon", "materialPage": "Raw salmon", "stochasticOutput": true},
+    {"recipeId": "tuna", "match": "tuna", "outputPage": "Tuna", "materialPage": "Raw tuna", "stochasticOutput": true},
+    {"recipeId": "lobster", "match": "lobster", "outputPage": "Lobster", "materialPage": "Raw lobster", "stochasticOutput": true},
+    {"recipeId": "swordfish", "match": "swordfish", "outputPage": "Swordfish", "materialPage": "Raw swordfish", "stochasticOutput": true}
+  ]
+}

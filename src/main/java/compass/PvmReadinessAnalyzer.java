@@ -23,23 +23,12 @@ public class PvmReadinessAnalyzer
             QuestSnapshot quests,
             ItemsState equipment,
             ItemsState inventory,
-            ItemsState bank,
-            PvmSnapshot observed)
-    {
-        return analyze(account, quests, equipment, inventory, null, bank, observed);
-    }
-
-    public PvmSnapshot analyze(
-            AccountSnapshot account,
-            QuestSnapshot quests,
-            ItemsState equipment,
-            ItemsState inventory,
             StorageSnapshot storage,
             ItemsState bank,
             PvmSnapshot observed)
     {
         if (account == null) return observed;
-        var mode = AccountMode.fromTypeCode(account.modeCode());
+        var mode = AccountMode.from(account);
         Map<String, PvmReadiness> result = new HashMap<>();
         for (PvmActivity activity : catalog.all())
         {
@@ -127,7 +116,7 @@ public class PvmReadinessAnalyzer
             if (exact == null && preparation != null)
                 for (String check : preparation.getChecks()) addMissing(missing, check);
 
-            if (mode == AccountMode.ULTIMATE_IRONMAN && preparation.isRequiresSupplies())
+            if (mode.isUltimateIronman() && preparation.isRequiresSupplies())
                 addMissing(missing, get(452));
 
             var fullyVerified = exact != null && missing.isEmpty();
@@ -159,12 +148,13 @@ public class PvmReadinessAnalyzer
             available.addAll(inventory.getItems());
         for (Map.Entry<String, List<String>> option
                 : profile.getWeaponOptionGroups().entrySet())
-            if (!hasNamedOption(available,
+            if (!hasNamedOption(available, option.getKey(),
                     option.getValue().toArray(new String[0])))
                 addMissing(missing, "Carry a usable " + option.getKey() + " option");
     }
 
-    private static boolean hasNamedOption(List<ItemState> items, String... terms)
+    private static boolean hasNamedOption(List<ItemState> items,
+            String option, String... terms)
     {
         for (ItemState item : items)
         {
@@ -174,6 +164,10 @@ public class PvmReadinessAnalyzer
             String name = item.getName().toLowerCase(Locale.ROOT);
             if (containsAny(name, "ornament kit", "swordfish", "shard",
                     "hilt", "godsword blade", "broken"))
+                continue;
+            // Complete godswords provide slash and crush styles, not stab;
+            // their generic "sword" suffix must not satisfy the stab group.
+            if ("stab".equals(option) && name.contains("godsword"))
                 continue;
             if (containsAny(name, terms))
                 return true;

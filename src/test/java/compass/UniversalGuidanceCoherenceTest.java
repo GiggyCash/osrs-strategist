@@ -1,17 +1,34 @@
 package compass;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.runelite.api.Experience;
 import net.runelite.api.Skill;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 public class UniversalGuidanceCoherenceTest
 {
+    @Test
+    public void reviewedRouteStopWordsPreserveTheExactMatchingBoundary()
+    {
+        Set<String> expected = new HashSet<>(Arrays.asList(
+                "train", "training", "best", "sensible", "practical", "use",
+                "f2p", "p2p", "expanded", "method", "route", "for", "with",
+                "and", "the", "from", "into", "while", "when", "your",
+                "account", "high", "low", "level", "fast", "active",
+                "relaxed", "efficient"));
+        assertEquals(expected, PolicyLists.normalizedSet(
+                PolicyLists.DATA.universal_route_stop_words));
+    }
+
     @Test
     public void skillNameAloneCannotTurnSlayerMagicIntoHighAlchemy()
     {
@@ -56,7 +73,7 @@ public class UniversalGuidanceCoherenceTest
     private static TrainingPlan plan(String id, String name,
             String instructions)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 id, Skill.MAGIC, 1, 99, name, instructions,
                 10, 10, 10, AttentionLevel.MODERATE,
                 10, 1, Collections.emptyList(),

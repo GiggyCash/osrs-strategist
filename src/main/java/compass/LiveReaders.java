@@ -41,7 +41,7 @@ class LiveClueStateReader
     {
         List<ItemState> visible = new ArrayList<>();
         if (inventory != null) visible.addAll(inventory.getItems());
-        if (mode != AccountMode.ULTIMATE_IRONMAN && bank != null)
+        if (!mode.isUltimateIronman() && bank != null)
         {
             visible.addAll(bank.getItems());
         }
@@ -92,7 +92,7 @@ class LiveClueStateReader
 
         // If the bank has not been observed, absence from inventory alone does
         // not prove a non-UIM clue was completed/dropped rather than banked.
-        if (mode != AccountMode.ULTIMATE_IRONMAN
+        if (!mode.isUltimateIronman()
                 && bank == null
                 && previous != null
                 && previous.cluePresent)
@@ -623,17 +623,17 @@ class LiveEconomyReader
             ItemsState bank)
     {
         if (account == null) return null;
-        var mode = AccountMode.fromTypeCode(account.modeCode());
+        var mode = AccountMode.from(account);
 
         long coins = spendableCurrency(inventory == null
                 ? null : inventory.getItems());
-        if (mode != AccountMode.ULTIMATE_IRONMAN && bank != null)
+        if (!mode.isUltimateIronman() && bank != null)
         {
             coins = safeAdd(coins, spendableCurrency(bank.getItems()));
         }
 
         var bankValue = 0L;
-        if (bank != null && mode != AccountMode.ULTIMATE_IRONMAN)
+        if (bank != null && !mode.isUltimateIronman())
         {
             for (ItemState item : bank.getItems())
             {
@@ -649,7 +649,7 @@ class LiveEconomyReader
         }
 
         Confidence confidence;
-        if (mode == AccountMode.ULTIMATE_IRONMAN)
+        if (mode.isUltimateIronman())
         {
             // Inventory coins are real, but coins held in specialized storage
             // are not universally exposed here yet.
@@ -1217,15 +1217,15 @@ class LiveSailingStateReader
             activities.add(SailingSnapshot.ACTIVITY_BOAT_OWNED);
         if (anyPositive(PORT_TASK_VARPS))
             activities.add(SailingSnapshot.ACTIVITY_ACTIVE_PORT_TASK);
-        addIfPositive(activities,
-                VarPlayerID.SAILING_BT_TRIAL_TEMPOR_TANTRUM_COMPLETED,
-                SailingSnapshot.TRIAL_TEMPOR_COMPLETE);
-        addIfPositive(activities,
-                VarPlayerID.SAILING_BT_TRIAL_JUBBLY_JIVE_COMPLETED,
-                SailingSnapshot.TRIAL_JUBBLY_COMPLETE);
-        addIfPositive(activities,
-                VarPlayerID.SAILING_BT_TRIAL_GWENITH_GLIDE_COMPLETED,
-                SailingSnapshot.TRIAL_GWENITH_COMPLETE);
+        if (client.getVarpValue(
+                VarPlayerID.SAILING_BT_TRIAL_TEMPOR_TANTRUM_COMPLETED) > 0)
+            activities.add(SailingSnapshot.TRIAL_TEMPOR_COMPLETE);
+        if (client.getVarpValue(
+                VarPlayerID.SAILING_BT_TRIAL_JUBBLY_JIVE_COMPLETED) > 0)
+            activities.add(SailingSnapshot.TRIAL_JUBBLY_COMPLETE);
+        if (client.getVarpValue(
+                VarPlayerID.SAILING_BT_TRIAL_GWENITH_GLIDE_COMPLETED) > 0)
+            activities.add(SailingSnapshot.TRIAL_GWENITH_COMPLETE);
 
         cached = new SailingSnapshot(ports, activities,
                 Confidence.VERIFIED);
@@ -1240,10 +1240,6 @@ class LiveSailingStateReader
         return false;
     }
 
-    private void addIfPositive(Set<String> activities, int varp, String id)
-    {
-        if (client.getVarpValue(varp) > 0) activities.add(id);
-    }
 }
 
 /**

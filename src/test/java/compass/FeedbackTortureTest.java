@@ -76,7 +76,7 @@ public class FeedbackTortureTest
     {
         return TestFixtures.strategyEngine(null, null, null, null,
                 new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
     }
 
     private static StrategyContext context(PreferenceProfile profile)
@@ -93,14 +93,15 @@ public class FeedbackTortureTest
                 70 * Skill.values().length, 0L, levels, xp);
         return new StrategyContext(GameData.builder(account).build(),
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
-                QuestTolerance.NORMAL, GoalType.MAX, false, false, profile);
+                QuestTolerance.NORMAL, GoalType.MAX, false, false, false,
+                profile);
     }
 
     private static Recommendation ready(String id, String title, double score)
     {
         Skill skill = title.contains("Agility") ? Skill.AGILITY
                 : title.contains("Fishing") ? Skill.FISHING : Skill.MINING;
-        TrainingMethod method = new TrainingMethod(id + ":method", skill,
+        TrainingMethod method = TestFixtures.trainingMethod(id + ":method", skill,
                 1, 99, title, "Use the method.", 1, 1, 1,
                 AttentionLevel.LOW, 20, 2, Collections.emptyList(),
                 Confidence.VERIFIED);

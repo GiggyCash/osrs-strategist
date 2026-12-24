@@ -2,12 +2,14 @@ package compass;
 
 import java.util.List;
 import net.runelite.api.Skill;
+import net.runelite.client.hiscore.HiscoreSkill;
 import org.junit.Test;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class PvmActivityCatalogTest
@@ -27,6 +29,7 @@ public class PvmActivityCatalogTest
     @Test
     public void unreviewedRuneLiteBossAdditionDoesNotDisableThePlugin()
     {
+        assertNotNull(HiscoreSkill.valueOf("THE_FRACTURED_ARCHIVE"));
         PvmActivityCatalog catalog = new PvmActivityCatalog();
         assertNull(catalog.byId("pvm:the_fractured_archive"));
     }
@@ -48,7 +51,7 @@ public class PvmActivityCatalogTest
     public void usefulEncounterCorpusHasCuratedFloorsWhileUnknownsStayGeneric()
     {
         PvmActivityCatalog catalog = new PvmActivityCatalog();
-        assertTrue(catalog.curatedReadinessProfileCount() >= 10);
+        assertEquals(35, catalog.curatedReadinessProfileCount());
         assertTrue(catalog.hasCuratedReadinessProfile("pvm:obor"));
         assertTrue(catalog.hasCuratedReadinessProfile("pvm:vorkath"));
         assertTrue(catalog.hasCuratedReadinessProfile("pvm:tombs_of_amascut"));
@@ -67,6 +70,47 @@ public class PvmActivityCatalogTest
         assertNotNull(profiles.forActivity("pvm:lunar_chests"));
         assertTrue(profiles.forActivity("pvm:obor").getAccessItems()
                 .contains("Giant key"));
+    }
+
+    @Test
+    public void fullEvidenceProfilesKeepTheirValidatedImmutableContract()
+    {
+        PvmEvidenceProfileCatalog profiles = new PvmEvidenceProfileCatalog();
+        String[] ids = {"pvm:brutus", "pvm:obor", "pvm:bryophyta",
+                "pvm:scurrius", "pvm:lunar_chests"};
+        for (String id : ids)
+        {
+            PvmEvidenceProfile profile = profiles.forActivity(id);
+            assertNotNull(profile);
+            assertEquals(id, profile.getActivityId());
+            assertFalse(profile.getWeaponStyle().trim().isEmpty());
+            assertTrue(profile.getMinimumFood() >= 0);
+            assertTrue(profile.getMinimumRestoration() >= 0);
+            assertNotNull(profile.getWeaponOptionGroups());
+            assertNotNull(profile.getRequiredEquippedSlots());
+            assertNotNull(profile.getRequiredEquippedOptions());
+            assertThrows(UnsupportedOperationException.class,
+                    () -> profile.getAccessItems().add("unexpected"));
+        }
+        PvmEvidenceProfile moons = profiles.forActivity("pvm:lunar_chests");
+        assertEquals(3, moons.getWeaponOptionGroups().size());
+        assertThrows(UnsupportedOperationException.class,
+                () -> moons.getWeaponOptionGroups().put("magic", List.of()));
+        assertThrows(UnsupportedOperationException.class,
+                () -> moons.getWeaponOptionGroups().get("stab").add("dagger"));
+    }
+
+    @Test
+    public void evidenceCatalogRejectsInvalidRecordsAndDuplicateIds()
+    {
+        PvmEvidenceProfile invalid = BundledCatalogLoader.array(
+                "/catalog-tests/pvm-evidence-invalid.json",
+                PvmEvidenceProfile[].class)[0];
+        assertThrows(IllegalStateException.class, invalid::freeze);
+        assertThrows(IllegalStateException.class, () -> new IndexedCatalog<>(
+                "/catalog-tests/pvm-evidence-duplicate.json",
+                PvmEvidenceProfile[].class,
+                PvmEvidenceProfile::getActivityId));
     }
 
     @Test

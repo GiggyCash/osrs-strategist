@@ -66,26 +66,6 @@ public final class ItemRule
                 null, null, action, null);
     }
 
-    public static ItemRule allOf(ItemRule... children)
-    {
-        return composite(Kind.ALL_OF, children);
-    }
-
-    public static ItemRule anyOf(ItemRule... children)
-    {
-        return composite(Kind.ANY_OF, children);
-    }
-
-    static ItemRule composite(Kind kind,
-            ItemRule... children)
-    {
-        return new ItemRule(kind, null, 1,
-                ItemQuantityMode.EXACT, null,
-                null, null, null,
-                children == null ? emptyList() : Arrays.asList(children));
-    }
-
-
     public String label()
     {
         if (kind == Kind.ITEM)

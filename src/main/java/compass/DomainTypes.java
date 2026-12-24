@@ -18,27 +18,73 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.ColorScheme;
 import static compass.Text.get;
 
-/**
- * Persists positive access observations per RuneScape character.
- *
- * <p>Only directly observed facts belong here. Inferred access from quests is
- * recalculated from live state instead of being permanently cached as fact.</p>
- */
-@Singleton
-@RequiredArgsConstructor(onConstructor_ = @Inject)
-class AccountAccessMemoryStore
+/** Shared per-character storage for directly observed facts. */
+abstract class ProfileMapStore<V>
 {
     static final String GROUP = get(1609);
-    private static final String KEY = "accessMemory";
     final ConfigManager configManager;
     final Gson gson;
-    final Map<String, Long> memory = new HashMap<>();
+    final Map<String, V> values = new HashMap<>();
+    private final String key;
     private String loadedProfileKey;
+
+    ProfileMapStore(ConfigManager configManager, Gson gson, String key)
+    {
+        this.configManager = configManager;
+        this.gson = gson;
+        this.key = key;
+    }
+
+    final String syncProfile()
+    {
+        var active = configManager.getRSProfileKey();
+        if (Objects.equals(loadedProfileKey, active) && active != null)
+            return active;
+        values.clear();
+        if (active != null)
+        {
+            var json = configManager.getConfiguration(GROUP, active, key);
+            if (json != null && !json.trim().isEmpty())
+            {
+                var stored = decode(json);
+                if (stored != null) values.putAll(stored);
+            }
+        }
+        loadedProfileKey = active;
+        return active;
+    }
+
+    abstract Map<String, V> decode(String json);
+
+    final void persist(String profileKey)
+    {
+        configManager.setConfiguration(
+                GROUP, profileKey, key, gson.toJson(values));
+    }
+
+    public synchronized void clearCacheForAccountChange()
+    {
+        loadedProfileKey = null;
+        values.clear();
+    }
+}
+
+/** Persists positive access observations; inferred facts stay live-only. */
+@Singleton
+class AccountAccessMemoryStore extends ProfileMapStore<Long>
+{
+    private static final String KEY = "accessMemory";
+
+    @Inject
+    AccountAccessMemoryStore(ConfigManager configManager, Gson gson)
+    {
+        super(configManager, gson, KEY);
+    }
 
     public synchronized AccessMemorySnapshot snapshot()
     {
         syncProfile();
-        return new AccessMemorySnapshot(memory);
+        return new AccessMemorySnapshot(values);
     }
 
     /**
@@ -52,82 +98,65 @@ class AccountAccessMemoryStore
             return false;
         }
 
-        syncProfile();
-
-        if (memory.containsKey(observationKey))
+        var profileKey = syncProfile();
+        if (profileKey == null)
         {
             return false;
         }
 
-        memory.put(observationKey, System.currentTimeMillis());
-        configManager.setRSProfileConfiguration(
-                GROUP,
-                KEY,
-                gson.toJson(memory)
-        );
-        loadedProfileKey = configManager.getRSProfileKey();
+        if (values.containsKey(observationKey))
+        {
+            return false;
+        }
+
+        values.put(observationKey, System.currentTimeMillis());
+        persist(profileKey);
         return true;
     }
 
-    public synchronized void clearCacheForAccountChange()
+    @Override
+    Map<String, Long> decode(String json)
     {
-        loadedProfileKey = null;
-        memory.clear();
-    }
-
-    private void syncProfile()
-    {
-        var activeKey = configManager.getRSProfileKey();
-
-        if (Objects.equals(loadedProfileKey, activeKey)
-                && loadedProfileKey != null)
-        {
-            return;
-        }
-
-        memory.clear();
-
-        if (activeKey != null)
-        {
-            var json = configManager.getRSProfileConfiguration(GROUP, KEY);
-            if (json != null && !json.trim().isEmpty())
-            {
-                var stored = ProfileJsonCodec.longs(gson, json);
-                if (stored != null)
-                {
-                    memory.putAll(stored);
-                }
-            }
-        }
-
-        loadedProfileKey = activeKey;
+        return ProfileJsonCodec.longs(gson, json);
     }
 }
 
 enum AccountMode
 {
-    MAIN,
-    IRONMAN,
-    ULTIMATE_IRONMAN,
-    HARDCORE_IRONMAN,
-    GROUP_IRONMAN,
-    HARDCORE_GROUP_IRONMAN,
-    UNRANKED_GROUP_IRONMAN,
-    UNKNOWN;
+    MAIN("Main"),
+    IRONMAN("Ironman"),
+    ULTIMATE_IRONMAN(get(1606)),
+    HARDCORE_IRONMAN(get(1607)),
+    GROUP_IRONMAN("Group Ironman"),
+    HARDCORE_GROUP_IRONMAN(get(1108)),
+    UNRANKED_GROUP_IRONMAN(get(1109)),
+    UNKNOWN("Unknown");
 
-    public static AccountMode fromTypeCode(int typeCode)
+    final String displayName;
+    private static final AccountMode[] BY_TYPE = {MAIN, IRONMAN,
+            ULTIMATE_IRONMAN, HARDCORE_IRONMAN, GROUP_IRONMAN,
+            HARDCORE_GROUP_IRONMAN, UNRANKED_GROUP_IRONMAN};
+
+    AccountMode(String name)
     {
-        switch (typeCode)
-        {
-            case 0: return MAIN;
-            case 1: return IRONMAN;
-            case 2: return ULTIMATE_IRONMAN;
-            case 3: return HARDCORE_IRONMAN;
-            case 4: return GROUP_IRONMAN;
-            case 5: return HARDCORE_GROUP_IRONMAN;
-            case 6: return UNRANKED_GROUP_IRONMAN;
-            default: return UNKNOWN;
-        }
+        this.displayName = name;
+    }
+
+    public static AccountMode fromTypeCode(int code)
+    {
+        return code >= 0 && code < BY_TYPE.length
+                ? BY_TYPE[code]
+                : UNKNOWN;
+    }
+
+    public static AccountMode from(AccountSnapshot account)
+    {
+        return account == null ? UNKNOWN : fromTypeCode(account.modeCode());
+    }
+
+    public static AccountMode from(GameData data)
+    {
+        return data == null ? UNKNOWN : from(data.account());
     }
 
     public boolean usesGrandExchange()
@@ -141,6 +170,18 @@ enum AccountMode
                 || this == HARDCORE_GROUP_IRONMAN
                 || this == UNRANKED_GROUP_IRONMAN;
     }
+
+    public boolean isUltimateIronman()
+    {
+        return this == ULTIMATE_IRONMAN;
+    }
+
+    public boolean isHardcore()
+    {
+        return this == HARDCORE_IRONMAN
+                || this == HARDCORE_GROUP_IRONMAN;
+    }
+
     public boolean isIronLike()
     {
         return this != MAIN && this != UNKNOWN;
@@ -171,8 +212,8 @@ class AccountReader
         int accountTypeCode =
                 client.getVarbitValue(VarbitID.IRONMAN);
 
-        String accountTypeName =
-                formatAccountType(accountTypeCode);
+        String accountTypeName = AccountMode
+                .fromTypeCode(accountTypeCode).displayName;
 
         // RuneLite itself uses ACCOUNT_CREDIT > 0 as the account-level member
         // signal. A members world is retained as a safety proof because an F2P
@@ -221,35 +262,6 @@ class AccountReader
         );
     }
 
-    private String formatAccountType(int type)
-    {
-        switch (type)
-        {
-            case 0:
-                return "Main";
-
-            case 1:
-                return "Ironman";
-
-            case 2:
-                return get(1606);
-
-            case 3:
-                return get(1607);
-
-            case 4:
-                return "Group Ironman";
-
-            case 5:
-                return get(1108);
-
-            case 6:
-                return get(1109);
-
-            default:
-                return "Unknown";
-        }
-    }
 }
 
 /** One action exposed by RuneLite's maintained skill-calculator data. */
@@ -388,24 +400,6 @@ final class ContentAccessRules
             WOODCUTTING
     );
 
-    private static final Set<String> MEMBERS_ONLY_METHOD_IDS = Set.of(
-            "runecraft_gotr",
-            "mining_mlm",
-            get(1671),
-            get(1672),
-            get(1673),
-            get(1674),
-            get(1675),
-            get(1676),
-            get(1677),
-            "farming_tithe",
-            "hunter_rumours",
-            get(1678),
-            get(1679),
-            get(1680),
-            get(1681)
-    );
-
     private ContentAccessRules()
     {
     }
@@ -435,8 +429,7 @@ final class ContentAccessRules
         // F2P and UNKNOWN are intentionally identical here. A transient access
         // read may temporarily narrow a member to safe F2P routes, but can never
         // expose a members-only route to an F2P account.
-        return !method.membersOnly
-                && !MEMBERS_ONLY_METHOD_IDS.contains(method.id);
+        return !method.membersOnly;
     }
 
     /** UNKNOWN receives only records explicitly marked F2P-safe. */
@@ -523,20 +516,21 @@ enum FarmingPatchKind
 
 /** Per-character memory of directly observed herb/tree patch state. */
 @Singleton
-@RequiredArgsConstructor(onConstructor_ = @Inject)
 class FarmingRunStateStore
+        extends ProfileMapStore<ObservedFarmingPatchState>
 {
-    static final String GROUP = get(1609);
     private static final String KEY = get(1705);
-    final ConfigManager configManager;
-    final Gson gson;
-    final Map<String, ObservedFarmingPatchState> states = new HashMap<>();
-    private String loadedProfileKey;
+
+    @Inject
+    FarmingRunStateStore(ConfigManager configManager, Gson gson)
+    {
+        super(configManager, gson, KEY);
+    }
 
     public synchronized FarmingRunSnapshot snapshot()
     {
         syncProfile();
-        return new FarmingRunSnapshot(states);
+        return new FarmingRunSnapshot(values);
     }
 
     public synchronized boolean remember(
@@ -547,42 +541,26 @@ class FarmingRunStateStore
         {
             return false;
         }
-        syncProfile();
-        var previous = states.get(patchId);
+        var profileKey = syncProfile();
+        if (profileKey == null)
+        {
+            return false;
+        }
+        var previous = values.get(patchId);
         if (previous != null && previous.getState() == state)
         {
             return false;
         }
-        states.put(patchId, new ObservedFarmingPatchState(
+        values.put(patchId, new ObservedFarmingPatchState(
                 state, System.currentTimeMillis()));
-        configManager.setRSProfileConfiguration(
-                GROUP, KEY, gson.toJson(states));
-        loadedProfileKey = configManager.getRSProfileKey();
+        persist(profileKey);
         return true;
     }
 
-    public synchronized void clearCacheForAccountChange()
+    @Override
+    Map<String, ObservedFarmingPatchState> decode(String json)
     {
-        loadedProfileKey = null;
-        states.clear();
-    }
-
-    private void syncProfile()
-    {
-        var active = configManager.getRSProfileKey();
-        if (Objects.equals(loadedProfileKey, active) && active != null) return;
-        states.clear();
-        if (active != null)
-        {
-            var json = configManager.getRSProfileConfiguration(GROUP, KEY);
-            if (json != null && !json.trim().isEmpty())
-            {
-                Map<String, ObservedFarmingPatchState> stored =
-                        ProfileJsonCodec.farmingStates(gson, json);
-                if (stored != null) states.putAll(stored);
-            }
-        }
-        loadedProfileKey = active;
+        return ProfileJsonCodec.farmingStates(gson, json);
     }
 }
 
@@ -1384,6 +1362,7 @@ final class PolicyLists
     String[] generic_actions;
     String[] generic_locations;
     String[] unresolved_supplies;
+    String[] universal_route_stop_words;
 
     static Set<String> normalizedSet(String[] values)
     {
@@ -1435,19 +1414,6 @@ final class ProgressSessionSummary
             long activeDurationMillis,
             long totalXpGained,
             int levelsGained,
-            Map<Skill, Integer> xpBySkill)
-    {
-        this(startedAtMillis, endedAtMillis, activeDurationMillis,
-                totalXpGained, levelsGained, xpBySkill,
-                emptyList());
-    }
-
-    ProgressSessionSummary(
-            long startedAtMillis,
-            long endedAtMillis,
-            long activeDurationMillis,
-            long totalXpGained,
-            int levelsGained,
             Map<Skill, Integer> xpBySkill,
             List<ProgressMilestone> milestones)
     {
@@ -1467,8 +1433,7 @@ final class ProgressSessionSummary
         this.xpBySkill = unmodifiableMap(copy);
         List<ProgressMilestone> milestoneCopy = new ArrayList<>(
                 milestones == null ? emptyList() : milestones);
-        while (milestoneCopy.size() > MAX_MILESTONES)
-            milestoneCopy.remove(0);
+        ProgressHistory.trimOldest(milestoneCopy, MAX_MILESTONES);
         this.milestones = unmodifiableList(milestoneCopy);
     }
 
@@ -1583,10 +1548,7 @@ final class RecommendationHistory
 
     private void trim()
     {
-        while (entries.size() > MAX_ENTRIES)
-        {
-            entries.remove(0);
-        }
+        ProgressHistory.trimOldest(entries, MAX_ENTRIES);
     }
 }
 
@@ -2302,20 +2264,6 @@ final class StrategyContext extends PlayerStrategyProfile
             GoalType activeGoal,
             boolean useGroupStorage,
             boolean collectionistMode,
-            PreferenceProfile preferenceProfile)
-    {
-        this(data, strategyMode, sessionIntent, questTolerance, activeGoal,
-                useGroupStorage, collectionistMode, false, preferenceProfile);
-    }
-
-    public StrategyContext(
-            GameData data,
-            StrategyMode strategyMode,
-            SessionIntent sessionIntent,
-            QuestTolerance questTolerance,
-            GoalType activeGoal,
-            boolean useGroupStorage,
-            boolean collectionistMode,
             boolean allowWildernessMethods,
             PreferenceProfile preferenceProfile)
     {
@@ -2323,9 +2271,7 @@ final class StrategyContext extends PlayerStrategyProfile
                 useGroupStorage, collectionistMode, allowWildernessMethods);
         this.data = data;
         this.preferenceProfile = preferenceProfile == null ? new PreferenceProfile() : preferenceProfile;
-        this.accountMode = data == null || data.account() == null
-                ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(data.account().modeCode());
+        this.accountMode = AccountMode.from(data);
     }
 
 }

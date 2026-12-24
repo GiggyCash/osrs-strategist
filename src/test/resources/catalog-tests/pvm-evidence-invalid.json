@@ -1,0 +1,9 @@
+[
+  {
+    "activityId": "pvm:invalid",
+    "weaponStyle": "melee",
+    "accessItems": [],
+    "minimumFood": 1,
+    "minimumRestoration": 0
+  }
+]

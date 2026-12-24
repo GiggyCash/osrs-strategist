@@ -35,9 +35,8 @@ final class FallbackRecommendationFactory
                     get(241),
                     get(242));
 
-        AccountMode mode = AccountMode.fromTypeCode(
-                data.account().modeCode());
-        if (mode != AccountMode.ULTIMATE_IRONMAN && data.bank() == null)
+        AccountMode mode = AccountMode.from(data);
+        if (!mode.isUltimateIronman() && data.bank() == null)
             return fallback("bank", "Open your bank",
                     get(243),
                     get(1306),

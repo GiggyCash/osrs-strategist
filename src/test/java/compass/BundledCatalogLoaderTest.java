@@ -39,4 +39,22 @@ public class BundledCatalogLoaderTest
         assertEquals("Malformed required bundled catalog: /catalog-tests/malformed.json", error.getMessage());
         assertTrue(error.getCause() instanceof JsonParseException);
     }
+
+    @Test
+    public void rejectsNonArrayShapeAndPreservesCause()
+    {
+        IllegalStateException error = assertThrows(IllegalStateException.class,
+                () -> BundledCatalogLoader.array("/catalog-tests/object.json", String[].class));
+        assertEquals("Malformed required bundled catalog: /catalog-tests/object.json", error.getMessage());
+        assertTrue(error.getCause() instanceof JsonParseException);
+    }
+
+    @Test
+    public void readsUtf8AndAllowsIntentionalEmptyArrays()
+    {
+        assertArrayEquals(new String[] {"Morytania — Gielinor", "TzHaar"},
+                BundledCatalogLoader.array("/catalog-tests/utf8.json", String[].class));
+        assertArrayEquals(new String[0],
+                BundledCatalogLoader.array("/catalog-tests/empty.json", String[].class));
+    }
 }

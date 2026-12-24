@@ -9,11 +9,6 @@ final class MethodCapacity
     final int actions;
     final String reason;
 
-    private MethodCapacity(RequirementState hard, RequirementState working, int actions, String reason)
-    {
-        this(hard, working, RequirementState.CHECK_NEEDED, actions, reason);
-    }
-
     private MethodCapacity(RequirementState hard, RequirementState working,
             RequirementState efficient, int actions, String reason)
     {
@@ -24,28 +19,25 @@ final class MethodCapacity
         this.reason = reason;
     }
 
-    static MethodCapacity evaluate(ItemsState inventory, MethodIntelligenceCatalog.Recipe recipe,
-            int batch)
-    {
-        return evaluate(inventory, null, recipe, batch);
-    }
-
     static MethodCapacity evaluate(ItemsState inventory, ItemsState equipment,
             MethodIntelligenceCatalog.Recipe recipe, int batch)
     {
         if (recipe == null || batch < 1 || batch > recipe.maximumBatch)
             return new MethodCapacity(RequirementState.BLOCKED, RequirementState.BLOCKED,
-                    0, "Choose a positive batch within the reviewed recipe limit.");
+                    RequirementState.CHECK_NEEDED, 0,
+                    "Choose a positive batch within the reviewed recipe limit.");
         if (inventory == null || !inventory.isObserved() || !inventory.hasCompleteSlotObservation())
             return new MethodCapacity(RequirementState.CHECK_NEEDED, RequirementState.CHECK_NEEDED,
-                    0, "Observe the complete inventory before planning a working batch.");
+                    RequirementState.CHECK_NEEDED, 0,
+                    "Observe the complete inventory before planning a working batch.");
         List<MethodIntelligenceCatalog.Ingredient> required = new ArrayList<>(recipe.inputs);
         required.addAll(recipe.tools);
         for (MethodIntelligenceCatalog.Ingredient input : required)
             for (ItemState item : inventory.getItems())
                 if (item != null && item.itemId == input.itemId && !input.stackable && item.quantity > 1)
                     return new MethodCapacity(RequirementState.CHECK_NEEDED, RequirementState.CHECK_NEEDED,
-                            0, "Non-stackable inputs require an exact slot observation.");
+                            RequirementState.CHECK_NEEDED, 0,
+                            "Non-stackable inputs require an exact slot observation.");
         boolean one = fits(inventory, equipment, recipe, 1);
         boolean work = fits(inventory, equipment, recipe, batch);
         // This proves the catalog's batch capacity, never an XP rate or sustainable loop.

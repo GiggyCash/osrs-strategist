@@ -15,9 +15,8 @@ public class MilestoneTracker
             TrackedMilestone tracked,
             AccountSnapshot account)
     {
-        if (tracked == null || account == null) return null;
+        if (!valid(tracked) || account == null) return null;
         var skill = tracked.getSkill();
-        if (skill == null) return null;
         var currentLevel = account.level(skill);
         if (currentLevel < tracked.targetLevel) return null;
         return new MilestoneCompletion(
@@ -41,7 +40,8 @@ public class MilestoneTracker
         var skill = skillFor(best);
         if (skill == null
                 || best.currentLevel <= 0
-                || best.targetLevel <= best.currentLevel)
+                || best.targetLevel <= best.currentLevel
+                || best.title == null || best.title.trim().isEmpty())
         {
             return null;
         }
@@ -70,7 +70,8 @@ public class MilestoneTracker
     public boolean sameCheckpoint(TrackedMilestone first, TrackedMilestone second)
     {
         if (first == null || second == null) return first == second;
-        return safeEquals(first.activityId, second.activityId)
+        if (!valid(first) || !valid(second)) return false;
+        return Objects.equals(first.activityId, second.activityId)
                 && first.targetLevel == second.targetLevel
                 && first.progressionProtected == second.progressionProtected;
     }
@@ -92,8 +93,14 @@ public class MilestoneTracker
         }
     }
 
-    private static boolean safeEquals(String first, String second)
+    private static boolean valid(TrackedMilestone value)
     {
-        return first == null ? second == null : first.equals(second);
+        if (value == null) return false;
+        var skill = value.getSkill();
+        return skill != null && value.activityId != null
+                && value.activityId.equalsIgnoreCase("skill:" + skill.name())
+                && value.title != null && !value.title.trim().isEmpty()
+                && value.startedAtLevel > 0
+                && value.targetLevel > value.startedAtLevel;
     }
 }

@@ -195,6 +195,22 @@ final class AccountBuildPolicy
         }
     }
 
+    /** Highest level Compass may actively target for a verified capped build. */
+    public static int maximumRecommendedLevel(
+            AccountSnapshot account, Skill skill)
+    {
+        if (account == null || skill != Skill.DEFENCE) return 99;
+        switch (effectiveBuild(account))
+        {
+            case LOW_DEFENCE_PURE: return 13;
+            case INITIATE_PURE: return 20;
+            case RUNE_PURE: return 40;
+            case VOID_PURE: return 42;
+            case ZERKER: return 45;
+            default: return 99;
+        }
+    }
+
     public static boolean allowsMethod(
             AccountSnapshot account,
             TrainingMethod method)
@@ -352,9 +368,8 @@ final class AccountModePolicy
 
     public static boolean isRiskSensitive(AccountMode mode)
     {
-        return mode == AccountMode.HARDCORE_IRONMAN
-                || mode == AccountMode.HARDCORE_GROUP_IRONMAN
-                || mode == AccountMode.ULTIMATE_IRONMAN;
+        return mode.isHardcore()
+                || mode.isUltimateIronman();
     }
 }
 
@@ -395,14 +410,7 @@ class ActionabilityPolicy
                         == Confidence.VERIFIED
                     || (recommendation.confidence
                         == Confidence.CHECK_NEEDED
-                        && isExplicitPreparation(recommendation)))
-                    && guidance != null && hasText(guidance.getAction());
-        }
-
-        if (plan.method() == null || guidance == null
-                || !hasText(guidance.getAction()))
-        {
-            return false;
+                        && isExplicitPreparation(recommendation)));
         }
 
         if (METHOD_CONTRACTS.method(plan.method().id) != null)
@@ -430,7 +438,6 @@ class ActionabilityPolicy
 
         if (!qualityPolicy.isPresentable(recommendation)) return false;
 
-        var guidance = recommendation.guidance;
         var plan = recommendation.plan();
 
         // A secondary card still needs to tell the player something useful.
@@ -438,21 +445,12 @@ class ActionabilityPolicy
         // provider can produce a concrete next verification/preparation step.
         if (plan == null)
         {
-            return guidance != null && hasText(guidance.getAction())
-                    && (recommendation.confidence
+            return recommendation.confidence
                             == Confidence.VERIFIED
-                        || isExplicitPreparation(recommendation));
+                    || isExplicitPreparation(recommendation);
         }
 
-        return plan.method() != null
-                && guidance != null
-                && hasText(guidance.getAction())
-                && !RequirementActionability.hasHardUnresolvedRequirement(plan);
-    }
-
-    private static boolean hasText(String value)
-    {
-        return value != null && !value.trim().isEmpty();
+        return !RequirementActionability.hasHardUnresolvedRequirement(plan);
     }
 
     private static boolean isExplicitPreparation(Recommendation recommendation)
@@ -466,10 +464,10 @@ class ActionabilityPolicy
         if (!id.startsWith("quest:") || recommendation.guidance == null)
             return false;
         String action = recommendation.guidance.getAction();
-        if (!hasText(action)) return false;
         String normalized = action.trim().toLowerCase(Locale.ROOT);
         return normalized.startsWith("equip ")
                 || normalized.startsWith("obtain ")
+                || normalized.startsWith("verify quest setup: ")
                 || normalized.startsWith("verify ownership of ");
     }
 }
@@ -490,8 +488,7 @@ class CandidateSafetyPolicy
         }
 
         var account = context.data().account();
-        if (AccountMode.fromTypeCode(account.modeCode())
-                    == AccountMode.ULTIMATE_IRONMAN
+        if (AccountMode.from(account).isUltimateIronman()
                 && (recommendation.safetyEvidence
                         .isConventionalBankRequired()
                     || recommendation.plan() != null
@@ -503,6 +500,16 @@ class CandidateSafetyPolicy
                         && recommendation.guidance.bankingBehavior
                             == BankingMode.CONVENTIONAL_BANK_LOOP))
             return false;
+        if (recommendation.safetyEvidence.getBuildEffect()
+                == Safety.BuildEffect.SKILL_XP
+                && recommendation.safetyEvidence.getAffectedSkill() != null)
+        {
+            int cap = AccountBuildPolicy.maximumRecommendedLevel(account,
+                    recommendation.safetyEvidence.getAffectedSkill());
+            if (recommendation.targetLevel > cap
+                    || recommendation.getCurrentExecutionTargetLevel() > cap)
+                return false;
+        }
         return isAllowed(recommendation.safetyEvidence, account);
     }
 
@@ -526,10 +533,8 @@ class CandidateSafetyPolicy
             return false;
         }
 
-        var mode = AccountMode.fromTypeCode(account.modeCode());
-        if ((mode == AccountMode.UNKNOWN
-                || mode == AccountMode.HARDCORE_IRONMAN
-                || mode == AccountMode.HARDCORE_GROUP_IRONMAN)
+        var mode = AccountMode.from(account);
+        if ((mode == AccountMode.UNKNOWN || mode.isHardcore())
                 && (evidence.getBuildEffect()
                 == Safety.BuildEffect.POTENTIALLY_IRREVERSIBLE
                 || evidence.getBuildEffect()
@@ -785,9 +790,7 @@ class TrainingMethodPolicy
     {
         if (method == null || metadata == null) return false;
         var account = data == null ? null : data.account();
-        AccountMode mode = account == null
-                ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(account.modeCode());
+        AccountMode mode = AccountMode.from(account);
         Membership membership = account == null
                 ? Membership.UNKNOWN
                 : account.membership();
@@ -805,8 +808,7 @@ class TrainingMethodPolicy
 
         if (method.wilderness && !allowWildernessMethods) return false;
 
-        if (mode == AccountMode.HARDCORE_IRONMAN
-                || mode == AccountMode.HARDCORE_GROUP_IRONMAN)
+        if (mode.isHardcore())
         {
             if (method.wilderness
                     || !metadata.isHardcoreSafe()
@@ -817,7 +819,7 @@ class TrainingMethodPolicy
             }
         }
 
-        if (mode == AccountMode.ULTIMATE_IRONMAN
+        if (mode.isUltimateIronman()
                 && !metadata.uimFriendly)
         {
             return false;
@@ -840,9 +842,7 @@ class TrainingMethodPolicy
     {
         if (metadata == null) return 0.0;
         var account = data == null ? null : data.account();
-        AccountMode mode = account == null
-                ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(account.modeCode());
+        AccountMode mode = AccountMode.from(account);
         double score = intensityAdjustment(
                 metadata.getIntensity(), strategyMode, sessionIntent);
 

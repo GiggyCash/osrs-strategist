@@ -53,4 +53,35 @@ public class ProfileJsonCodecTest
                                 + "\"observedAtMillis\":1}}");
         assertFalse(farming.containsKey("unknown"));
     }
+
+    @Test
+    public void corruptEntriesDoNotAbortLaterValidProfileEvidence()
+    {
+        Map<String, Long> longs = ProfileJsonCodec.longs(gson,
+                "{\"oversized\":1e999,\"fractional\":1.5,\"valid\":7}");
+        assertEquals(Long.valueOf(7), longs.get("valid"));
+        assertFalse(longs.containsKey("oversized"));
+        assertFalse(longs.containsKey("fractional"));
+
+        Map<String, TimedScoreAdjustment> timed =
+                ProfileJsonCodec.timedAdjustments(gson,
+                        "{\"bad\":{\"scoreDelta\":1,"
+                                + "\"expiresAtMillis\":1e999},"
+                                + "\"valid\":{\"scoreDelta\":-2,"
+                                + "\"expiresAtMillis\":9000}}");
+        assertEquals(-2.0, timed.get("valid").getScoreDelta(), 0.0);
+        assertFalse(timed.containsKey("bad"));
+
+        Map<String, ObservedFarmingPatchState> farming =
+                ProfileJsonCodec.farmingStates(gson,
+                        "{\"bad-state\":{\"state\":{},"
+                                + "\"observedAtMillis\":1},"
+                                + "\"bad-time\":{\"state\":\"READY\","
+                                + "\"observedAtMillis\":1.5},"
+                                + "\"valid\":{\"state\":\"READY\","
+                                + "\"observedAtMillis\":8000}}");
+        assertEquals(PatchState.READY, farming.get("valid").getState());
+        assertFalse(farming.containsKey("bad-state"));
+        assertFalse(farming.containsKey("bad-time"));
+    }
 }

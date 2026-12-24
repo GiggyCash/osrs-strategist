@@ -23,7 +23,16 @@ public class FoundationPipelineIntegrationTest
                 recommendation.plan().strategyProfile.bankingBehavior);
         assertNotNull(recommendation.plan().comparison);
         assertTrue(recommendation.guidance.getAction().contains("Yew longbow"));
-        assertTrue(Presentation.detailedText(recommendation).contains("Compared with"));
+        assertTrue(TestFixtures.detailedText(recommendation, null).contains("Compared with"));
+        String compact = Presentation.compactText(recommendation, null);
+        assertTrue(compact.contains("METHOD"));
+        assertTrue(compact.contains("BRING"));
+        assertTrue(compact.contains("WHERE"));
+        assertTrue(compact.contains("DO"));
+        String details = TestFixtures.detailedText(recommendation, null);
+        assertTrue(details.contains("Process at most 6 actions"));
+        assertTrue(details.contains(
+                "review supplies and capacity before repeating"));
     }
 
     @Test
@@ -44,9 +53,41 @@ public class FoundationPipelineIntegrationTest
         assertNotNull(recommendation.plan().comparison);
     }
 
+    @Test
+    public void bankedRecipeKeepsSetupAndProcessingBoundaryInDetails()
+    {
+        List<ItemState> bank = Collections.singletonList(
+                new ItemState(331, "Raw salmon", 100));
+        Recommendation recommendation = skill(engine(),
+                MethodIntelligenceTest.data(1, -1,
+                        Collections.emptyList(), bank),
+                Skill.COOKING, StrategyMode.BALANCED,
+                SessionIntent.ONE_HOUR);
+
+        assertNotNull(recommendation);
+        assertNotNull(recommendation.plan().readiness);
+        assertEquals("salmon", recommendation.plan().readiness.recipe.id);
+        assertTrue(new ActionabilityPolicy().canLeadQueue(recommendation));
+        String compact = Presentation.compactText(recommendation, null);
+        assertTrue(compact.contains("METHOD"));
+        assertTrue(compact.contains("BRING"));
+        assertTrue(compact.contains("WHERE"));
+        assertTrue(compact.contains("DO"));
+        assertTrue(compact.contains("Withdraw observed bank stock"));
+        assertFalse(compact.contains("Grand Exchange"));
+        String details = TestFixtures.detailedText(recommendation, null);
+        assertTrue(details.contains("SETUP"));
+        assertTrue(details.contains("Withdraw observed bank stock"));
+        assertTrue(details.contains("AFTER SETUP"));
+        assertTrue(details.contains("Process at most 28 actions"));
+        assertTrue(details.contains(
+                "review supplies and capacity before repeating"));
+        assertFalse(details.contains("Grand Exchange"));
+    }
+
     private static RecommendationEngine engine()
     {
-        TrainingMethodSelector selector = new TrainingMethodSelector(new TrainingMethodCatalog(), null,
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(new TrainingMethodCatalog(), null,
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService());
         return TestFixtures.recommendationEngine(selector);

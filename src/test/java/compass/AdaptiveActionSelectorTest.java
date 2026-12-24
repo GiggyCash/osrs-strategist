@@ -13,7 +13,8 @@ import static org.junit.Assert.assertEquals;
 
 public class AdaptiveActionSelectorTest
 {
-    private final AdaptiveActionSelector selector = new AdaptiveActionSelector();
+    private final AdaptiveActionSelector selector =
+            TestFixtures.adaptiveActionSelector();
     private final MethodProfile profile =
             new MethodExecutionProfileCatalog().forMethod("fletching_bows");
 

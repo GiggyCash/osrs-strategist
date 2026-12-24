@@ -817,8 +817,8 @@
         "membersOnly": false,
         "location": "Grand Exchange bank: combine the prepared ingredients and retain the fermenting jugs.",
         "source": "https://oldschool.runescape.wiki/w/Jug_of_wine",
-        "reviewed": "2026-09-30",
-        "sourceRevision": 15333576
+        "reviewed": "2026-12-06",
+        "sourceRevision": 15424911
       },
       {
         "ids": [
@@ -975,7 +975,7 @@
         "location": "Bury carried normal bones wherever they were obtained; no facility is required.",
         "source": "https://oldschool.runescape.wiki/w/Bones",
         "sourceRevision": 15327876,
-        "reviewed": "2026-11-12"
+        "reviewed": "2026-12-06"
       },
       {
         "ids": [

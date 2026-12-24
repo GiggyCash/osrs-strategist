@@ -98,7 +98,7 @@ public class TrainingMethodPolicyAccountModeTest
 
     private static TrainingMethod method(boolean wilderness)
     {
-        return new TrainingMethod("test", Skill.MINING, 1, 99, "Test", "Test",
+        return TestFixtures.trainingMethod("test", Skill.MINING, 1, 99, "Test", "Test",
                 1, 1, 1, AttentionLevel.LOW, 10, 1,
                 Collections.emptyList(), Confidence.VERIFIED,
                 false, wilderness, false);

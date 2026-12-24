@@ -26,7 +26,7 @@ public class ProgressionFoundationTest
         assertNotNull(blocked);
         assertEquals("mithril_platebody_smithing", blocked.id);
         assertEquals(68, blocked.level);
-        String details = Presentation.detailedText(recommendation);
+        String details = TestFixtures.detailedText(recommendation, null);
         assertTrue(details, details.contains("NEXT UNLOCK"));
         assertTrue(details, details.contains("Mithril platebody becomes available at Smithing 68"));
         assertTrue(details, details.contains("Current level: 67"));
@@ -99,7 +99,7 @@ public class ProgressionFoundationTest
         assertEquals("yew_longbow_cutting", before.plan().readiness.nextUnlock.id);
         assertTrue(before.strategicValue.getEvidenceIds()
                 .contains("method-recipe:yew_longbow_cutting"));
-        String details = Presentation.detailedText(before);
+        String details = TestFixtures.detailedText(before, null);
         assertTrue(details, details.contains("NEXT UNLOCK"));
         assertTrue(details, details.contains("Yew longbow (u) becomes available at Fletching 70"));
 
@@ -115,7 +115,7 @@ public class ProgressionFoundationTest
 
     private static TrainingMethodSelector selector()
     {
-        return new TrainingMethodSelector(new TrainingMethodCatalog(), null,
+        return TestFixtures.trainingMethodSelector(new TrainingMethodCatalog(), null,
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService());
     }

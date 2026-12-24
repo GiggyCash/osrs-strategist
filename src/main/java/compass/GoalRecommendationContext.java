@@ -77,8 +77,6 @@ public final class GoalRecommendationContext
                 "", null);
     }
 
-    public boolean hasProvenRelationship() { return provenance != null; }
-
     static String displayName(GoalType goal)
     {
         if (goal == null) return "Automatic";

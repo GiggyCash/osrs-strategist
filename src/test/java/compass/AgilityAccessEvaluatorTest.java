@@ -38,6 +38,34 @@ public class AgilityAccessEvaluatorTest
                 evaluator.bestStandardCourse(data).getDisplayName());
     }
 
+    @Test
+    public void courseEvidencePreservesUnknownBlockedAndVerifiedStates()
+    {
+        AgilityCourseDefinition course = new AgilityCourseDefinition(
+                "gated", "Gated course", 40, 12345,
+                "Access Quest", false);
+
+        assertEquals(RequirementState.CHECK_NEEDED,
+                evaluator.courseCheck(GameData.builder(null).build(), course)
+                        .getState());
+        assertEquals(RequirementState.BLOCKED,
+                evaluator.courseCheck(data(30, Collections.emptyMap(),
+                        Collections.emptyMap()), course).getState());
+        assertEquals(RequirementState.CHECK_NEEDED,
+                evaluator.courseCheck(data(45, Collections.emptyMap(),
+                        Collections.emptyMap()), course).getState());
+
+        Map<String, QuestStatus> quests = new HashMap<>();
+        quests.put("Access Quest", QuestStatus.NOT_STARTED);
+        assertEquals(RequirementState.BLOCKED,
+                evaluator.courseCheck(data(45, quests,
+                        Collections.emptyMap()), course).getState());
+        quests.put("Access Quest", QuestStatus.COMPLETE);
+        assertEquals(RequirementState.VERIFIED,
+                evaluator.courseCheck(data(45, quests,
+                        Collections.emptyMap()), course).getState());
+    }
+
     private static GameData data(
             int agility,
             Map<String, QuestStatus> quests,

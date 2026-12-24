@@ -263,7 +263,7 @@ public class VariableMethodGuidanceServiceTest
 
     private static TrainingPlan plan(String id, Skill skill)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 id,
                 skill,
                 1,

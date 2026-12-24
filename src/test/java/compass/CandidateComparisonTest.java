@@ -50,9 +50,9 @@ public class CandidateComparisonTest
                 inventory(), Collections.emptyList())).stream()
                 .filter(p -> p.method().id.equals("fletching_bows") && p.readiness.actionable())
                 .findFirst().get().withCurrentStageTargetLevel(85);
-        Recommendation recommendation = new Recommendation("skill:fletching", "Train Fletching", "Good fit.",
+        Recommendation recommendation = TestFixtures.recommendation("skill:fletching", "Train Fletching", "Good fit.",
                 20, plan, Confidence.VERIFIED, 80, 85, plan.readiness.guidance(85));
-        String details = Presentation.detailedText(recommendation);
+        String details = TestFixtures.detailedText(recommendation, null);
         assertTrue(details, details.contains("Compared with"));
         assertFalse(details, details.contains("yew_shortbow_cutting"));
         assertFalse(details, details.contains("Strategist will verify"));
@@ -62,7 +62,7 @@ public class CandidateComparisonTest
     {
         MethodReadinessService readiness = new MethodReadinessService(new MethodIntelligenceCatalog(),
                 new MethodPreparationService(MethodIntelligenceTest.resources(0, 0)));
-        TrainingMethodSelector selector = new TrainingMethodSelector(new TrainingMethodCatalog(), null,
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(new TrainingMethodCatalog(), null,
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService(), readiness);
         return selector.rankedCandidates(data, Skill.FLETCHING, 80,

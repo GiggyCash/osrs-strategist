@@ -17,7 +17,7 @@ import static org.junit.Assert.assertTrue;
 
 public class SlayerStrategistTest
 {
-    private final SlayerStrategist strategist = new SlayerStrategist();
+    private final SlayerStrategist strategist = TestFixtures.slayerStrategist();
 
     @Test
     public void unknownLiveStateIsNotTreatedAsNoTask()
@@ -32,6 +32,32 @@ public class SlayerStrategistTest
         assertEquals(Confidence.CHECK_NEEDED,
                 result.getConfidence());
         assertTrue(result.getGuidance().getNote().contains("kept unknown"));
+    }
+
+    @Test
+    public void unknownLiveStateLeadsOnlyAsExplicitSafeVerification()
+    {
+        StrategyContext context = context(0, SlayerSnapshot.unknown(),
+                StrategyMode.EFFICIENT, SessionIntent.PICK_FOR_ME,
+                GoalType.SLAYER_85, false, Collections.emptyList(), null);
+        java.util.List<Recommendation> candidates =
+                TestFixtures.slayerCandidateProvider().candidates(context);
+
+        assertEquals(1, candidates.size());
+        Recommendation verification = candidates.get(0);
+        assertEquals("verify:slayer-assignment", verification.getId());
+        assertEquals(Confidence.CHECK_NEEDED, verification.getConfidence());
+        assertTrue(verification.getGuidance().getAction()
+                .contains("Turael or Aya"));
+        assertTrue(verification.getGuidance().getSupplies()
+                .contains("Do not prepare a task-specific loadout"));
+        assertTrue(new ActionabilityPolicy().canLeadQueue(verification));
+
+        java.util.List<Recommendation> queue = TestFixtures.strategyEngine(
+                null, null, null, null, new ActionabilityPolicy())
+                .buildPlayerQueue(candidates, context);
+        assertEquals(1, queue.size());
+        assertEquals("verify:slayer-assignment", queue.get(0).getId());
     }
 
     @Test
@@ -52,7 +78,7 @@ public class SlayerStrategistTest
                 result.getAssignmentState());
         assertEquals("Dust devils", result.getRecommendedOffer().getTaskName());
         assertTrue(result.getGuidance().getAction().contains("Slayer XP"));
-        Recommendation candidate = new SlayerCandidateProvider()
+        Recommendation candidate = TestFixtures.slayerCandidateProvider()
                 .candidates(context).get(0);
         assertEquals("slayer:choose-task", candidate.getId());
         assertEquals("Choose Dust devils from Mortimer", candidate.getTitle());
@@ -75,6 +101,75 @@ public class SlayerStrategistTest
                 result.getConfidence());
         assertNull(result.getRecommendedOffer());
         assertTrue(result.getGuidance().getAction().contains("Keep Mortimer"));
+    }
+
+    @Test
+    public void incompleteMortimerChoiceLeadsOnlyAsSafeVerification()
+    {
+        SlayerSnapshot choice = TestFixtures.slayerSnapshot(null, 0,
+                "Mortimer", null, 250, null, 300, 2, 0, null,
+                Arrays.asList(
+                        new SlayerTaskOffer("Dust devils", "Slayer XP", 20,
+                                false),
+                        new SlayerTaskOffer(null, null, 0, false)),
+                true, Confidence.VERIFIED);
+        StrategyContext context = context(0, choice, StrategyMode.EFFICIENT,
+                SessionIntent.LONG_SESSION, GoalType.SLAYER_85, false,
+                Collections.emptyList(), null);
+        Recommendation verification = TestFixtures.slayerCandidateProvider()
+                .candidates(context).get(0);
+
+        assertEquals("verify:slayer-choice", verification.getId());
+        assertEquals(Confidence.CHECK_NEEDED, verification.getConfidence());
+        assertTrue(verification.getGuidance().getAction()
+                .contains("Keep Mortimer's task-choice interface open"));
+        assertTrue(verification.getGuidance().getSupplies()
+                .contains("Do not select a task"));
+        assertTrue(new ActionabilityPolicy().canLeadQueue(verification));
+
+        java.util.List<Recommendation> queue = TestFixtures.strategyEngine(
+                null, null, null, null, new ActionabilityPolicy())
+                .buildPlayerQueue(Collections.singletonList(verification),
+                        context);
+        assertEquals(1, queue.size());
+        assertEquals("verify:slayer-choice", queue.get(0).getId());
+    }
+
+    @Test
+    public void unreviewedLiveTaskLeadsOnlyAsExplicitPreparationCheck()
+    {
+        SlayerSnapshot task = snapshot("Unreviewed future beasts", 42,
+                "Duradel", null, 500, 21, 300, 6, 2);
+        StrategyContext context = context(0, task, StrategyMode.EFFICIENT,
+                SessionIntent.LONG_SESSION, GoalType.SLAYER_85, false,
+                Collections.emptyList(), null);
+
+        SlayerDecisionResult result = strategist.assess(context);
+        assertEquals(SlayerDecision.PREP_FIRST, result.getDecision());
+        assertEquals(Confidence.CHECK_NEEDED, result.getConfidence());
+        assertNull(result.getTaskProfile());
+        assertNull(result.getSelectedAlternativeName());
+        assertNull(result.getRecommendedReward());
+        assertNull(result.getRecommendedOffer());
+        assertTrue(result.getGuidance().getAction()
+                .contains("enchanted gem"));
+        assertTrue(result.getGuidance().getSupplies()
+                .contains("Do not assume protection, weapon or supply"));
+        assertTrue(result.getGuidance().getLocation()
+                .contains("live assignment interface"));
+
+        Recommendation verification = TestFixtures.slayerCandidateProvider()
+                .candidates(context).get(0);
+        assertEquals("prepare:slayer-task", verification.getId());
+        assertEquals("Prepare for Unreviewed future beasts",
+                verification.getTitle());
+        assertTrue(new ActionabilityPolicy().canLeadQueue(verification));
+        java.util.List<Recommendation> queue = TestFixtures.strategyEngine(
+                null, null, null, null, new ActionabilityPolicy())
+                .buildPlayerQueue(Collections.singletonList(verification),
+                        context);
+        assertEquals(1, queue.size());
+        assertEquals("prepare:slayer-task", queue.get(0).getId());
     }
 
     @Test
@@ -169,9 +264,110 @@ public class SlayerStrategistTest
         assertTrue(result.getGuidance().getAction()
                 .contains("Bigger and Badder"));
         assertTrue(result.getGuidance().getNote().contains("30-point"));
-        Recommendation candidate = new SlayerCandidateProvider()
+        Recommendation candidate = TestFixtures.slayerCandidateProvider()
                 .candidates(context).get(0);
         assertEquals("slayer:unlock:bigger-and-badder", candidate.getId());
+    }
+
+    @Test
+    public void uimTaskStoragePurchaseSurvivesTheFinalQueueWithoutBankingClaims()
+    {
+        EnumMap<SlayerReward, Capability> rewardStates =
+                new EnumMap<>(SlayerReward.class);
+        for (SlayerReward reward : SlayerReward.values())
+            rewardStates.put(reward, Capability.VERIFIED);
+        rewardStates.put(SlayerReward.TASK_STORAGE, Capability.BLOCKED);
+        SlayerSnapshot noTask = TestFixtures.slayerSnapshot(null, 0, null, null,
+                1000, 20, 300, 6, null,
+                new SlayerRewardSnapshot(rewardStates), Confidence.VERIFIED);
+        StrategyContext uim = context(2, noTask, StrategyMode.BALANCED,
+                SessionIntent.PICK_FOR_ME, GoalType.AUTOMATIC, false,
+                Collections.emptyList(), null);
+
+        SlayerCandidateProvider provider = TestFixtures.slayerCandidateProvider();
+        Recommendation purchase = provider.candidates(uim).get(0);
+
+        assertEquals("slayer:unlock:task-storage", purchase.getId());
+        assertEquals(Confidence.VERIFIED, purchase.getConfidence());
+        assertTrue(purchase.getGuidance().getAction()
+                .contains("Buy Task Storage for 500"));
+        assertTrue(purchase.getGuidance().getNote().contains("30-point"));
+        assertTrue(new ActionabilityPolicy().canLeadQueue(purchase));
+        assertTrue(new CandidateSafetyPolicy().isAllowed(purchase, uim));
+
+        String playerText = (purchase.getTitle() + " " + purchase.getReason()
+                + " " + purchase.getGuidance().getAction() + " "
+                + purchase.getGuidance().getSupplies() + " "
+                + purchase.getGuidance().getLocation() + " "
+                + purchase.getGuidance().getNote()).toLowerCase();
+        assertFalse(playerText.contains("conventional bank"));
+        assertFalse(playerText.contains("grand exchange"));
+        assertFalse(playerText.contains("buy from"));
+        assertFalse(playerText.contains("purchase from"));
+
+        java.util.List<Recommendation> queue = TestFixtures.strategyEngine(
+                null, null, null, null, new ActionabilityPolicy())
+                .buildPlayerQueue(Collections.singletonList(purchase), uim);
+        assertEquals(1, queue.size());
+        assertEquals("slayer:unlock:task-storage", queue.get(0).getId());
+
+        StrategyContext main = context(0, noTask, StrategyMode.BALANCED,
+                SessionIntent.PICK_FOR_ME, GoalType.AUTOMATIC, false,
+                Collections.emptyList(), null);
+        java.util.List<Recommendation> mainCandidates = provider.candidates(main);
+        assertEquals(1, mainCandidates.size());
+        assertEquals("slayer:get-task", mainCandidates.get(0).getId());
+        assertFalse(mainCandidates.stream().anyMatch(candidate ->
+                "slayer:unlock:task-storage".equals(candidate.getId())));
+    }
+
+    @Test
+    public void mainQuickSessionTaskStorageRequiresTheFullReserveBoundary()
+    {
+        EnumMap<SlayerReward, Capability> rewardStates =
+                new EnumMap<>(SlayerReward.class);
+        for (SlayerReward reward : SlayerReward.values())
+            rewardStates.put(reward, Capability.VERIFIED);
+        rewardStates.put(SlayerReward.TASK_STORAGE, Capability.BLOCKED);
+        int threshold = SlayerReward.TASK_STORAGE.getPointCost()
+                + SlayerPointEconomy.SKIP_COST;
+        assertEquals(530, threshold);
+
+        SlayerSnapshot eligible = TestFixtures.slayerSnapshot(null, 0, null,
+                null, threshold, 20, 300, 6, null,
+                new SlayerRewardSnapshot(rewardStates), Confidence.VERIFIED);
+        StrategyContext quick = context(0, eligible, StrategyMode.BALANCED,
+                SessionIntent.QUICK_20_MIN, GoalType.AUTOMATIC, false,
+                Collections.emptyList(), null);
+        SlayerCandidateProvider provider = TestFixtures.slayerCandidateProvider();
+        Recommendation purchase = provider.candidates(quick).get(0);
+
+        assertEquals("slayer:unlock:task-storage", purchase.getId());
+        assertEquals(Confidence.VERIFIED, purchase.getConfidence());
+        assertTrue(purchase.getGuidance().getAction()
+                .contains("Buy Task Storage for 500"));
+        assertTrue(purchase.getGuidance().getNote().contains("30-point"));
+        assertTrue(new ActionabilityPolicy().canLeadQueue(purchase));
+        assertTrue(new CandidateSafetyPolicy().isAllowed(purchase, quick));
+        java.util.List<Recommendation> queue = TestFixtures.strategyEngine(
+                null, null, null, null, new ActionabilityPolicy())
+                .buildPlayerQueue(Collections.singletonList(purchase), quick);
+        assertEquals("slayer:unlock:task-storage", queue.get(0).getId());
+
+        SlayerSnapshot belowReserve = TestFixtures.slayerSnapshot(null, 0,
+                null, null, threshold - 1, 20, 300, 6, null,
+                new SlayerRewardSnapshot(rewardStates), Confidence.VERIFIED);
+        StrategyContext underfunded = context(0, belowReserve,
+                StrategyMode.BALANCED, SessionIntent.QUICK_20_MIN,
+                GoalType.AUTOMATIC, false, Collections.emptyList(), null);
+        assertEquals("slayer:get-task",
+                provider.candidates(underfunded).get(0).getId());
+
+        StrategyContext ordinary = context(0, eligible, StrategyMode.BALANCED,
+                SessionIntent.PICK_FOR_ME, GoalType.AUTOMATIC, false,
+                Collections.emptyList(), null);
+        assertEquals("slayer:get-task",
+                provider.candidates(ordinary).get(0).getId());
     }
 
     @Test
@@ -185,6 +381,49 @@ public class SlayerStrategistTest
 
         assertNull(result.getRecommendedReward());
         assertEquals("duradel", result.getMaster().getId());
+    }
+
+    @Test
+    public void verifiedAndUnknownRewardsReturnToTheMasterFinalQueue()
+    {
+        EnumMap<SlayerReward, Capability> verified =
+                new EnumMap<>(SlayerReward.class);
+        for (SlayerReward reward : SlayerReward.values())
+            verified.put(reward, Capability.VERIFIED);
+        EnumMap<SlayerReward, Capability> unknown =
+                new EnumMap<>(SlayerReward.class);
+        SlayerCandidateProvider provider = TestFixtures.slayerCandidateProvider();
+
+        for (Map<SlayerReward, Capability> rewardStates
+                : Arrays.asList(verified, unknown))
+        {
+            SlayerSnapshot noTask = TestFixtures.slayerSnapshot(null, 0, null,
+                    null, 1000, 20, 300, 6, null,
+                    new SlayerRewardSnapshot(rewardStates), Confidence.VERIFIED);
+            StrategyContext context = context(0, noTask,
+                    StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
+                    GoalType.AUTOMATIC, false, Collections.emptyList(), null);
+            Recommendation candidate = provider.candidates(context).get(0);
+
+            assertEquals("slayer:get-task", candidate.getId());
+            assertEquals(Confidence.VERIFIED, candidate.getConfidence());
+            assertFalse(candidate.getId().startsWith("slayer:unlock:"));
+            String playerText = (candidate.getTitle() + " "
+                    + candidate.getReason() + " "
+                    + candidate.getGuidance().getAction()).toLowerCase();
+            assertFalse(playerText.contains("buy "));
+            assertFalse(playerText.contains("purchase"));
+            assertTrue(new ActionabilityPolicy().canLeadQueue(candidate));
+            assertTrue(new CandidateSafetyPolicy().isAllowed(candidate,
+                    context));
+
+            java.util.List<Recommendation> queue = TestFixtures.strategyEngine(
+                    null, null, null, null, new ActionabilityPolicy())
+                    .buildPlayerQueue(Collections.singletonList(candidate),
+                            context);
+            assertEquals(1, queue.size());
+            assertEquals("slayer:get-task", queue.get(0).getId());
+        }
     }
 
     @Test
@@ -429,7 +668,7 @@ public class SlayerStrategistTest
         assertNull(result.getSelectedAlternativeName());
         assertTrue(result.getGuidance().getAction().contains("Do not enter"));
         assertTrue(result.getGuidance().getAction().contains("30 Slayer points"));
-        Recommendation candidate = new SlayerCandidateProvider()
+        Recommendation candidate = TestFixtures.slayerCandidateProvider()
                 .candidates(context(3, task, StrategyMode.EFFICIENT,
                         SessionIntent.LONG_SESSION, GoalType.SLAYER_85,
                         true, Collections.emptyList(), null)).get(0);
@@ -471,7 +710,7 @@ public class SlayerStrategistTest
                 Collections.singletonList(new ItemState(
                         4164, "Facemask", 1,
                         net.runelite.api.EquipmentInventorySlot.HEAD.getSlotIdx())), null);
-        Recommendation candidate = new SlayerCandidateProvider()
+        Recommendation candidate = TestFixtures.slayerCandidateProvider()
                 .candidates(context).get(0);
 
         assertEquals("slayer:do-task", candidate.getId());
@@ -489,8 +728,9 @@ public class SlayerStrategistTest
         StrategyContext context = new StrategyContext(data,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.AUTOMATIC, false, false,
-                new PreferenceProfile());
-        assertTrue(new SlayerCandidateProvider().candidates(context).isEmpty());
+                false, new PreferenceProfile());
+        assertTrue(TestFixtures.slayerCandidateProvider()
+                .candidates(context).isEmpty());
     }
 
     @Test

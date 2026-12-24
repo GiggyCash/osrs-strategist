@@ -25,9 +25,9 @@ public class AccountModePairRedTeamTest
             Skill.SMITHING, Skill.CRAFTING, Skill.HERBLORE,
             Skill.CONSTRUCTION, Skill.RUNECRAFT, Skill.PRAYER,
             Skill.FISHING, Skill.SLAYER);
-    private final TrainingMethodSelector selector = new TrainingMethodSelector(
+    private final TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
             new TrainingMethodCatalog(),
-            new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new FarmingSupplyCatalog(), new RunecraftSupplyCatalog()),
+            new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new SkillSupplyCatalog()),
             new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
             new UimInventoryResolutionService());
 
@@ -176,7 +176,7 @@ public class AccountModePairRedTeamTest
     @Test
     public void ironVersusHardcoreRiskChangesEligibilityBeforeSelection()
     {
-        TrainingMethod wilderness = new TrainingMethod("risky", Skill.PRAYER,
+        TrainingMethod wilderness = TestFixtures.trainingMethod("risky", Skill.PRAYER,
                 1, 99, "Risky bones", "Use a Wilderness route.",
                 1, 1, 1, AttentionLevel.MODERATE, 10, 2,
                 Collections.emptyList(), Confidence.VERIFIED,

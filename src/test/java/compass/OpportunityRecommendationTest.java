@@ -89,6 +89,47 @@ public class OpportunityRecommendationTest
     }
 
     @Test
+    public void onlyOrdinaryOpportunitySetupCanEnterTheQueue()
+    {
+        GameData data = GameData.builder(account(Membership.P2P))
+                .farming(new FarmingSnapshot(
+                        Collections.singleton("falador"),
+                        Collections.emptyMap(), Collections.emptyMap()))
+                .build();
+        Opportunity herb = new Opportunity("opportunity:herb-run",
+                OpportunityType.HERB_RUN, "Herb run", true,
+                Confidence.VERIFIED, Collections.singletonList("Carry a spade"),
+                false, Safety.skill(false, Skill.FARMING));
+        OpportunityEngine opportunities = new OpportunityEngine()
+        {
+            @Override public List<Opportunity> evaluate(GameData ignored)
+            { return Collections.singletonList(herb); }
+        };
+        StrategyResult result = TestFixtures.strategyEngine(null, opportunities,
+                        null, null, new ActionabilityPolicy())
+                .evaluate(data, StrategyMode.BALANCED,
+                        SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
+                        GoalType.MAX, false, false, false,
+                        new PreferenceProfile());
+
+        assertEquals("prepare:opportunity:herb-run",
+                result.getRecommendations().get(0).getId());
+        assertTrue(new ActionabilityPolicy().canLeadQueue(
+                result.getRecommendations().get(0)));
+        assertTrue(result.getOpportunities().isEmpty());
+
+        Recommendation questBlocked = engine().opportunityRecommendation(
+                new Opportunity("opportunity:birdhouse",
+                        OpportunityType.BIRDHOUSE_RUN, "Birdhouse run", true,
+                        Confidence.VERIFIED,
+                        Collections.singletonList(
+                                "Complete Bone Voyage for Fossil Island access"),
+                        false, Safety.skill(false, Skill.HUNTER)),
+                context(account(Membership.P2P), new PreferenceProfile()));
+        assertTrue(!new ActionabilityPolicy().canLeadQueue(questBlocked));
+    }
+
+    @Test
     public void evaluateAppliesFeedbackAndRemovesEveryPromotedDuplicate()
     {
         Opportunity verified = new Opportunity("opportunity:battlestaves",
@@ -110,7 +151,8 @@ public class OpportunityRecommendationTest
 
         PreferenceProfile preferences = new PreferenceProfile();
         StrategyResult visible = engine.evaluate(data, StrategyMode.BALANCED,
-                SessionIntent.PICK_FOR_ME, preferences);
+                SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL, GoalType.MAX,
+                true, false, false, preferences);
         assertEquals("opportunity:battlestaves",
                 visible.getRecommendations().get(0).getId());
         assertTrue(visible.getOpportunities().isEmpty());
@@ -121,7 +163,8 @@ public class OpportunityRecommendationTest
             PreferenceProfile hidden = new PreferenceProfile();
             hidden.apply(verified.getId(), action);
             StrategyResult result = engine.evaluate(data, StrategyMode.BALANCED,
-                    SessionIntent.PICK_FOR_ME, hidden);
+                    SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL, GoalType.MAX,
+                    true, false, false, hidden);
             assertTrue(FallbackRecommendationFactory.isFallback(
                     result.getRecommendations().get(0)));
             assertTrue(result.getOpportunities().isEmpty());
@@ -143,7 +186,9 @@ public class OpportunityRecommendationTest
         };
         RecommendationEngine recommendationEngine = new RecommendationEngine((TrainingMethodSelector) null,
                 TestFixtures.recommendationGuidanceService(),
-                null, null, null, null, null)
+                null, null, TestFixtures.skillBreakpointService(),
+                TestFixtures.adaptiveActionSelector(),
+                TestFixtures.slayerStrategist())
         {
             @Override
             public List<Recommendation> recommendAll(GameData data,
@@ -161,6 +206,7 @@ public class OpportunityRecommendationTest
         StrategyResult result = engine.evaluate(GameData.builder(
                         account(Membership.P2P)).build(),
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
+                QuestTolerance.NORMAL, GoalType.MAX, true, false, false,
                 new PreferenceProfile());
         assertTrue(result.getRecommendations().stream().anyMatch(value ->
                 verified.getId().equals(value.getId())));
@@ -178,6 +224,8 @@ public class OpportunityRecommendationTest
         StrategyResult result = TestFixtures.strategyEngine(null, new OpportunityEngine(),
                 null, null, new ActionabilityPolicy())
                 .evaluate(data, StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
+                        QuestTolerance.NORMAL, GoalType.MAX,
+                        true, false, false,
                         new PreferenceProfile());
         assertTrue(FallbackRecommendationFactory.isFallback(
                 result.getRecommendations().get(0)));
