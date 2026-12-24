@@ -7,13 +7,13 @@ import org.junit.Test;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class RecommendationPresentationCompactTest
+public class RecommendationPresentationCompactTest extends CatalogHostTest
 {
     @Test
     public void sidebarUsesRequestedMethodAndNeededHierarchy()
     {
         Recommendation recommendation = recommendationWithMethodAndMissingRequirement();
-        String text = Presentation.compactText(recommendation);
+        String text = Presentation.compactText(recommendation, null);
         assertTrue(text.contains("METHOD"));
         assertTrue(text.contains("NEEDED"));
         assertFalse(text.contains("NEXT UNLOCK"));
@@ -24,7 +24,7 @@ public class RecommendationPresentationCompactTest
     @Test
     public void nonSkillCardsUseActivityHierarchyAndNeverExposeDebugCopy()
     {
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "stash:master:very-long", "Build the current Master STASH unit",
                 "Avoid repeated clue inventory setup after the unit is observed built.",
                 40, null, Confidence.CHECK_NEEDED, 0, 0,
@@ -33,7 +33,7 @@ public class RecommendationPresentationCompactTest
                         "Bring the verified flatpack materials only after the live built-state check.",
                         "The active clue location.",
                         "Built state remains unknown."));
-        String compact = Presentation.compactText(recommendation);
+        String compact = Presentation.compactText(recommendation, null);
         assertTrue(compact.contains("ACTIVITY"));
         assertTrue(compact.contains("BRING"));
         assertTrue(compact.contains("WHERE"));
@@ -51,8 +51,8 @@ public class RecommendationPresentationCompactTest
                 + "Buy the remaining fish and keep several other detailed accounting notes in the full overlay.";
         Recommendation recommendation = recommendation(longAction, longSupplies);
 
-        String compact = Presentation.compactText(recommendation);
-        String details = Presentation.detailedText(recommendation);
+        String compact = Presentation.compactText(recommendation, null);
+        String details = TestFixtures.detailedText(recommendation, null);
 
         assertTrue(compact.contains("Verified: you own 900 raw sharks"));
         assertFalse(compact.contains("intentionally detailed execution notes"));
@@ -69,7 +69,7 @@ public class RecommendationPresentationCompactTest
         Recommendation verified = recommendation(
                 "Cook the carried fish and bank the output.",
                 "Carry the observed raw salmon.");
-        String details = Presentation.detailedText(verified);
+        String details = TestFixtures.detailedText(verified, null);
 
         assertTrue(details.contains("WHERE"));
         assertFalse(details.contains("NEEDED"));
@@ -93,7 +93,7 @@ public class RecommendationPresentationCompactTest
                 longName + ". Bring the required quest items and follow the marked route.",
                 "A very long required item name, food, teleport, and quest prerequisite list that must wrap inside the RuneLite sidebar.");
 
-        String compact = Presentation.compactText(recommendation);
+        String compact = Presentation.compactText(recommendation, null);
         assertTrue(compact.contains("METHOD"));
         assertTrue(compact.contains("BRING"));
         assertTrue(compact.contains("WHERE"));
@@ -104,7 +104,7 @@ public class RecommendationPresentationCompactTest
 
     private static Recommendation recommendation(String action, String supplies)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "cooking_test", Skill.COOKING, 1, 99,
                 "Cook banked food", "Cook the selected food.",
                 10, 10, 10, AttentionLevel.MODERATE,
@@ -113,7 +113,7 @@ public class RecommendationPresentationCompactTest
         TrainingPlan plan = new TrainingPlan(
                 method, "test", Confidence.VERIFIED,
                 Collections.emptyList());
-        return new Recommendation(
+        return TestFixtures.recommendation(
                 "skill:cooking", "Train Cooking to 80", "Useful progression.",
                 50.0, plan, Confidence.VERIFIED,
                 70, 80,
@@ -125,7 +125,7 @@ public class RecommendationPresentationCompactTest
 
     private static Recommendation recommendationWithMethodAndMissingRequirement()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "cooking_test", Skill.COOKING, 1, 99,
                 "Cook banked food", "Cook the selected food.",
                 10, 10, 10, AttentionLevel.MODERATE,
@@ -137,7 +137,7 @@ public class RecommendationPresentationCompactTest
         TrainingPlan plan = new TrainingPlan(method, "test",
                 Confidence.CHECK_NEEDED,
                 Collections.singletonList(check));
-        return new Recommendation(
+        return TestFixtures.recommendation(
                 "skill:cooking", "Train Cooking", "Useful progression.",
                 50.0, plan, Confidence.CHECK_NEEDED,
                 70, 80, null);

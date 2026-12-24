@@ -10,10 +10,10 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-public class RecommendationIntelligenceServiceTest
+public class RecommendationIntelligenceServiceTest extends CatalogHostTest
 {
     private final RecommendationIntelligenceService service =
-            new RecommendationIntelligenceService();
+            TestFixtures.recommendationIntelligenceService();
 
     @Test
     public void gearGoalCanBeatHigherRawSkillingScore()
@@ -26,7 +26,7 @@ public class RecommendationIntelligenceServiceTest
         Recommendation skill = recommendation(
                 "skill:mining", "Train Mining to 90", 60.0,
                 Skill.MINING, 80, 90, 2, 30, AttentionLevel.MODERATE);
-        Recommendation gear = new Recommendation(
+        Recommendation gear = TestFixtures.recommendation(
                 "upgrade:dragon-defender",
                 "Get a Dragon defender",
                 "Permanent melee upgrade.",
@@ -97,8 +97,8 @@ public class RecommendationIntelligenceServiceTest
                 "skill:mining", "Train Mining to 80", 58.0,
                 Skill.MINING, 75, 80, 1, 60, AttentionLevel.LOW);
 
-        slayer = new GoalDependencyProvenanceService().attach(slayer, context);
-        mining = new GoalDependencyProvenanceService().attach(mining, context);
+        slayer = TestFixtures.goalDependencyProvenanceService().attach(slayer, context);
+        mining = TestFixtures.goalDependencyProvenanceService().attach(mining, context);
         assertTrue(service.rankScore(slayer, context)
                 > service.rankScore(mining, context));
     }
@@ -110,7 +110,7 @@ public class RecommendationIntelligenceServiceTest
                 account(Membership.P2P, 0, 85),
                 GoalType.GEAR_TARGET,
                 SessionIntent.LONG_SESSION);
-        Recommendation wildernessWording = new Recommendation(
+        Recommendation wildernessWording = TestFixtures.recommendation(
                 "pvm:revenants",
                 "Kill revenants",
                 "Fast Wilderness money and drops.",
@@ -120,7 +120,7 @@ public class RecommendationIntelligenceServiceTest
                 0,
                 0,
                 guidance("Enter the Wilderness revenant caves."));
-        Recommendation neutralWording = new Recommendation(
+        Recommendation neutralWording = TestFixtures.recommendation(
                 "upgrade:fighter-torso",
                 "Get a Fighter torso",
                 "Safe account upgrade.",
@@ -201,7 +201,7 @@ public class RecommendationIntelligenceServiceTest
             int minimumMinutes,
             AttentionLevel attention)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 id + ":method",
                 skill,
                 1,
@@ -219,7 +219,7 @@ public class RecommendationIntelligenceServiceTest
                 true,
                 false,
                 false);
-        return new Recommendation(
+        return TestFixtures.recommendation(
                 id,
                 title,
                 "Account progression.",

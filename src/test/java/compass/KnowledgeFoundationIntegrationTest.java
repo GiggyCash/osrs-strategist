@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class KnowledgeFoundationIntegrationTest
+public class KnowledgeFoundationIntegrationTest extends CatalogHostTest
 {
     @Test
     public void reviewedWikiLevelBoundaryChangesThePlayerFacingSmithingRecommendation()
@@ -19,7 +19,7 @@ public class KnowledgeFoundationIntegrationTest
         assertNotNull(mithril.comparison);
         assertTrue(mithril.comparison.alternative.contains("Steel platebody"));
         Guidance guidance = mithril.readiness.guidance(69);
-        Recommendation recommendation = new Recommendation("skill:smithing", "Train Smithing",
+        Recommendation recommendation = TestFixtures.recommendation("skill:smithing", "Train Smithing",
                 "Reviewed Smithing route.", 20, mithril, Confidence.VERIFIED, 68, 69, guidance);
         assertTrue(recommendation.guidance.getAction().contains("Mithril platebody"));
         assertTrue(recommendation.plan().comparison.reason.contains("Compared with"));
@@ -27,7 +27,7 @@ public class KnowledgeFoundationIntegrationTest
 
     private static TrainingPlan smithingPlan(GameData data)
     {
-        TrainingMethodSelector selector = new TrainingMethodSelector(new TrainingMethodCatalog(), null,
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(new TrainingMethodCatalog(), null,
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService());
         return selector.rankedCandidates(data, Skill.SMITHING, data.account().level(Skill.SMITHING),

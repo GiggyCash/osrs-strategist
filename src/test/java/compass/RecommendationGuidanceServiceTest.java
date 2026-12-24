@@ -12,7 +12,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class RecommendationGuidanceServiceTest
+public class RecommendationGuidanceServiceTest extends CatalogHostTest
 {
     private final RecommendationGuidanceService service =
             TestFixtures.recommendationGuidanceService();
@@ -31,7 +31,7 @@ public class RecommendationGuidanceServiceTest
         GameData data = GameData.builder(account(0, 17, Experience.getXpForLevel(17)))
                 .bank(bank(new ItemState(335, "Raw trout", 60))).inventory(inventory()).build();
         Guidance guidance = service.build(data, Skill.COOKING, 17, 20, fishPlan(), false);
-        assertTrue(guidance.supplies.contains("Withdraw observed bank stock: 4 Raw trout"));
+        assertTrue(guidance.supplies.contains("Withdraw observed bank stock: 28 Raw trout"));
         assertFalse(guidance.supplies.contains("Buy"));
     }
 
@@ -86,7 +86,7 @@ public class RecommendationGuidanceServiceTest
     }
     private static TrainingPlan fishPlan()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "cooking_f2p_fish",
                 Skill.COOKING,
                 1,

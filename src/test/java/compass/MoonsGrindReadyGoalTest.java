@@ -15,7 +15,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class MoonsGrindReadyGoalTest
+public class MoonsGrindReadyGoalTest extends CatalogHostTest
 {
     private static final String ACTIVITY = "pvm:lunar_chests";
     private final PvmCandidateProvider provider = new PvmCandidateProvider();
@@ -35,7 +35,7 @@ public class MoonsGrindReadyGoalTest
                 QuestStatus.NOT_STARTED, checkNeeded(), false),
                 GoalType.MOONS_GRIND_READY);
         GoalDependencyProvenanceService goals =
-                new GoalDependencyProvenanceService();
+                TestFixtures.goalDependencyProvenanceService();
         assertTrue(goals.isRequiredQuest(GoalType.MOONS_GRIND_READY,
                 "Perilous Moons", context));
         assertEquals(48, goals.nextRequiredSkillLevel(
@@ -73,7 +73,8 @@ public class MoonsGrindReadyGoalTest
         List<Recommendation> queue = moonsStrategyEngine().evaluate(blocked,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.MOONS_GRIND_READY,
-                false, false, new PreferenceProfile()).getRecommendations();
+                false, false, false,
+                new PreferenceProfile()).getRecommendations();
         assertFalse(queue.isEmpty());
         assertEquals("skill:slayer", queue.get(0).getId());
         assertEquals(48, queue.get(0).getTargetLevel());
@@ -99,7 +100,8 @@ public class MoonsGrindReadyGoalTest
         List<Recommendation> queue = moonsStrategyEngine().evaluate(preparing,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.MOONS_GRIND_READY,
-                false, false, new PreferenceProfile()).getRecommendations();
+                false, false, false,
+                new PreferenceProfile()).getRecommendations();
         assertFalse(queue.isEmpty());
         assertEquals("quest:perilous-moons", queue.get(0).getId());
     }
@@ -123,7 +125,8 @@ public class MoonsGrindReadyGoalTest
         List<Recommendation> queue = moonsStrategyEngine().evaluate(blocked,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.MOONS_GRIND_READY,
-                false, false, new PreferenceProfile()).getRecommendations();
+                false, false, false,
+                new PreferenceProfile()).getRecommendations();
         assertFalse(queue.isEmpty());
         assertEquals("quest:twilight-s-promise", queue.get(0).getId());
         assertTrue(new ActionabilityPolicy().canLeadQueue(queue.get(0)));
@@ -147,7 +150,8 @@ public class MoonsGrindReadyGoalTest
         List<Recommendation> queue = moonsStrategyEngine().evaluate(blocked,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.MOONS_GRIND_READY,
-                false, false, new PreferenceProfile()).getRecommendations();
+                false, false, false,
+                new PreferenceProfile()).getRecommendations();
         assertFalse(queue.isEmpty());
         assertEquals("quest:children-of-the-sun", queue.get(0).getId());
     }
@@ -214,7 +218,7 @@ public class MoonsGrindReadyGoalTest
                 .toLowerCase().contains("grand exchange"));
         assertTrue(new ActionabilityPolicy().canLeadQueue(candidate));
 
-        Recommendation attached = new GoalDependencyProvenanceService()
+        Recommendation attached = TestFixtures.goalDependencyProvenanceService()
                 .attach(candidate, context(data(1, Membership.P2P,
                         QuestStatus.COMPLETE, checkNeeded(), true),
                         GoalType.MOONS_GRIND_READY));
@@ -238,7 +242,7 @@ public class MoonsGrindReadyGoalTest
                 new PvmActivityCatalog(), new PvmEvidenceProfileCatalog(),
                 new PvmPreparationProfileCatalog()).analyze(
                         base.account(), base.quests(), equipment, inventory,
-                        null, null).readinessFor(ACTIVITY);
+                        null, null, null).readinessFor(ACTIVITY);
         assertTrue(analyzed.isReadyForRecommendation());
 
         Recommendation candidate = find(provider.candidates(context(
@@ -298,16 +302,17 @@ public class MoonsGrindReadyGoalTest
         StrategyEngine engine = TestFixtures.strategyEngine(null, null, null,
                 new StrategyCandidateRegistry(java.util.Arrays.asList(
                         provider, generic)), new ActionabilityPolicy(),
-                new RecommendationIntelligenceService(),
+                TestFixtures.recommendationIntelligenceService(),
                 new CandidateSafetyPolicy(),
-                new GoalDependencyProvenanceService());
+                TestFixtures.goalDependencyProvenanceService());
 
         List<Recommendation> queue = engine.evaluate(
                 data(0, Membership.P2P, QuestStatus.COMPLETE,
                         readiness, true),
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.MOONS_GRIND_READY,
-                false, false, new PreferenceProfile()).getRecommendations();
+                false, false, false,
+                new PreferenceProfile()).getRecommendations();
 
         assertFalse(queue.isEmpty());
         assertEquals(ACTIVITY, queue.get(0).getId());
@@ -328,14 +333,16 @@ public class MoonsGrindReadyGoalTest
         List<Recommendation> selected = engine.evaluate(ready,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.MOONS_GRIND_READY,
-                false, false, new PreferenceProfile()).getRecommendations();
+                false, false, false,
+                new PreferenceProfile()).getRecommendations();
         assertFalse(selected.isEmpty());
         assertEquals(ACTIVITY, selected.get(0).getId());
 
         List<Recommendation> automatic = engine.evaluate(ready,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.AUTOMATIC,
-                false, false, new PreferenceProfile()).getRecommendations();
+                false, false, false,
+                new PreferenceProfile()).getRecommendations();
         Recommendation automaticMoons = automatic.stream()
                 .filter(recommendation -> ACTIVITY.equals(
                         recommendation.getId()))
@@ -346,7 +353,8 @@ public class MoonsGrindReadyGoalTest
         List<Recommendation> restored = engine.evaluate(ready,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.MOONS_GRIND_READY,
-                false, false, new PreferenceProfile()).getRecommendations();
+                false, false, false,
+                new PreferenceProfile()).getRecommendations();
         assertFalse(restored.isEmpty());
         assertEquals(ACTIVITY, restored.get(0).getId());
         assertNotNull(restored.get(0).getGoalProvenance());
@@ -366,7 +374,7 @@ public class MoonsGrindReadyGoalTest
                         new ItemsState(Collections.singletonList(
                                 equipped("Rune scimitar",
                                         EquipmentInventorySlot.WEAPON))),
-                        new ItemsState(Collections.emptyList()), null, null)
+                        new ItemsState(Collections.emptyList()), null, null, null)
                 .readinessFor(ACTIVITY);
 
         assertFalse(analyzed.isReadyForRecommendation());
@@ -391,7 +399,7 @@ public class MoonsGrindReadyGoalTest
                 new ItemsState(Collections.singletonList(
                         equipped("Rune scimitar",
                                 EquipmentInventorySlot.WEAPON))),
-                new ItemsState(Collections.emptyList()), null, null);
+                new ItemsState(Collections.emptyList()), null, null, null);
         assertFalse(preparing.readinessFor(ACTIVITY)
                 .isReadyForRecommendation());
 
@@ -403,7 +411,7 @@ public class MoonsGrindReadyGoalTest
                 new ItemState(2, "Dragon mace", 1)));
         PvmReadiness ready = analyzer.analyze(
                 base.account(), base.quests(), equipment, inventory,
-                null, preparing).readinessFor(ACTIVITY);
+                null, null, preparing).readinessFor(ACTIVITY);
 
         assertTrue(ready.isReadyForRecommendation());
         assertTrue(ready.getMissingRequirements().isEmpty());
@@ -426,7 +434,7 @@ public class MoonsGrindReadyGoalTest
                 new PvmActivityCatalog(), new PvmEvidenceProfileCatalog(),
                 new PvmPreparationProfileCatalog()).analyze(
                         base.account(), base.quests(), equipment, inventory,
-                        null, null).readinessFor(ACTIVITY);
+                        null, null, null).readinessFor(ACTIVITY);
 
         assertFalse(analyzed.isReadyForRecommendation());
         assertTrue(analyzed.getMissingRequirements().stream()
@@ -451,7 +459,7 @@ public class MoonsGrindReadyGoalTest
                 new PvmActivityCatalog(), new PvmEvidenceProfileCatalog(),
                 new PvmPreparationProfileCatalog()).analyze(
                         base.account(), base.quests(), equipment, inventory,
-                        null, null).readinessFor(ACTIVITY);
+                        null, null, null).readinessFor(ACTIVITY);
 
         assertFalse(analyzed.isReadyForRecommendation());
         assertTrue(analyzed.getMissingRequirements().stream()
@@ -476,13 +484,36 @@ public class MoonsGrindReadyGoalTest
                 new PvmActivityCatalog(), new PvmEvidenceProfileCatalog(),
                 new PvmPreparationProfileCatalog()).analyze(
                         base.account(), base.quests(), equipment, inventory,
-                        null, null).readinessFor(ACTIVITY);
+                        null, null, null).readinessFor(ACTIVITY);
 
         assertFalse(analyzed.isReadyForRecommendation());
         assertTrue(analyzed.getMissingRequirements().stream()
                 .anyMatch(value -> value.contains("stab")));
         assertTrue(analyzed.getMissingRequirements().stream()
                 .anyMatch(value -> value.contains("slash")));
+    }
+
+    @Test
+    public void godswordCannotMasqueradeAsMoonsStabOption()
+    {
+        GameData base = data(0, Membership.P2P, QuestStatus.COMPLETE,
+                checkNeeded(), true);
+        ItemsState equipment = new ItemsState(java.util.Arrays.asList(
+                equipped("Armadyl godsword", EquipmentInventorySlot.WEAPON),
+                equipped("Rune platebody", EquipmentInventorySlot.BODY),
+                equipped("Rune platelegs", EquipmentInventorySlot.LEGS)));
+        ItemsState inventory = new ItemsState(Collections.singletonList(
+                new ItemState(2, "Dragon mace", 1)));
+
+        PvmReadiness analyzed = new PvmReadinessAnalyzer(
+                new PvmActivityCatalog(), new PvmEvidenceProfileCatalog(),
+                new PvmPreparationProfileCatalog()).analyze(
+                        base.account(), base.quests(), equipment, inventory,
+                        null, null, null).readinessFor(ACTIVITY);
+
+        assertFalse(analyzed.isReadyForRecommendation());
+        assertTrue(analyzed.getMissingRequirements().stream()
+                .anyMatch(value -> value.contains("stab")));
     }
 
     @Test
@@ -501,7 +532,7 @@ public class MoonsGrindReadyGoalTest
                 new PvmActivityCatalog(), new PvmEvidenceProfileCatalog(),
                 new PvmPreparationProfileCatalog()).analyze(
                         base.account(), base.quests(), equipment, inventory,
-                        null, null).readinessFor(ACTIVITY);
+                        null, null, null).readinessFor(ACTIVITY);
 
         assertFalse(analyzed.isReadyForRecommendation());
         assertTrue(analyzed.getMissingRequirements().stream()
@@ -567,6 +598,82 @@ public class MoonsGrindReadyGoalTest
         assertFalse(safety.isAllowed(candidate, unknown));
     }
 
+    @Test
+    public void globalQueueRejectsMoonsForUnknownAndRestrictedAccounts()
+    {
+        PvmReadiness ready = new PvmReadiness(ACTIVITY, true,
+                Confidence.VERIFIED, Collections.emptyList());
+
+        Map<Skill, Integer> skiller = new EnumMap<>(Skill.class);
+        skiller.put(Skill.ATTACK, 1);
+        skiller.put(Skill.STRENGTH, 1);
+        skiller.put(Skill.DEFENCE, 1);
+        skiller.put(Skill.RANGED, 1);
+        skiller.put(Skill.PRAYER, 1);
+        skiller.put(Skill.MAGIC, 1);
+        skiller.put(Skill.HITPOINTS, 10);
+
+        Map<Skill, Integer> oneDefence = new EnumMap<>(Skill.class);
+        oneDefence.put(Skill.DEFENCE, 1);
+
+        Map<Skill, Integer> tenHitpoints = new EnumMap<>(Skill.class);
+        tenHitpoints.put(Skill.ATTACK, 1);
+        tenHitpoints.put(Skill.STRENGTH, 1);
+        tenHitpoints.put(Skill.DEFENCE, 1);
+        tenHitpoints.put(Skill.RANGED, 20);
+        tenHitpoints.put(Skill.PRAYER, 20);
+        tenHitpoints.put(Skill.MAGIC, 20);
+        tenHitpoints.put(Skill.HITPOINTS, 10);
+
+        List<GameData> rejected = java.util.Arrays.asList(
+                data(0, Membership.UNKNOWN, QuestStatus.COMPLETE,
+                        ready, true),
+                data(99, Membership.P2P, QuestStatus.COMPLETE,
+                        ready, true),
+                data(0, Membership.P2P, QuestStatus.COMPLETE,
+                        ready, true, skiller),
+                data(0, Membership.P2P, QuestStatus.COMPLETE,
+                        ready, true, oneDefence),
+                data(0, Membership.P2P, QuestStatus.COMPLETE,
+                        ready, true, tenHitpoints));
+
+        assertEquals(Membership.UNKNOWN,
+                rejected.get(0).account().membership());
+        assertEquals(AccountMode.UNKNOWN, AccountMode.fromTypeCode(
+                rejected.get(1).account().modeCode()));
+        assertEquals(BuildType.SKILLER, AccountBuildPolicy.effectiveBuild(
+                rejected.get(2).account()));
+        assertEquals(BuildType.ONE_DEFENCE_PURE,
+                AccountBuildPolicy.effectiveBuild(rejected.get(3).account()));
+        assertEquals(BuildType.TEN_HITPOINTS,
+                AccountBuildPolicy.effectiveBuild(rejected.get(4).account()));
+
+        for (GameData unsafe : rejected)
+        {
+            StrategyContext context = context(unsafe,
+                    GoalType.MOONS_GRIND_READY);
+            List<Recommendation> queue = moonsStrategyEngine().evaluate(unsafe,
+                    StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
+                    QuestTolerance.NORMAL, GoalType.MOONS_GRIND_READY,
+                    false, false, false, new PreferenceProfile())
+                    .getRecommendations();
+
+            assertFalse(AccountBuildPolicy.label(unsafe.account()),
+                    queue.stream().anyMatch(recommendation ->
+                            recommendation.getId().contains("lunar_chests")));
+            assertTrue(AccountBuildPolicy.label(unsafe.account()),
+                    queue.stream().allMatch(recommendation ->
+                            new CandidateSafetyPolicy().isAllowed(
+                                    recommendation, context)));
+            if (AccountBuildPolicy.effectiveBuild(unsafe.account())
+                    == BuildType.SKILLER)
+                assertFalse(queue.stream().anyMatch(recommendation ->
+                        recommendation.getId().matches(
+                                "skill:(attack|strength|defence|hitpoints|"
+                                        + "ranged|prayer|magic|slayer)")));
+        }
+    }
+
     private static PvmReadiness checkNeeded()
     {
         return new PvmReadiness(ACTIVITY, false, Confidence.CHECK_NEEDED,
@@ -578,7 +685,7 @@ public class MoonsGrindReadyGoalTest
     {
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.LONG_SESSION, QuestTolerance.NORMAL, goal,
-                false, false, new PreferenceProfile());
+                false, false, false, new PreferenceProfile());
     }
 
     private static GameData data(int type, Membership membership,
@@ -686,7 +793,7 @@ public class MoonsGrindReadyGoalTest
                 new PvmEvidenceProfileCatalog(),
                 new PvmPreparationProfileCatalog()).analyze(
                         base.account(), base.quests(), equipment, inventory,
-                        null, null).readinessFor(ACTIVITY);
+                        null, null, null).readinessFor(ACTIVITY);
     }
 
     private static Recommendation find(List<Recommendation> candidates)
@@ -696,13 +803,12 @@ public class MoonsGrindReadyGoalTest
 
     private static StrategyEngine moonsStrategyEngine()
     {
-        TrainingMethodSelector selector = new TrainingMethodSelector(
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
                 new TrainingMethodCatalog(),
                 new RequirementEvidenceEngine(
                         new FarmingAccessEvaluator(new FarmingAccessCatalog()),
                         new AgilityAccessEvaluator(new AgilityCourseCatalog()),
-                        new FarmingSupplyCatalog(),
-                        new RunecraftSupplyCatalog()),
+                        new SkillSupplyCatalog()),
                 new TrainingMethodPolicy(),
                 new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService());
@@ -713,9 +819,9 @@ public class MoonsGrindReadyGoalTest
         return TestFixtures.strategyEngine(
                 TestFixtures.recommendationEngine(selector), null, null,
                 registry, new ActionabilityPolicy(),
-                new RecommendationIntelligenceService(),
+                TestFixtures.recommendationIntelligenceService(),
                 new CandidateSafetyPolicy(),
-                new GoalDependencyProvenanceService());
+                TestFixtures.goalDependencyProvenanceService());
     }
 
     private static ItemState equipped(String name,

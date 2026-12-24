@@ -6,7 +6,7 @@ import org.junit.Test;
 import static compass.MethodIntelligenceTest.*;
 import static org.junit.Assert.*;
 
-public class MethodIntelligenceSafetyTest
+public class MethodIntelligenceSafetyTest extends CatalogHostTest
 {
     @Test
     public void duplicateRequestsCannotSpendTheSameStockTwice()
@@ -15,12 +15,14 @@ public class MethodIntelligenceSafetyTest
         List<MethodInput> needs = Arrays.asList(new MethodInput("Raw salmon", 331, 4),
                 new MethodInput("Raw salmon", 331, 4));
         GameData main = data(0, 400, carried(331, "Raw salmon", 4), Collections.emptyList());
-        MethodPreparation prepared = service.evaluate(main, needs, false, true, true);
+        MethodPreparation prepared = service.evaluate(main, needs, false, true,
+                true, Collections.emptySet());
         assertEquals(MethodPreparation.State.VERIFIED, prepared.state);
         assertEquals(400L, prepared.purchaseCost);
         assertEquals(2, prepared.steps.size());
         assertFalse(service.evaluate(data(1, 400, carried(331, "Raw salmon", 4),
-                Collections.emptyList()), needs, false, true, true).feasible());
+                Collections.emptyList()), needs, false, true, true,
+                Collections.emptySet()).feasible());
     }
 
     @Test
@@ -43,7 +45,7 @@ public class MethodIntelligenceSafetyTest
                 .economy(new AccountEconomySnapshot(10_000, 0, Confidence.VERIFIED)).build();
         assertFalse(new MethodPreparationService(resources(100, 0)).evaluate(unknown,
                 Collections.singletonList(new MethodInput("Raw salmon", 331, 4)),
-                false, true, true).feasible());
+                false, true, true, Collections.emptySet()).feasible());
     }
 
     @Test
@@ -90,7 +92,8 @@ public class MethodIntelligenceSafetyTest
         MethodIntelligenceCatalog.Recipe recipe = new MethodIntelligenceCatalog().recipe("salmon");
         for (int batch : new int[] {0, -1, 29, Integer.MAX_VALUE})
             assertEquals(RequirementState.BLOCKED, MethodCapacity.evaluate(
-                    new ItemsState(Collections.emptyList(), true), recipe, batch).working);
+                    new ItemsState(Collections.emptyList(), true), null,
+                    recipe, batch).working);
     }
 
     @Test
@@ -98,10 +101,13 @@ public class MethodIntelligenceSafetyTest
     {
         MethodIntelligenceCatalog.Recipe recipe = new MethodIntelligenceCatalog().recipe("salmon");
         ItemsState empty = new ItemsState(Collections.emptyList(), true);
-        assertEquals(RequirementState.CHECK_NEEDED, MethodCapacity.evaluate(empty, recipe, 4).efficient);
-        assertEquals(RequirementState.VERIFIED, MethodCapacity.evaluate(empty, recipe, 28).efficient);
+        assertEquals(RequirementState.CHECK_NEEDED,
+                MethodCapacity.evaluate(empty, null, recipe, 4).efficient);
+        assertEquals(RequirementState.VERIFIED,
+                MethodCapacity.evaluate(empty, null, recipe, 28).efficient);
         ItemsState setup = new ItemsState(carried(9000, "Retained setup", 1), true);
-        MethodCapacity limited = MethodCapacity.evaluate(setup, recipe, 4);
+        MethodCapacity limited = MethodCapacity.evaluate(
+                setup, null, recipe, 4);
         assertEquals(RequirementState.VERIFIED, limited.working);
         assertEquals(RequirementState.BLOCKED, limited.efficient);
     }

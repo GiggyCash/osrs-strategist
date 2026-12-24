@@ -1,0 +1,56 @@
+[
+  {
+    "activityId": "pvm:brutus",
+    "weaponStyle": "melee",
+    "accessItems": [],
+    "minimumFood": 5,
+    "minimumRestoration": 0,
+    "provenance": "RuneLite HiscoreSkill and maintained encounter evidence; audited 2026-08-25"
+  },
+  {
+    "activityId": "pvm:obor",
+    "weaponStyle": "melee",
+    "accessItems": ["Giant key"],
+    "minimumFood": 5,
+    "minimumRestoration": 0,
+    "provenance": "RuneLite HiscoreSkill and maintained encounter evidence; audited 2026-08-25"
+  },
+  {
+    "activityId": "pvm:bryophyta",
+    "weaponStyle": "melee",
+    "accessItems": ["Mossy key"],
+    "minimumFood": 5,
+    "minimumRestoration": 0,
+    "provenance": "RuneLite HiscoreSkill and maintained encounter evidence; audited 2026-08-25"
+  },
+  {
+    "activityId": "pvm:scurrius",
+    "weaponStyle": "melee",
+    "accessItems": [],
+    "minimumFood": 5,
+    "minimumRestoration": 1,
+    "provenance": "RuneLite HiscoreSkill and maintained encounter evidence; audited 2026-08-25"
+  },
+  {
+    "activityId": "pvm:lunar_chests",
+    "weaponStyle": "melee",
+    "accessItems": [],
+    "minimumFood": 0,
+    "minimumRestoration": 0,
+    "weaponOptionGroups": {
+      "stab": ["spear", "hasta", "fang", "rapier", "sword"],
+      "crush": ["mace", "maul", "bludgeon", "warhammer"],
+      "slash": ["scimitar", "whip", "battleaxe", "scythe", "halberd", "sword"]
+    },
+    "requiredEquippedSlots": {
+      "BODY": "defensive body armour",
+      "LEGS": "defensive leg armour"
+    },
+    "requiredEquippedOptions": {
+      "BODY": ["platebody", "chainbody", "chestplate", "chestguard", "torso", "hauberk", "brassard", "cuirass", "granite body"],
+      "LEGS": ["platelegs", "plateskirt", "tasset", "legguards", "cuisse", "granite legs"]
+    },
+    "inventoryWeaponOptions": true,
+    "provenance": "RuneLite HiscoreSkill and maintained Perilous Moons evidence; audited 2026-08-25"
+  }
+]

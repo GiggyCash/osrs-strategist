@@ -12,7 +12,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class LiveSailingStateReaderTest
+public class LiveSailingStateReaderTest extends CatalogHostTest
 {
     @Test
     public void liveVarplayersAndQuestProveOnlyObservedSailingState()
@@ -21,6 +21,8 @@ public class LiveSailingStateReaderTest
         varps.put(VarPlayerID.SAILING_BOAT_2_DATA, 41);
         varps.put(VarPlayerID.PORT_TASKS_3, 2);
         varps.put(VarPlayerID.SAILING_BT_TRIAL_TEMPOR_TANTRUM_COMPLETED, 1);
+        varps.put(VarPlayerID.SAILING_BT_TRIAL_JUBBLY_JIVE_COMPLETED, 1);
+        varps.put(VarPlayerID.SAILING_BT_TRIAL_GWENITH_GLIDE_COMPLETED, 1);
         LiveSailingStateReader reader = new LiveSailingStateReader(
                 client(GameState.LOGGED_IN, varps));
 
@@ -33,6 +35,8 @@ public class LiveSailingStateReaderTest
         assertTrue(sailing.hasActivity(
                 SailingSnapshot.ACTIVITY_ACTIVE_PORT_TASK));
         assertTrue(sailing.hasActivity(SailingSnapshot.TRIAL_TEMPOR_COMPLETE));
+        assertTrue(sailing.hasActivity(SailingSnapshot.TRIAL_JUBBLY_COMPLETE));
+        assertTrue(sailing.hasActivity(SailingSnapshot.TRIAL_GWENITH_COMPLETE));
     }
 
     @Test

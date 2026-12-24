@@ -11,7 +11,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class FinalCandidateSafetyIntegrationTest
+public class FinalCandidateSafetyIntegrationTest extends CatalogHostTest
 {
     @Test
     public void futureProviderCannotLeakMembersContentToUnknownOrF2p()
@@ -86,7 +86,8 @@ public class FinalCandidateSafetyIntegrationTest
                         new ProgressionUpgradeCandidateProvider())),
                 new ActionabilityPolicy());
         List<Recommendation> queue = engine.evaluate(data, StrategyMode.BALANCED,
-                SessionIntent.PICK_FOR_ME, new PreferenceProfile())
+                SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL, GoalType.MAX,
+                true, false, false, new PreferenceProfile())
                 .getRecommendations();
         assertTrue(queue.stream().anyMatch(value ->
                 "upgrade:fighter-torso".equals(value.getId())));
@@ -115,6 +116,7 @@ public class FinalCandidateSafetyIntegrationTest
                 new ActionabilityPolicy());
         return engine.evaluate(GameData.builder(account).build(),
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
+                QuestTolerance.NORMAL, GoalType.MAX, true, false, false,
                 new PreferenceProfile()).getRecommendations();
     }
 

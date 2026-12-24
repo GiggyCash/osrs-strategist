@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class ReviewedExecutionProfileTest
+public class ReviewedExecutionProfileTest extends CatalogHostTest
 {
     private final MethodExecutionProfileCatalog profiles = new MethodExecutionProfileCatalog();
     private final UniversalActionRecipeResolver resolver = new UniversalActionRecipeResolver();
@@ -55,7 +55,7 @@ public class ReviewedExecutionProfileTest
         MethodProfile profile = profiles.forMethod("fletching_darts");
         ActionDef unknown = action(Skill.FLETCHING, "Future bronze dart", 10000);
         ActionDef known = action(Skill.FLETCHING, "Bronze dart", 1.8f);
-        AdaptiveActionSelector selector = new AdaptiveActionSelector();
+        AdaptiveActionSelector selector = TestFixtures.adaptiveActionSelector();
         for (int mode : new int[] {0, 1, 2})
         {
             GameData data = MethodIntelligenceTest.data(mode, -1, Collections.emptyList(), Collections.emptyList());
@@ -80,7 +80,7 @@ public class ReviewedExecutionProfileTest
             for (int mode : new int[] {0, 1, 2})
             {
                 GameData data = MethodIntelligenceTest.data(mode, -1, Collections.emptyList(), Collections.emptyList());
-                assertNull(new AdaptiveActionSelector().select(data, profile,
+                assertNull(TestFixtures.adaptiveActionSelector().select(data, profile,
                         Collections.singletonList(action), 80, Membership.P2P, 0, 10000, 1, false));
             }
         }
@@ -115,7 +115,7 @@ public class ReviewedExecutionProfileTest
         for (int mode = 0; mode <= 6; mode++)
         {
             GameData data = MethodIntelligenceTest.data(mode, -1, Collections.emptyList(), Collections.emptyList());
-            assertSame(supported, new AdaptiveActionSelector().select(data, profile,
+            assertSame(supported, TestFixtures.adaptiveActionSelector().select(data, profile,
                     Arrays.asList(otherActivity, supported), 99, Membership.P2P, 0, 10000, 1, false));
         }
     }

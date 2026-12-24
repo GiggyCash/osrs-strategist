@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class DartRecipeTest
+public class DartRecipeTest extends CatalogHostTest
 {
     private final UniversalActionRecipeResolver resolver = new UniversalActionRecipeResolver();
 
@@ -45,7 +45,7 @@ public class DartRecipeTest
         };
         UniversalSkillActionGuidanceService service = new UniversalSkillActionGuidanceService(catalog,
                 resolver, new SkillingXpModifierService(), TestFixtures.accountResourcePlanner());
-        TrainingMethod method = new TrainingMethod("test:darts", Skill.FLETCHING, 1, 99,
+        TrainingMethod method = TestFixtures.trainingMethod("test:darts", Skill.FLETCHING, 1, 99,
                 "Fletch darts", "Attach feathers to dart tips.", 10, 10, 10,
                 AttentionLevel.LOW, 10, 0, Collections.emptyList(), Confidence.VERIFIED);
         TrainingPlan plan = new TrainingPlan(method, "test", Confidence.VERIFIED, Collections.emptyList());

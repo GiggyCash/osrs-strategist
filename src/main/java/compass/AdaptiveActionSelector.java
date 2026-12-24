@@ -21,25 +21,7 @@ public class AdaptiveActionSelector
     private final RuneLiteSkillActionCatalog actionCatalog;
     private final MethodExecutionProfileCatalog profiles;
 
-    public AdaptiveActionSelector()
-    {
-        this(new UniversalActionRecipeResolver(), new RuneLiteSkillActionCatalog(),
-                new MethodExecutionProfileCatalog());
-    }
-
-    AdaptiveActionSelector(RuneLiteSkillActionCatalog actionCatalog,
-            MethodExecutionProfileCatalog profiles)
-    {
-        this(new UniversalActionRecipeResolver(), actionCatalog, profiles);
-    }
-
     /** Stops at the next output/input boundary inside the selected route. */
-    public int resolve(TrainingPlan plan, int currentLevel,
-            int objectiveTargetLevel)
-    {
-        return resolve(plan, currentLevel, objectiveTargetLevel, Membership.UNKNOWN);
-    }
-
     public int resolve(TrainingPlan plan, int currentLevel,
             int objectiveTargetLevel, Membership membership)
     {
@@ -74,9 +56,7 @@ public class AdaptiveActionSelector
             boolean useGroupStorage)
     {
         if (profile == null || actions == null || actions.isEmpty()) return null;
-        AccountMode mode = data == null || data.account() == null
-                ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(data.account().modeCode());
+        AccountMode mode = AccountMode.from(data);
         var items = new ItemIndex(data, useGroupStorage);
         var storageKnown = items.resourceContainersObserved();
 
@@ -108,7 +88,7 @@ public class AdaptiveActionSelector
             if (storageKnown && !needs.isEmpty())
             {
                 var coverage = materialCoverage(items, needs);
-                if (mode == AccountMode.ULTIMATE_IRONMAN)
+                if (mode.isUltimateIronman())
                 {
                     score += coverage * 120.0;
                     if (coverage >= 0.999) score += 35.0;
@@ -182,7 +162,8 @@ public class AdaptiveActionSelector
                 + Names.actionKey(action.getCategory());
         for (String term : terms)
         {
-            if (haystack.contains(Names.actionKey(term))) return true;
+            String key = Names.actionKey(term);
+            if (!key.isEmpty() && haystack.contains(key)) return true;
         }
         return false;
     }

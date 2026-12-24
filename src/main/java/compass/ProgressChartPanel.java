@@ -26,7 +26,7 @@ public final class ProgressChartPanel extends JPanel
 
     public void setBuckets(List<ProgressTimeBucket> values)
     {
-        buckets = values == null ? emptyList()
+        buckets = values == null || values.contains(null) ? emptyList()
                 : unmodifiableList(new ArrayList<>(values));
         repaint();
     }

@@ -8,7 +8,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class CandidateSafetyPolicyTest
+public class CandidateSafetyPolicyTest extends CatalogHostTest
 {
     private final CandidateSafetyPolicy policy = new CandidateSafetyPolicy();
 
@@ -48,6 +48,18 @@ public class CandidateSafetyPolicyTest
                 Safety.harmless(false)), context(unknown)));
     }
 
+    @Test
+    public void cappedBuildRejectsSkillTargetsBeyondItsLimit()
+    {
+        StrategyContext pure = context(account(
+                60, 70, 12, 70, 43, 70, 70, 99));
+
+        assertTrue(policy.isAllowed(recommendation("skill:defence",
+                Safety.skill(false, Skill.DEFENCE), 12, 13), pure));
+        assertFalse(policy.isAllowed(recommendation("skill:defence",
+                Safety.skill(false, Skill.DEFENCE), 12, 40), pure));
+    }
+
     private void assertProtected(AccountSnapshot account)
     {
         StrategyContext context = context(account);
@@ -70,8 +82,14 @@ public class CandidateSafetyPolicyTest
     private static Recommendation recommendation(String id,
             Safety evidence)
     {
+        return recommendation(id, evidence, 0, 0);
+    }
+
+    private static Recommendation recommendation(String id,
+            Safety evidence, int currentLevel, int targetLevel)
+    {
         return new Recommendation(id, id, "test", 10, null,
-                Confidence.VERIFIED, 0, 0,
+                Confidence.VERIFIED, currentLevel, targetLevel,
                 new Guidance("Do it.", "Prepare.", "Safe area.", "Test."),
                 evidence);
     }

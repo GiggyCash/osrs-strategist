@@ -6,7 +6,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 /** Behavioral coverage for resource scoring after the DTO pipeline was collapsed. */
-public class SustainableResourceValueServiceTest
+public class SustainableResourceValueServiceTest extends CatalogHostTest
 {
     @Test
     public void ownedConsumablesHaveDifferentReplacementCostByMode()
@@ -71,6 +71,7 @@ public class SustainableResourceValueServiceTest
         if (bank != null) data.bank(bank);
         return new StrategyContext(data.build(), StrategyMode.BALANCED,
                 SessionIntent.ONE_HOUR, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false, new PreferenceProfile());
+                GoalType.AUTOMATIC, false, false, false,
+                new PreferenceProfile());
     }
 }

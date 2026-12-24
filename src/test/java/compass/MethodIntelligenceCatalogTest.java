@@ -6,7 +6,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class MethodIntelligenceCatalogTest
+public class MethodIntelligenceCatalogTest extends CatalogHostTest
 {
     @Test
     public void productionContractsValidate()
@@ -66,8 +66,34 @@ public class MethodIntelligenceCatalogTest
     public void toolsAndInputsCannotOverlapOrRecycleOutputs()
     {
         rejects(bundle -> bundle.recipes.get(0).tools.add(bundle.recipes.get(0).inputs.get(0)));
+        rejects(bundle -> bundle.recipes.get(0).inputs.add(bundle.recipes.get(0).inputs.get(0)));
+        rejects(bundle -> bundle.recipes.get(0).inputs.get(0).quantity = 0);
+        rejects(bundle -> bundle.recipes.get(0).inputs.get(0).quantity = 29);
+        rejects(bundle -> bundle.recipes.get(0).tools.add(null));
         rejects(bundle -> bundle.recipes.get(0).outputItemId = bundle.recipes.get(0).inputs.get(0).itemId);
         rejects(bundle -> bundle.recipes.get(0).inputs.get(0).equippedAllowed = true);
+    }
+
+    @Test
+    public void catalogKeysAndReviewedEconomicsAreDefensivelyOwned()
+    {
+        MethodIntelligenceCatalog.Bundle bundle = BundledCatalogLoader.array(
+                "/content/catalogs/method-intelligence.json", MethodIntelligenceCatalog.Bundle[].class)[0];
+        MethodIntelligenceCatalog.Recipe definition = bundle.recipes.get(0);
+        MethodIntelligenceCatalog.Economics source = new MethodIntelligenceCatalog.Economics();
+        source.evidence = new ArrayList<>(Collections.singletonList("reviewed evidence"));
+        definition.economics.put(AccountMode.IRONMAN, source);
+
+        MethodIntelligenceCatalog catalog = new MethodIntelligenceCatalog(bundle);
+        MethodIntelligenceCatalog.Economics stored = catalog.recipe(definition.id)
+                .economics.get(AccountMode.IRONMAN);
+        source.evidence.set(0, "mutated source");
+
+        assertEquals(Collections.singletonList("reviewed evidence"), stored.evidence);
+        assertThrows(UnsupportedOperationException.class, () -> stored.evidence.add("mutation"));
+        assertThrows(UnsupportedOperationException.class,
+                () -> catalog.recipe(definition.id).economics.clear());
+        assertThrows(UnsupportedOperationException.class, () -> catalog.methodIds().clear());
     }
 
     @Test

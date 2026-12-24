@@ -6,7 +6,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class RecipeCandidateSelectionTest
+public class RecipeCandidateSelectionTest extends CatalogHostTest
 {
     private final MethodIntelligenceCatalog catalog = new MethodIntelligenceCatalog();
     private final MethodReadinessService readiness = new MethodReadinessService(catalog,
@@ -23,7 +23,7 @@ public class RecipeCandidateSelectionTest
         inventory.addAll(MethodIntelligenceTest.carried(1515, "Yew logs", 6));
         inventory.add(new ItemState(946, "Knife", 1));
         GameData data = MethodIntelligenceTest.data(1, -1, inventory, Collections.emptyList());
-        TrainingMethodSelector selector = new TrainingMethodSelector(methods, null,
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(methods, null,
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService(), readiness);
         List<TrainingPlan> plans = selector.rankedCandidates(data, Skill.FLETCHING, 80,

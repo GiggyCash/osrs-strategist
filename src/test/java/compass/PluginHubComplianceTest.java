@@ -15,7 +15,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /** Repository-backed checks for current RuneLite Plugin Hub blockers. */
-public class PluginHubComplianceTest
+public class PluginHubComplianceTest extends CatalogHostTest
 {
     private static final List<String> FORBIDDEN_PRODUCTION_TOKENS = Arrays.asList(
             "import java.lang.reflect",
@@ -70,6 +70,9 @@ public class PluginHubComplianceTest
                 .contains("rootProject.name = 'osrs-strategist'"));
         assertTrue(text("LICENSE").startsWith("BSD 2-Clause License"));
         assertFalse(Files.exists(Paths.get("src/main/resources/META-INF/services/net.runelite.client.plugins.Plugin")));
+        String catalogLoader = text("src/main/java/compass/BundledCatalogLoader.java");
+        assertTrue(catalogLoader.contains("RuneLite.getInjector()"));
+        assertFalse(catalogLoader.contains("new Gson()"));
     }
 
     @Test

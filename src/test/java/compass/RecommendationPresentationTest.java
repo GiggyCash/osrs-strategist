@@ -11,7 +11,7 @@ import static org.junit.Assert.assertTrue;
  * Protects the compact-sidebar UX from accidentally becoming a wall of text
  * while also ensuring Needs Info always tells the player what is unresolved.
  */
-public class RecommendationPresentationTest
+public class RecommendationPresentationTest extends CatalogHostTest
 {
     @Test
     public void compactViewHidesDeepExplanation()
@@ -20,7 +20,7 @@ public class RecommendationPresentationTest
 
         String compact = Presentation.compactHtml(
                 recommendation
-        );
+        , null);
 
         assertTrue(compact.contains("METHOD"));
         assertTrue(compact.contains("NEEDED"));
@@ -35,9 +35,9 @@ public class RecommendationPresentationTest
     @Test
     public void detailedViewKeepsOnlyDecisionCriticalSections()
     {
-        String detailed = Presentation.detailedHtml(
+        String detailed = TestFixtures.detailedHtml(
                 recommendation()
-        );
+        , null);
 
         assertTrue(detailed.contains("WHY"));
         assertTrue(detailed.contains("NEEDED"));
@@ -50,7 +50,7 @@ public class RecommendationPresentationTest
 
     private static Recommendation recommendation()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "test-construction",
                 Skill.CONSTRUCTION,
                 1,
@@ -97,7 +97,7 @@ public class RecommendationPresentationTest
                 )
         );
 
-        return new Recommendation(
+        return TestFixtures.recommendation(
                 "skill:construction",
                 "Train Construction to 10",
                 "Builds useful POH progression.",

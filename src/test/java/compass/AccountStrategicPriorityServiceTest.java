@@ -7,7 +7,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 
 /** Covers the focused account policy consumed by infrastructure planning. */
-public class AccountStrategicPriorityServiceTest
+public class AccountStrategicPriorityServiceTest extends CatalogHostTest
 {
     private Priority priority(StrategyContext context, InfraBenefit benefit)
     {
@@ -83,7 +83,8 @@ public class AccountStrategicPriorityServiceTest
                 .inventory(new ItemsState(items)).build();
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false, new PreferenceProfile());
+                GoalType.AUTOMATIC, false, false, false,
+                new PreferenceProfile());
     }
 
     private static AccountSnapshot account(AccountMode mode)
@@ -95,7 +96,14 @@ public class AccountStrategicPriorityServiceTest
             levels.put(skill, 70);
             xp.put(skill, 0);
         }
-        return new AccountSnapshot("Priority", 1L, mode.ordinal(), mode.name(),
+        return new AccountSnapshot("Priority", 1L, typeCode(mode), mode.name(),
                 Membership.P2P, 1, 70 * levels.size(), 0L, levels, xp);
+    }
+
+    private static int typeCode(AccountMode mode)
+    {
+        for (int code = 0; code <= 6; code++)
+            if (AccountMode.fromTypeCode(code) == mode) return code;
+        return -1;
     }
 }

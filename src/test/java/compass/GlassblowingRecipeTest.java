@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class GlassblowingRecipeTest
+public class GlassblowingRecipeTest extends CatalogHostTest
 {
     private final UniversalActionRecipeResolver resolver = new UniversalActionRecipeResolver();
 
@@ -52,7 +52,7 @@ public class GlassblowingRecipeTest
         };
         UniversalSkillActionGuidanceService service = new UniversalSkillActionGuidanceService(catalog,
                 resolver, new SkillingXpModifierService(), TestFixtures.accountResourcePlanner());
-        TrainingMethod method = new TrainingMethod("test:glass", Skill.CRAFTING, 1, 99,
+        TrainingMethod method = TestFixtures.trainingMethod("test:glass", Skill.CRAFTING, 1, 99,
                 "Craft vial", "Blow molten glass into a vial.", 10, 10, 10,
                 AttentionLevel.LOW, 10, 0, Collections.emptyList(), Confidence.VERIFIED);
         TrainingPlan plan = new TrainingPlan(method, "test", Confidence.VERIFIED, Collections.emptyList());

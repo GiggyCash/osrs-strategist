@@ -3,15 +3,18 @@ package compass;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import net.runelite.api.Experience;
 import net.runelite.api.Skill;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-public class SailingGuidanceServiceTest
+public class SailingGuidanceServiceTest extends CatalogHostTest
 {
     private final SailingGuidanceService service = new SailingGuidanceService();
 
@@ -58,8 +61,10 @@ public class SailingGuidanceServiceTest
     public void lockedSailingTellsPlayerToCompletePandemonium()
     {
         AccountSnapshot account = account(1, Experience.getXpForLevel(1));
+        Map<String, QuestStatus> quests = new HashMap<>();
+        quests.put("Pandemonium", QuestStatus.NOT_STARTED);
         GameData data = GameData.builder(account)
-                .quests(new QuestSnapshot(Collections.emptyMap()))
+                .quests(new QuestSnapshot(quests))
                 .build();
 
         Guidance guidance = service.build(
@@ -70,6 +75,64 @@ public class SailingGuidanceServiceTest
 
         assertNotNull(guidance);
         assertTrue(guidance.getAction().contains("Complete Pandemonium"));
+    }
+
+    @Test
+    public void pandemoniumEvidenceStaysHardUntilCompleteAndUnknownCannotLead()
+    {
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
+                new TrainingMethodCatalog(),
+                new RequirementEvidenceEngine(
+                        new FarmingAccessEvaluator(new FarmingAccessCatalog()),
+                        new AgilityAccessEvaluator(new AgilityCourseCatalog()),
+                        new SkillSupplyCatalog()),
+                new TrainingMethodPolicy(),
+                new MethodStrategyKnowledgeCatalog(),
+                new UimInventoryResolutionService());
+
+        for (QuestStatus status : new QuestStatus[]{QuestStatus.UNKNOWN,
+                QuestStatus.NOT_STARTED, QuestStatus.IN_PROGRESS,
+                QuestStatus.COMPLETE})
+        {
+            Map<String, QuestStatus> quests = new HashMap<>();
+            quests.put("Pandemonium", status);
+            GameData data = GameData.builder(account(1,
+                            Experience.getXpForLevel(1)))
+                    .quests(new QuestSnapshot(quests))
+                    .build();
+            TrainingPlan plan = selector.select(data, Skill.SAILING, 1,
+                    StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME, false);
+            assertNotNull(plan);
+            EvidenceCheck pandemonium = plan.requirementChecks.stream()
+                    .filter(check -> check.getLabel().contains("Pandemonium"))
+                    .findFirst().orElse(null);
+            assertNotNull(pandemonium);
+            assertEquals(status == QuestStatus.COMPLETE
+                            ? RequirementState.VERIFIED
+                            : RequirementState.CHECK_NEEDED,
+                    pandemonium.getState());
+
+            if (status == QuestStatus.UNKNOWN)
+            {
+                List<Recommendation> recommendations =
+                        TestFixtures.recommendationEngine(selector).recommendAll(
+                                data, StrategyMode.BALANCED,
+                                SessionIntent.PICK_FOR_ME, false, false,
+                                GoalType.AUTOMATIC, new PreferenceProfile());
+                Recommendation sailing = recommendations.stream()
+                        .filter(candidate -> "skill:sailing".equals(
+                                candidate.getId()))
+                        .findFirst().orElse(null);
+                assertNotNull(sailing);
+                assertTrue(RequirementActionability
+                        .hasHardUnresolvedRequirement(sailing.plan()));
+                assertFalse(new ActionabilityPolicy().canLeadQueue(sailing));
+                assertTrue(TestFixtures.strategyEngine(null, null, null, null,
+                                new ActionabilityPolicy())
+                        .buildPlayerQueue(Collections.singletonList(sailing), null)
+                        .isEmpty());
+            }
+        }
     }
 
     @Test
@@ -124,7 +187,7 @@ public class SailingGuidanceServiceTest
 
     private static TrainingPlan plan(String id)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 id,
                 Skill.SAILING,
                 1,

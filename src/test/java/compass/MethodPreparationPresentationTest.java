@@ -5,33 +5,33 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class MethodPreparationPresentationTest
+public class MethodPreparationPresentationTest extends CatalogHostTest
 {
     @Test
     public void sidebarAdvancesFromSuppliesToMissingToolToProcessing()
     {
         Recommendation empty = recommendation(Collections.emptyList());
-        String first = Presentation.compactText(empty);
+        String first = Presentation.compactText(empty, null);
         assertTrue(first.contains("DO\nCollect 4 Logs."));
         assertTrue(first.contains("1 Knife (prepare)"));
         assertTrue(first.contains("top floor"));
         List<ItemState> items = MethodIntelligenceTest.carried(1511, "Logs", 4);
-        String tool = Presentation.compactText(recommendation(items));
+        String tool = Presentation.compactText(recommendation(items), null);
         assertTrue(tool.contains("DO\nCollect 1 Knife."));
         assertTrue(tool.contains("4 Logs (ready)"));
         assertTrue(tool.contains("kitchen"));
         items.add(new ItemState(946, "Knife", 1));
         Recommendation ready = recommendation(items);
         assertNull(ready.plan().readiness.preparation.nextAction());
-        assertFalse(Presentation.compactText(ready).contains("Collect"));
-        assertTrue(Presentation.compactText(ready).contains("Knife (ready)"));
+        assertFalse(Presentation.compactText(ready, null).contains("Collect"));
+        assertTrue(Presentation.compactText(ready, null).contains("Knife (ready)"));
     }
 
     @Test
     public void detailsAndLiveGuidanceRetainAllPickupStepsAndBatchLimits()
     {
         Recommendation recommendation = recommendation(Collections.emptyList());
-        String details = Presentation.detailedText(recommendation);
+        String details = TestFixtures.detailedText(recommendation, null);
         assertTrue(details.contains("4 Logs"));
         assertTrue(details.contains("1 Knife"));
         assertTrue(details.contains("kitchen"));

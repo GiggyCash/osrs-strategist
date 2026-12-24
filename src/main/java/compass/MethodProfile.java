@@ -45,6 +45,22 @@ public final class MethodProfile
     String note;
     ProgressEstimateMode progressEstimateMode;
 
+    boolean validDefinition()
+    {
+        return text(methodId) && text(unitSingular) && text(unitPlural)
+                && Double.isFinite(xpMultiplier) && xpMultiplier > 0
+                && progressEstimateMode != null && actionTerms != null
+                && !actionTerms.isEmpty()
+                && actionTerms.stream().allMatch(MethodProfile::text)
+                && inputs != null
+                && (reviewedRecipes == null || inputs.isEmpty());
+    }
+
+    private static boolean text(String value)
+    {
+        return value != null && !value.trim().isEmpty();
+    }
+
     public String unit(int count)
     {
         return count == 1 ? unitSingular : unitPlural;

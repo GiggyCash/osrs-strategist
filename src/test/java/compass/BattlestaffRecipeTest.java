@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class BattlestaffRecipeTest
+public class BattlestaffRecipeTest extends CatalogHostTest
 {
     private final UniversalActionRecipeResolver resolver = new UniversalActionRecipeResolver();
 
@@ -48,7 +48,7 @@ public class BattlestaffRecipeTest
         };
         UniversalSkillActionGuidanceService service = new UniversalSkillActionGuidanceService(catalog,
                 resolver, new SkillingXpModifierService(), TestFixtures.accountResourcePlanner());
-        TrainingMethod method = new TrainingMethod("test:staff", Skill.CRAFTING, 1, 99,
+        TrainingMethod method = TestFixtures.trainingMethod("test:staff", Skill.CRAFTING, 1, 99,
                 "Air staff assembly", "Use the Air orb on the Battlestaff.", 10, 10, 10,
                 AttentionLevel.LOW, 10, 0, Collections.emptyList(), Confidence.VERIFIED);
         TrainingPlan plan = new TrainingPlan(method, "test", Confidence.VERIFIED, Collections.emptyList());

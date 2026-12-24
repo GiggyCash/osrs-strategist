@@ -14,13 +14,13 @@ import net.runelite.api.Skill;
 import net.runelite.api.gameval.ObjectID;
 import org.junit.Test;
 
-public class InfrastructureCandidateProviderTest
+public class InfrastructureCandidateProviderTest extends CatalogHostTest
 {
     private final InfrastructureMilestoneCatalog catalog =
             new InfrastructureMilestoneCatalog();
     private final InfrastructureCandidateProvider provider =
             new InfrastructureCandidateProvider(catalog,
-                    new InfrastructureUnlockValueService());
+                    new InfrastructureUnlockValueService(), pressureService());
 
     @Test
     public void unknownPohGetsOneOwnershipSafeVerificationAction()
@@ -81,6 +81,25 @@ public class InfrastructureCandidateProviderTest
     }
 
     @Test
+    public void nonUimAccountsBypassRecurringPressureObservation()
+    {
+        CountingPressureService pressure = new CountingPressureService();
+        InfrastructureCandidateProvider measured =
+                new InfrastructureCandidateProvider(catalog,
+                        new InfrastructureUnlockValueService(), pressure);
+        PohSnapshot empty = LivePohStateReader.snapshotForObjectIds(
+                Collections.emptySet());
+
+        for (AccountMode mode : new AccountMode[]{AccountMode.MAIN,
+                AccountMode.IRONMAN, AccountMode.HARDCORE_IRONMAN,
+                AccountMode.GROUP_IRONMAN})
+            assertTrue(!measured.candidates(context(mode, Membership.P2P,
+                    50, 25, empty)).isEmpty());
+
+        assertEquals(0, pressure.observations);
+    }
+
+    @Test
     public void distinctCrossDomainPressureRaisesOnlyStorageInfrastructure()
     {
         PohSnapshot roomOnly = LivePohStateReader.snapshotForObjectIds(
@@ -127,7 +146,8 @@ public class InfrastructureCandidateProviderTest
                 .poh(poh).build();
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false, new PreferenceProfile());
+                GoalType.AUTOMATIC, false, false, false,
+                new PreferenceProfile());
     }
 
     private static StrategyContext pressureContext(int firstItemId,
@@ -161,7 +181,8 @@ public class InfrastructureCandidateProviderTest
                 .build();
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.ONE_HOUR, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false, new PreferenceProfile());
+                GoalType.AUTOMATIC, false, false, false,
+                new PreferenceProfile());
     }
 
     private static int type(AccountMode mode)
@@ -169,5 +190,33 @@ public class InfrastructureCandidateProviderTest
         for (int type = 0; type <= 6; type++)
             if (AccountMode.fromTypeCode(type) == mode) return type;
         return -1;
+    }
+
+    private static UimRecurringPressureService pressureService()
+    {
+        return new UimRecurringPressureService(
+                new ActivityStrategyKnowledgeCatalog(),
+                new MethodStrategyKnowledgeCatalog(),
+                new TrainingMethodCatalog());
+    }
+
+    private static final class CountingPressureService
+            extends UimRecurringPressureService
+    {
+        int observations;
+
+        CountingPressureService()
+        {
+            super(new ActivityStrategyKnowledgeCatalog(),
+                    new MethodStrategyKnowledgeCatalog(),
+                    new TrainingMethodCatalog());
+        }
+
+        @Override
+        public UimRecurringPressureAssessment observe(StrategyContext context)
+        {
+            observations++;
+            return super.observe(context);
+        }
     }
 }

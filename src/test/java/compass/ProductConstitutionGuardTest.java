@@ -2,6 +2,7 @@ package compass;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.EnumSet;
 import net.runelite.api.Skill;
 import org.junit.Test;
 
@@ -10,7 +11,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
-public class ProductConstitutionGuardTest
+public class ProductConstitutionGuardTest extends CatalogHostTest
 {
     @Test
     public void publicGoalListContainsOnlyShippedMilestones()
@@ -33,12 +34,23 @@ public class ProductConstitutionGuardTest
     public void everyPublicGoalMapsToARealPlanningPath()
     {
         GoalGraph graph = new GoalGraph();
+        EnumSet<GoalType> mappings = EnumSet.noneOf(GoalType.class);
         for (PlayerGoal goal : PlayerGoal.values())
         {
-            if (goal == PlayerGoal.AUTOMATIC) continue;
-            assertNotEquals(GoalType.AUTOMATIC, goal.toPlanningGoal());
-            assertNotEquals(GoalType.CUSTOM, goal.toPlanningGoal());
+            GoalType planningGoal = goal.toPlanningGoal();
+            assertTrue("Duplicate public mapping for " + goal,
+                    mappings.add(planningGoal));
+            assertEquals(goal.toString(), planningGoal.toString());
+            if (goal == PlayerGoal.AUTOMATIC)
+                assertEquals(GoalType.AUTOMATIC, planningGoal);
+            else
+            {
+                assertNotEquals(GoalType.AUTOMATIC, planningGoal);
+                assertNotEquals(GoalType.CUSTOM, planningGoal);
+            }
         }
+        assertEquals(PlayerGoal.values().length, mappings.size());
+        assertTrue(mappings.contains(GoalType.MOONS_GRIND_READY));
     }
 
     @Test
@@ -128,12 +140,12 @@ public class ProductConstitutionGuardTest
     @Test
     public void contradictoryBasicRuneRouteCannotReachDoNext()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "runecraft_f2p_earth", Skill.RUNECRAFT, 9, 13,
                 "Craft earth runes", "Earth Altar northeast of Varrock.",
                 1, 1, 1, AttentionLevel.MODERATE, 10, 2,
                 Collections.emptyList(), Confidence.VERIFIED);
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "skill:runecraft", "Train Runecraft to 10", "Progress.", 10,
                 new TrainingPlan(method, "Concrete route",
                         Confidence.VERIFIED, Collections.emptyList()),
@@ -173,7 +185,7 @@ public class ProductConstitutionGuardTest
 
     private static Recommendation skill()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "mining_iron", Skill.MINING, 15, 99, "Mine iron",
                 "Mine iron in the south-east Varrock mine.", 1, 1, 1,
                 AttentionLevel.MODERATE, 20, 2, Collections.emptyList(),

@@ -11,7 +11,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 
 /** Regression coverage for the contextual choices now owned by the provider. */
-public class ContextualGearDecisionServiceTest
+public class ContextualGearDecisionServiceTest extends CatalogHostTest
 {
     @Test
     public void recommendationUsesObservedOwnershipAndEncounterContext()
@@ -76,7 +76,7 @@ public class ContextualGearDecisionServiceTest
         if (bank != null) data.bank(bank);
         return new StrategyContext(data.build(), StrategyMode.BALANCED,
                 SessionIntent.ONE_HOUR, QuestTolerance.NORMAL,
-                GoalType.GEAR_TARGET, false, false,
+                GoalType.GEAR_TARGET, false, false, false,
                 new PreferenceProfile());
     }
 }

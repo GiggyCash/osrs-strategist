@@ -8,7 +8,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /** Release-facing copy checks across the recommendation families players see. */
-public class PublicationUiStressTest
+public class PublicationUiStressTest extends CatalogHostTest
 {
     @Test
     public void representativePlayerStatesStayCompactActionableAndClean()
@@ -53,8 +53,8 @@ public class PublicationUiStressTest
 
         for (Recommendation recommendation : cases)
         {
-            String compact = Presentation.compactText(recommendation);
-            String details = Presentation.detailedText(recommendation);
+            String compact = Presentation.compactText(recommendation, null);
+            String details = TestFixtures.detailedText(recommendation, null);
             assertFalse(recommendation.getId(), recommendation.getTitle().trim().isEmpty());
             assertFalse(recommendation.getId(), compact.trim().isEmpty());
             assertTrue(recommendation.getId() + " compact=" + compact.length(),
@@ -79,9 +79,11 @@ public class PublicationUiStressTest
                 GoalType.BOWFA, fallback, Membership.F2P);
 
         String compact = Presentation.compactText(fallback, context);
-        String details = Presentation.detailedText(fallback, context);
+        String details = TestFixtures.detailedText(fallback, context);
         assertFalse(compact.contains("GOAL"));
-        assertFalse(details.contains("GOAL"));
+        assertTrue(details.contains("GOAL"));
+        assertTrue(details.contains("requires members content"));
+        assertTrue(details.contains("F2P progression"));
         assertTrue(details.contains("WHY\nUnlocks willow trees"));
         assertFalse(details.contains("Bowfa — Bowfa"));
     }
@@ -89,7 +91,7 @@ public class PublicationUiStressTest
     private static Recommendation recommendation(String id, String title,
             String reason, String supplies, String action)
     {
-        return new Recommendation(id, title, reason, 20.0, null,
+        return TestFixtures.recommendation(id, title, reason, 20.0, null,
                 Confidence.CHECK_NEEDED, 0, 0,
                 new Guidance(action, supplies,
                         "The nearest verified suitable location.", null));

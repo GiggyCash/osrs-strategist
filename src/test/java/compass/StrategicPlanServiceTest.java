@@ -16,14 +16,14 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class StrategicPlanServiceTest
+public class StrategicPlanServiceTest extends CatalogHostTest
 {
     @Test
     public void provenSkillDependencyBuildsNowThenTargetPlan()
     {
         StrategyContext context = context(52, Membership.P2P,
                 GoalType.BARROWS_GLOVES);
-        Recommendation fishing = new GoalDependencyProvenanceService().attach(
+        Recommendation fishing = TestFixtures.goalDependencyProvenanceService().attach(
                 skillRecommendation(52, 53), context);
 
         StrategicPlan plan = new StrategicPlanService().build(
@@ -31,10 +31,13 @@ public class StrategicPlanServiceTest
 
         assertNotNull(plan);
         assertEquals("skill:fishing:53", plan.getCurrentStep().getId());
+        assertEquals("Fishing 52 → 53",
+                plan.getCurrentStep().getObjective());
         assertEquals(CompletionRule.Kind.SKILL_LEVEL,
                 plan.getCurrentStep().getCompletion().getKind());
         assertTrue(plan.getSteps().stream().anyMatch(step ->
-                step.getObjective().equals("Heroes' Quest")
+                step.getId().equals("quest:heroes-quest")
+                        && step.getObjective().equals("Heroes' Quest")
                         && step.getKind() == GoalNodeKind.QUEST));
         assertEquals("Barrows gloves",
                 plan.getSteps().get(plan.getSteps().size() - 1).getObjective());
@@ -56,7 +59,7 @@ public class StrategicPlanServiceTest
     {
         StrategyContext context = context(52, Membership.P2P,
                 GoalType.BARROWS_GLOVES);
-        Recommendation fishing = new GoalDependencyProvenanceService().attach(
+        Recommendation fishing = TestFixtures.goalDependencyProvenanceService().attach(
                 skillRecommendation(52, 53), context);
         StrategicPlan previous = new StrategicPlanService().build(
                 Collections.singletonList(fishing), context, 10L);
@@ -77,7 +80,7 @@ public class StrategicPlanServiceTest
     {
         StrategyContext before = context(52, Membership.P2P,
                 GoalType.BARROWS_GLOVES);
-        Recommendation fishing = new GoalDependencyProvenanceService().attach(
+        Recommendation fishing = TestFixtures.goalDependencyProvenanceService().attach(
                 skillRecommendation(52, 53), before);
         StrategicPlan previous = new StrategicPlanService().build(
                 Collections.singletonList(fishing), before, 10L);
@@ -95,7 +98,7 @@ public class StrategicPlanServiceTest
     {
         StrategyContext original = context(52, Membership.P2P,
                 GoalType.BARROWS_GLOVES);
-        Recommendation fishing = new GoalDependencyProvenanceService().attach(
+        Recommendation fishing = TestFixtures.goalDependencyProvenanceService().attach(
                 skillRecommendation(52, 53), original);
         StrategicPlan plan = new StrategicPlanService().build(
                 Collections.singletonList(fishing), original, 10L);
@@ -104,6 +107,24 @@ public class StrategicPlanServiceTest
                 GoalType.BARROWS_GLOVES)));
         assertFalse(plan.matchesContext(context(52, Membership.P2P,
                 GoalType.FIRE_CAPE)));
+        assertFalse(plan.matchesContext(context("Planner", 99L, 52,
+                Membership.P2P, GoalType.BARROWS_GLOVES)));
+        assertFalse(plan.matchesContext(context("Other player", 0L, 52,
+                Membership.P2P, GoalType.BARROWS_GLOVES)));
+    }
+
+    @Test
+    public void missingExecutableRecommendationInvalidatesOldPlan()
+    {
+        StrategyContext context = context(52, Membership.P2P,
+                GoalType.BARROWS_GLOVES);
+        Recommendation fishing = TestFixtures.goalDependencyProvenanceService().attach(
+                skillRecommendation(52, 53), context);
+        StrategicPlan previous = new StrategicPlanService().build(
+                Collections.singletonList(fishing), context, 10L);
+
+        assertNull(new PlanContinuityService().reconcile(
+                previous, null, context, Collections.emptyList()));
     }
 
     private static Recommendation copyWithScore(
@@ -126,7 +147,7 @@ public class StrategicPlanServiceTest
     private static Recommendation skillRecommendation(
             Skill skill, int current, int target, String id)
     {
-        TrainingMethod method = new TrainingMethod("test-method", skill,
+        TrainingMethod method = TestFixtures.trainingMethod("test-method", skill,
                 1, 99, "Test method", "Repeat the method.", 10, 10, 10,
                 AttentionLevel.MODERATE, 20, 2, Collections.emptyList(),
                 Confidence.VERIFIED, true, false, false);
@@ -143,6 +164,12 @@ public class StrategicPlanServiceTest
     private static StrategyContext context(int fishing,
             Membership membership, GoalType goal)
     {
+        return context("Planner", 42L, fishing, membership, goal);
+    }
+
+    private static StrategyContext context(String playerName, long accountHash,
+            int fishing, Membership membership, GoalType goal)
+    {
         Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
         Map<Skill, Integer> xp = new EnumMap<>(Skill.class);
         for (Skill skill : Skill.values())
@@ -151,7 +178,7 @@ public class StrategicPlanServiceTest
                     : skill == Skill.HITPOINTS ? 10 : 1);
             xp.put(skill, 0);
         }
-        AccountSnapshot account = new AccountSnapshot("Planner", 42L, 0,
+        AccountSnapshot account = new AccountSnapshot(playerName, accountHash, 0,
                 "MAIN", membership, membership == Membership.P2P ? 1 : 0,
                 levels.size(), 0, levels, xp);
         Map<String, QuestStatus> quests = new LinkedHashMap<>();

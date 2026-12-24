@@ -10,7 +10,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class ReleaseUxControlsTest
+public class ReleaseUxControlsTest extends CatalogHostTest
 {
     @Test
     public void supportIsHiddenWhenUnconfiguredAndNeverBrowses()
@@ -49,7 +49,8 @@ public class ReleaseUxControlsTest
     public void selectedGoalFallbackIsVisibleWithoutBlankingDoNext()
     {
         OsrsStrategistPanel panel = panel("", value -> { }, () -> { });
-        panel.updateAccount("Player", "Main", Membership.F2P, 500);
+        panel.updateAccount("Player", "Main",
+                Membership.F2P.getDisplayName(), 500);
         panel.updateGoal(GoalType.BOWFA);
         panel.updateRecommendations(Collections.singletonList(recommendation()));
         assertFalse(panel.recommendationBody.getText().contains("GOAL"));
@@ -164,7 +165,7 @@ public class ReleaseUxControlsTest
 
     private static Recommendation recommendation()
     {
-        return new Recommendation("quest:test", "Complete a useful quest",
+        return TestFixtures.recommendation("quest:test", "Complete a useful quest",
                 "Unlocks useful progression.", 1.0, null,
                 Confidence.VERIFIED, 0, 0,
                 new Guidance("Start the quest.", null,
@@ -175,11 +176,11 @@ public class ReleaseUxControlsTest
     {
         net.runelite.api.Skill skill = id.contains("fishing")
                 ? net.runelite.api.Skill.FISHING : net.runelite.api.Skill.MINING;
-        TrainingMethod method = new TrainingMethod(id + ":method", skill,
+        TrainingMethod method = TestFixtures.trainingMethod(id + ":method", skill,
                 1, 99, "Concrete method", "Named location", 1, 1, 1,
                 AttentionLevel.MODERATE, 10, 1, Collections.emptyList(),
                 Confidence.VERIFIED);
-        return new Recommendation(id, title, "Reason", 1,
+        return TestFixtures.recommendation(id, title, "Reason", 1,
                 new TrainingPlan(method, "Reason",
                         Confidence.VERIFIED, Collections.emptyList()),
                 Confidence.VERIFIED, 30, 40,

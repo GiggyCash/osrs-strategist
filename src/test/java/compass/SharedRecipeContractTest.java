@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class SharedRecipeContractTest
+public class SharedRecipeContractTest extends CatalogHostTest
 {
     @Test
     public void everyReferencedMethodUsesTheSameReviewedInputsAsActionGuidance()
@@ -66,10 +66,12 @@ public class SharedRecipeContractTest
     {
         MethodIntelligenceCatalog.Recipe wine = new MethodIntelligenceCatalog().recipe("wine");
         ItemsState empty = new ItemsState(Collections.emptyList(), true);
-        assertEquals(RequirementState.VERIFIED, MethodCapacity.evaluate(empty, wine, 14).working);
+        assertEquals(RequirementState.VERIFIED,
+                MethodCapacity.evaluate(empty, null, wine, 14).working);
         List<ItemState> retained = Collections.singletonList(new ItemState(9000, "Retained setup", 1));
         assertEquals(RequirementState.BLOCKED,
-                MethodCapacity.evaluate(new ItemsState(retained, true), wine, 14).working);
+                MethodCapacity.evaluate(new ItemsState(retained, true), null,
+                        wine, 14).working);
         assertEquals(1, wine.outputsPerAction.intValue());
         assertFalse(wine.outputStackable);
     }

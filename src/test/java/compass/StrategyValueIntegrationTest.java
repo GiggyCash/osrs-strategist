@@ -17,7 +17,7 @@ import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 
 /** Cross-seam tests for typed value attachment and provider ownership. */
-public class StrategyValueIntegrationTest
+public class StrategyValueIntegrationTest extends CatalogHostTest
 {
     @Test
     public void differentRoutesToSameLevelCompeteWithoutBorrowingValueOrGuidance()
@@ -87,7 +87,7 @@ public class StrategyValueIntegrationTest
         Recommendation original = recommendation("skill:farming", method("farming_fruit_trees", Skill.FARMING), 27, 33)
                 .withGuidance(guidance);
         GameData data = GameData.builder(account("MAIN")).build();
-        Guidance attached = new MethodRecommendationValueService().attach(original, context(data.account(), data)).guidance;
+        Guidance attached = TestFixtures.methodRecommendationValueService().attach(original, context(data.account(), data)).guidance;
         assertEquals(guidance.progress, attached.progress);
         assertEquals(guidance.action, attached.action);
         assertEquals(guidance.supplies, attached.supplies);
@@ -110,7 +110,7 @@ public class StrategyValueIntegrationTest
                 GameData.builder(account("MAIN"))
                         .quests(new QuestSnapshot(quests)).build());
 
-        Recommendation valued = new MethodRecommendationValueService()
+        Recommendation valued = TestFixtures.methodRecommendationValueService()
                 .attach(recommendation, context);
 
         assertEquals("Tree Gnome Stronghold fruit tree patch.",
@@ -151,7 +151,7 @@ public class StrategyValueIntegrationTest
                 .groupStorage(group).build();
         StrategyContext context = new StrategyContext(data,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
-                QuestTolerance.NORMAL, GoalType.AUTOMATIC, true, false,
+                QuestTolerance.NORMAL, GoalType.AUTOMATIC, true, false, false,
                 new PreferenceProfile());
         Recommendation recommendation = recommendation("skill:firemaking",
                 method("firemaking_f2p_logs", Skill.FIREMAKING), 1, 2);
@@ -203,11 +203,15 @@ public class StrategyValueIntegrationTest
 
         List<Recommendation> fallback = engine(recommendations, emptyOwner)
                 .evaluate(data, StrategyMode.BALANCED,
-                        SessionIntent.PICK_FOR_ME, new PreferenceProfile())
+                        SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
+                        GoalType.MAX, true, false, false,
+                        new PreferenceProfile())
                 .getRecommendations();
         List<Recommendation> replaced = engine(recommendations, replacementOwner)
                 .evaluate(data, StrategyMode.BALANCED,
-                        SessionIntent.PICK_FOR_ME, new PreferenceProfile())
+                        SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
+                        GoalType.MAX, true, false, false,
+                        new PreferenceProfile())
                 .getRecommendations();
 
         assertTrue(fallback.stream().anyMatch(value ->
@@ -226,7 +230,7 @@ public class StrategyValueIntegrationTest
                         Collections.singletonList(provider));
         return TestFixtures.strategyEngine(recommendations, null, null, registry,
                 new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
     }
 
     private static CandidateProvider provider(
@@ -246,7 +250,9 @@ public class StrategyValueIntegrationTest
     {
         return new RecommendationEngine((TrainingMethodSelector) null,
                 TestFixtures.recommendationGuidanceService(),
-                null, null, null, null, null)
+                null, null, TestFixtures.skillBreakpointService(),
+                TestFixtures.adaptiveActionSelector(),
+                TestFixtures.slayerStrategist())
         {
             @Override
             public List<Recommendation> recommendAll(
@@ -291,7 +297,7 @@ public class StrategyValueIntegrationTest
 
     private static TrainingMethod method(String id, Skill skill)
     {
-        return new TrainingMethod(id, skill, 1, 99, id, "Do it.",
+        return TestFixtures.trainingMethod(id, skill, 1, 99, id, "Do it.",
                 10, 10, 10, AttentionLevel.MODERATE, 20, 2,
                 Collections.emptyList(), Confidence.VERIFIED,
                 true, false, false);
@@ -302,7 +308,8 @@ public class StrategyValueIntegrationTest
     {
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false, new PreferenceProfile());
+                GoalType.AUTOMATIC, false, false, false,
+                new PreferenceProfile());
     }
 
     private static AccountSnapshot account(String type)

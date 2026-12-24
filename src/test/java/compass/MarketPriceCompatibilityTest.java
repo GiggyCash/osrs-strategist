@@ -3,7 +3,7 @@ package compass;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
-public class MarketPriceCompatibilityTest
+public class MarketPriceCompatibilityTest extends CatalogHostTest
 {
     @Test
     public void preservesRepresentableQuotes()

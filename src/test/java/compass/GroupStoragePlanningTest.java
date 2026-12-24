@@ -12,7 +12,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class GroupStoragePlanningTest
+public class GroupStoragePlanningTest extends CatalogHostTest
 {
     @Test
     public void recentSharedPickaxeChangesSetupGuidanceOnlyWhenEnabled()
@@ -73,8 +73,8 @@ public class GroupStoragePlanningTest
 
     private static TrainingMethodSelector selector()
     {
-        return new TrainingMethodSelector(new TrainingMethodCatalog(),
-                new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new FarmingSupplyCatalog(), new RunecraftSupplyCatalog()),
+        return TestFixtures.trainingMethodSelector(new TrainingMethodCatalog(),
+                new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), new AgilityAccessEvaluator(new AgilityCourseCatalog()), new SkillSupplyCatalog()),
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService());
     }

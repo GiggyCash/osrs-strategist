@@ -6,10 +6,11 @@ import java.util.Map;
 import net.runelite.api.Skill;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class UimCapabilityServiceTest
+public class UimCapabilityServiceTest extends CatalogHostTest
 {
     private final UimCapabilityService service = new UimCapabilityService();
 
@@ -60,8 +61,16 @@ public class UimCapabilityServiceTest
     @Test
     public void deathpileAlwaysCarriesIrreversibleRisk()
     {
-        assertTrue(service.shouldRequireExplicitWarning(
-                StorageKind.DEATHPILE));
+        Map<StorageKind, Capability> states =
+                new EnumMap<>(StorageKind.class);
+        states.put(StorageKind.DEATHPILE, Capability.VERIFIED);
+        GameData data = GameData.builder(account(2))
+                .storage(new StorageSnapshot(states, Collections.emptyMap()))
+                .build();
+
+        assertEquals(RiskLevel.IRREVERSIBLE,
+                service.evaluateStorage(data, StorageKind.DEATHPILE,
+                        Capability.VERIFIED, Capability.VERIFIED).riskLevel);
     }
 
     @Test
@@ -101,8 +110,9 @@ public class UimCapabilityServiceTest
                 StorageKind.HESPORI_ITEM_RETRIEVAL,
                 Capability.VERIFIED, Capability.VERIFIED)
                 .isAllowed());
-        assertTrue(service.shouldRequireExplicitWarning(
-                StorageKind.HESPORI_ITEM_RETRIEVAL));
+        assertEquals(RiskLevel.HIGH, service.evaluateStorage(data,
+                StorageKind.HESPORI_ITEM_RETRIEVAL,
+                Capability.VERIFIED, Capability.VERIFIED).riskLevel);
     }
 
     @Test
@@ -140,6 +150,12 @@ public class UimCapabilityServiceTest
         assertFalse(UimStorageMechanics.profile(
                 StorageKind.DEATH_STORAGE)
                 .hasCompleteRecommendationRules());
+        assertTrue(UimStorageMechanics.displayName(
+                StorageKind.HESPORI_ITEM_RETRIEVAL).contains("Hespori"));
+        assertTrue(UimStorageMechanics.displayName(
+                StorageKind.DEATH_STORAGE).equals("death storage"));
+        assertTrue(UimStorageMechanics.profile(
+                StorageKind.POH_STORAGE) == null);
     }
 
     private static AccountSnapshot account(int typeCode)

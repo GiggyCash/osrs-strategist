@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class GemRecipeTest
+public class GemRecipeTest extends CatalogHostTest
 {
     private final UniversalActionRecipeResolver resolver = new UniversalActionRecipeResolver();
     private final MethodProfile profile = new MethodExecutionProfileCatalog().forMethod("crafting_gems");
@@ -52,7 +52,8 @@ public class GemRecipeTest
         for (int mode : new int[] {0, 1, 2, 3, 4, 5, 6})
         {
             GameData data = MethodIntelligenceTest.data(mode, -1, Collections.emptyList(), Collections.emptyList());
-            AdaptiveActionSelector selector = new AdaptiveActionSelector();
+            AdaptiveActionSelector selector =
+                    TestFixtures.adaptiveActionSelector();
             assertNull(selector.select(data, profile, Collections.singletonList(unverified), 99,
                     Membership.P2P, 0, 10000, 1, false));
             assertSame(supported, selector.select(data, profile, Arrays.asList(unverified, supported), 99,

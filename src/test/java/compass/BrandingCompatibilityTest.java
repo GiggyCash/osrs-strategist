@@ -15,7 +15,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /** Protects the display rename without invalidating existing local profiles. */
-public class BrandingCompatibilityTest
+public class BrandingCompatibilityTest extends CatalogHostTest
 {
     @Test
     public void pluginAndSidebarUseGielinorCompassBrand() throws Exception
@@ -28,7 +28,8 @@ public class BrandingCompatibilityTest
         assertEquals(ClueScrollPlugin.class, dependency.value());
 
         OsrsStrategistPanel panel = new OsrsStrategistPanel(
-                (id, action) -> { }, null);
+                (id, action) -> { }, null, recommendation -> { },
+                () -> { }, () -> { }, "", value -> { });
         String text = allText(panel);
         assertTrue(text.contains("GIELINOR COMPASS"));
         assertTrue(text.contains("DO NEXT"));

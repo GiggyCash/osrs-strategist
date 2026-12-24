@@ -13,7 +13,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-public class LiveItemStateReaderTest
+public class LiveItemStateReaderTest extends CatalogHostTest
 {
     @Test
     public void preservesRuneLiteNotedEvidence()

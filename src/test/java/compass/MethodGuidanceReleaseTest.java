@@ -8,7 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class MethodGuidanceReleaseTest
+public class MethodGuidanceReleaseTest extends CatalogHostTest
 {
     @Test
     public void guidanceUsesHeadsUpFieldsInsteadOfPlannerParagraphs()
@@ -47,14 +47,14 @@ public class MethodGuidanceReleaseTest
     private static Recommendation recommendation(String supplies,
             String location, String action, String note)
     {
-        TrainingMethod method = new TrainingMethod("fletching:maple",
+        TrainingMethod method = TestFixtures.trainingMethod("fletching:maple",
                 Skill.FLETCHING, 55, 99, "Maple longbows",
                 "Fletch maple longbows.", 10, 10, 10,
                 AttentionLevel.LOW, 10, 2, Collections.emptyList(),
                 Confidence.VERIFIED);
         TrainingPlan plan = new TrainingPlan(method, "Suitable for the session.",
                 Confidence.VERIFIED, Collections.emptyList());
-        return new Recommendation("skill:fletching", "Train Fletching to 60",
+        return TestFixtures.recommendation("skill:fletching", "Train Fletching to 60",
                 "Unlocks the next method.", 20, plan,
                 Confidence.VERIFIED, 55, 60,
                 new Guidance(action, supplies, location, note));

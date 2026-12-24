@@ -6,6 +6,7 @@ import static java.lang.Math.*;
 import static java.util.Collections.*;
 
 import java.util.*;
+import java.util.function.IntSupplier;
 import javax.inject.*;
 import net.runelite.api.*;
 import static compass.Text.get;
@@ -28,7 +29,7 @@ class AccountResourcePlanner
     Purchase purchase(GameData data, List<MethodInput> needs)
     {
         if (data == null || data.account() == null
-                || !AccountMode.fromTypeCode(data.account().modeCode()).usesGrandExchange())
+                || !AccountMode.from(data).usesGrandExchange())
             return new Purchase(RequirementState.BLOCKED, 0, "This account cannot use the Grand Exchange.");
         Long cost = exactCost(needs);
         var cash = data.economy();
@@ -56,9 +57,7 @@ class AccountResourcePlanner
             boolean useGroupStorage)
     {
         var account = data == null ? null : data.account();
-        AccountMode mode = account == null
-                ? AccountMode.UNKNOWN
-                : AccountMode.fromTypeCode(account.modeCode());
+        AccountMode mode = AccountMode.from(account);
         var observed = new ItemIndex(data, useGroupStorage);
         var primaryObserved = observed.usableOwnershipObserved();
         var groupIncluded = useGroupStorage && mode.isGroupIronman();
@@ -138,7 +137,7 @@ class AccountResourcePlanner
         // inventory/equipment evidence instead of the conventional bank.
         if (!primaryObserved)
         {
-            if (mode == AccountMode.ULTIMATE_IRONMAN)
+            if (mode.isUltimateIronman())
                 text.append(get(80));
             else
                 text.append(get(1376))
@@ -173,12 +172,12 @@ class AccountResourcePlanner
             appendMainOpportunityGuidance(text, data, shortfall,
                     missingInputs);
         }
-        else if (mode == AccountMode.ULTIMATE_IRONMAN)
+        else if (mode.isUltimateIronman())
         {
             List<String> routes = sourceRoutes(missingInputs, mode,
                     data == null || data.account() == null
                             ? Membership.UNKNOWN
-                            : data.account().membership(), true);
+                            : data.account().membership());
             text.append(get(1377)).append(shortfall)
                     .append(get(85));
             if (!routes.isEmpty())
@@ -203,7 +202,7 @@ class AccountResourcePlanner
             List<String> routes = sourceRoutes(missingInputs, mode,
                     data == null || data.account() == null
                             ? Membership.UNKNOWN
-                            : data.account().membership(), false);
+                            : data.account().membership());
             text.append("Self-source ").append(shortfall)
                     .append(get(1378));
             if (!routes.isEmpty())
@@ -225,7 +224,7 @@ class AccountResourcePlanner
     {
         Purchase purchase = purchase(data, missingInputs);
         Long cost = purchase.state == RequirementState.CHECK_NEEDED ? null : purchase.cost;
-        List<String> routes = mainRoutes(missingInputs,
+        List<String> routes = sourceRoutes(missingInputs, AccountMode.MAIN,
                 data == null || data.account() == null
                         ? Membership.UNKNOWN
                         : data.account().membership());
@@ -295,33 +294,15 @@ class AccountResourcePlanner
         return total > 0 ? total : null;
     }
 
-    private List<String> mainRoutes(List<MethodInput> missingInputs,
-            Membership membership)
-    {
-        if (resourceSourceCatalog == null || missingInputs == null)
-            return emptyList();
-        List<String> routes = new ArrayList<>();
-        for (MethodInput input : missingInputs)
-        {
-            for (String route : resourceSourceCatalog.suggestions(
-                    input.getName(), AccountMode.MAIN, membership, false))
-            {
-                if (!routes.contains(route)) routes.add(route);
-            }
-        }
-        return routes;
-    }
-
     private List<String> sourceRoutes(List<MethodInput> missingInputs,
-            AccountMode mode, Membership membership,
-            boolean justInTime)
+            AccountMode mode, Membership membership)
     {
         if (resourceSourceCatalog == null || missingInputs == null)
             return emptyList();
         List<String> routes = new ArrayList<>();
         for (MethodInput input : missingInputs)
             for (String route : resourceSourceCatalog.suggestions(
-                    input.getName(), mode, membership, justInTime))
+                    input.getName(), mode, membership, false))
                 if (!routes.contains(route)) routes.add(route);
         return routes;
     }
@@ -432,7 +413,8 @@ class AgilityAccessEvaluator
         AgilityCourseDefinition best = null;
         for (AgilityCourseDefinition course : catalog.all())
         {
-            if (course.wilderness || !isVerifiedAvailable(data, course))
+            if (course.wilderness || courseCheck(data, course).getState()
+                    != RequirementState.VERIFIED)
             {
                 continue;
             }
@@ -462,7 +444,7 @@ class AgilityAccessEvaluator
         var account = data == null ? null : data.account();
         if (account == null)
         {
-            return unknown(course, get(1391));
+            return evidence(course, RequirementState.CHECK_NEEDED, get(1391));
         }
 
         var level = account.level(Skill.AGILITY);
@@ -490,8 +472,9 @@ class AgilityAccessEvaluator
         var memory = data.accessMemory();
         if (memory != null && memory.hasObserved(course.observationKey()))
         {
-            return verified(
+            return evidence(
                     course,
+                    RequirementState.VERIFIED,
                     get(2)
             );
         }
@@ -506,8 +489,9 @@ class AgilityAccessEvaluator
 
             if (status == QuestStatus.COMPLETE)
             {
-                return verified(
+                return evidence(
                         course,
+                        RequirementState.VERIFIED,
                         quest + get(3)
                 );
             }
@@ -521,14 +505,16 @@ class AgilityAccessEvaluator
                         quest + get(1690)
                 );
             }
-            return unknown(
+            return evidence(
                     course,
+                    RequirementState.CHECK_NEEDED,
                     get(1691) + quest + get(1393)
             );
         }
 
-        return verified(
+        return evidence(
                 course,
+                RequirementState.VERIFIED,
                 get(4)
         );
     }
@@ -538,33 +524,15 @@ class AgilityAccessEvaluator
         return courseCheck(data, catalog.wildernessCourse());
     }
 
-    private boolean isVerifiedAvailable(
-            GameData data,
-            AgilityCourseDefinition course)
-    {
-        return courseCheck(data, course).getState() == RequirementState.VERIFIED;
-    }
-
-    private EvidenceCheck verified(
+    private EvidenceCheck evidence(
             AgilityCourseDefinition course,
+            RequirementState state,
             String evidence)
     {
         return new EvidenceCheck(
                 "agility:" + course.id,
                 course.getDisplayName(),
-                RequirementState.VERIFIED,
-                evidence
-        );
-    }
-
-    private EvidenceCheck unknown(
-            AgilityCourseDefinition course,
-            String evidence)
-    {
-        return new EvidenceCheck(
-                "agility:" + course.id,
-                course.getDisplayName(),
-                RequirementState.CHECK_NEEDED,
+                state,
                 evidence
         );
     }
@@ -678,7 +646,7 @@ class FarmingAccessEvaluator
 class FarmingRunPlanner
 {
     private final FarmingRunCatalog catalog;
-    private final FarmingSupplyCatalog supplyCatalog;
+    private final SkillSupplyCatalog supplyCatalog;
 
     public GuidanceChecklist build(GameData data, String activityId)
     {
@@ -854,7 +822,7 @@ final class ItemRequirementEvaluator
             return itemClass(expression, data, items, useGroupStorage);
         if (expression.getKind() == ItemRule.Kind.CHECK_NEEDED)
             return new ItemRequirementResult(RequirementState.CHECK_NEEDED,
-                    expression.getCheckAction());
+                    expression.getCheckAction(), emptyList(), true);
 
         List<ItemRequirementResult> results = new ArrayList<>();
         for (ItemRule child : expression.getChildren())
@@ -874,10 +842,14 @@ final class ItemRequirementEvaluator
             // carry the smallest concrete branch into acquisition guidance.
             List<MethodInput> inputs = needsVerification
                     ? emptyList() : bestAlternativeInputs(results);
+            ItemRequirementResult explicit = results.stream()
+                    .filter(result -> result.explicitCheck)
+                    .findFirst().orElse(null);
+            boolean explicitCheck = needsVerification && explicit != null;
             return new ItemRequirementResult(state,
-                    (needsVerification
+                    explicitCheck ? explicit.getAction() : (needsVerification
                             ? get(1320) : "Get one of: ")
-                            + expression.label(), inputs);
+                            + expression.label(), inputs, explicitCheck);
         }
 
         List<String> actions = new ArrayList<>();
@@ -894,7 +866,11 @@ final class ItemRequirementEvaluator
                     && state != RequirementState.BLOCKED)
                 state = RequirementState.CHECK_NEEDED;
         }
-        return new ItemRequirementResult(state, String.join("; ", actions), inputs);
+        boolean explicitCheck = state == RequirementState.CHECK_NEEDED
+                && results.stream().filter(result -> !result.isSatisfied())
+                .allMatch(result -> result.explicitCheck);
+        return new ItemRequirementResult(state, String.join("; ", actions),
+                inputs, explicitCheck);
     }
 
     private ItemRequirementResult item(ItemRule expression,
@@ -902,50 +878,27 @@ final class ItemRequirementEvaluator
             boolean useGroupStorage)
     {
         var names = expression.getItemNames().toArray(new String[0]);
-        int owned;
-        boolean observed;
-        switch (expression.getScope())
-        {
-            case EQUIPPED:
-                owned = items.equippedQuantity(names);
-                observed = data != null && data.equipment() != null;
-                break;
-            case CARRIED:
-                owned = items.inventoryQuantity(names);
-                observed = data != null && data.inventory() != null;
-                break;
-            case CARRIED_OR_EQUIPPED:
-                owned = items.inventoryQuantity(names) + items.equippedQuantity(names);
-                observed = data != null && data.inventory() != null
-                        && data.equipment() != null;
-                break;
-            case OWNED_OR_RETRIEVABLE:
-                owned = items.quantity(names) + items.restrictedQuantity(names);
-                observed = ownershipObserved(data, items, useGroupStorage)
-                        && !isUim(data);
-                break;
-            case IMMEDIATELY_USABLE:
-            default:
-                owned = items.quantity(names);
-                observed = ownershipObserved(data, items, useGroupStorage);
-                break;
-        }
-        if (owned >= expression.quantity)
+        var ownership = observe(expression, data, items, useGroupStorage,
+                () -> items.equippedQuantity(names),
+                () -> items.inventoryQuantity(names),
+                () -> items.quantity(names),
+                () -> items.restrictedQuantity(names));
+        if (ownership.quantity >= expression.quantity)
             return new ItemRequirementResult(RequirementState.VERIFIED, "");
 
-        var shortfall = max(0, expression.quantity - owned);
+        var shortfall = max(0, expression.quantity - ownership.quantity);
         var target = String.join(" or ", expression.getItemNames());
         if (expression.getItemNames().size() > 1) target = "(" + target + ")";
-        String action = (observed ? "Get " : get(1321))
+        String action = (ownership.observed ? "Get " : get(1321))
                 + shortfall + " × " + target;
 
         List<MethodInput> inputs = emptyList();
-        if (observed && expression.getItemNames().size() == 1)
+        if (ownership.observed && expression.getItemNames().size() == 1)
         {
             inputs = singletonList(new MethodInput(
                     expression.getItemNames().get(0), -1, shortfall));
         }
-        return new ItemRequirementResult(observed
+        return new ItemRequirementResult(ownership.observed
                 ? RequirementState.BLOCKED : RequirementState.CHECK_NEEDED,
                 action, inputs);
     }
@@ -964,54 +917,50 @@ final class ItemRequirementEvaluator
             return new ItemRequirementResult(RequirementState.CHECK_NEEDED,
                     get(1692) + expression.label());
 
-        int owned;
-        boolean observed;
-        switch (expression.getScope())
-        {
-            case EQUIPPED:
-                owned = items.equippedQuantityMatching(itemClass,
-                        expression.getExcludedItemNames());
-                observed = data != null && data.equipment() != null;
-                break;
-            case CARRIED:
-                owned = items.inventoryQuantityMatching(itemClass,
-                        expression.getExcludedItemNames());
-                observed = data != null && data.inventory() != null;
-                break;
-            case CARRIED_OR_EQUIPPED:
-                owned = items.inventoryQuantityMatching(itemClass,
-                        expression.getExcludedItemNames())
-                        + items.equippedQuantityMatching(itemClass,
-                                expression.getExcludedItemNames());
-                observed = data != null && data.inventory() != null
-                        && data.equipment() != null;
-                break;
-            case OWNED_OR_RETRIEVABLE:
-                owned = items.quantityMatching(itemClass,
-                        expression.getExcludedItemNames())
-                        + items.restrictedQuantityMatching(itemClass,
-                                expression.getExcludedItemNames());
-                observed = ownershipObserved(data, items, useGroupStorage)
-                        && !isUim(data);
-                break;
-            case IMMEDIATELY_USABLE:
-            default:
-                owned = items.quantityMatching(itemClass,
-                        expression.getExcludedItemNames());
-                observed = ownershipObserved(data, items, useGroupStorage);
-                break;
-        }
-        if (owned >= expression.quantity)
+        var excluded = expression.getExcludedItemNames();
+        var ownership = observe(expression, data, items, useGroupStorage,
+                () -> items.equippedQuantityMatching(itemClass, excluded),
+                () -> items.inventoryQuantityMatching(itemClass, excluded),
+                () -> items.quantityMatching(itemClass, excluded),
+                () -> items.restrictedQuantityMatching(itemClass, excluded));
+        if (ownership.quantity >= expression.quantity)
             return new ItemRequirementResult(RequirementState.VERIFIED, "");
-        var shortfall = max(0, expression.quantity - owned);
+        var shortfall = max(0, expression.quantity - ownership.quantity);
         var target = itemClass.getLabel();
         if (!expression.getExcludedItemNames().isEmpty())
             target += " (excluding " + String.join(" or ",
                     expression.getExcludedItemNames()) + ")";
-        return new ItemRequirementResult(observed
+        return new ItemRequirementResult(ownership.observed
                 ? RequirementState.BLOCKED : RequirementState.CHECK_NEEDED,
-                (observed ? "Get " : get(1321)) + shortfall
+                (ownership.observed ? "Get " : get(1321)) + shortfall
                         + " × " + target);
+    }
+
+    private static Observation observe(ItemRule expression, GameData data,
+            ItemIndex items, boolean useGroupStorage, IntSupplier equipped,
+            IntSupplier carried, IntSupplier usable, IntSupplier restricted)
+    {
+        switch (expression.getScope())
+        {
+            case EQUIPPED:
+                return new Observation(equipped.getAsInt(),
+                        data != null && data.equipment() != null);
+            case CARRIED:
+                return new Observation(carried.getAsInt(),
+                        data != null && data.inventory() != null);
+            case CARRIED_OR_EQUIPPED:
+                return new Observation(carried.getAsInt() + equipped.getAsInt(),
+                        data != null && data.inventory() != null
+                                && data.equipment() != null);
+            case OWNED_OR_RETRIEVABLE:
+                return new Observation(usable.getAsInt() + restricted.getAsInt(),
+                        ownershipObserved(data, items, useGroupStorage)
+                                && !isUim(data));
+            case IMMEDIATELY_USABLE:
+            default:
+                return new Observation(usable.getAsInt(),
+                        ownershipObserved(data, items, useGroupStorage));
+        }
     }
 
     private static ItemRequirementResult freeInventorySlots(
@@ -1062,8 +1011,14 @@ final class ItemRequirementEvaluator
     private static boolean isUim(GameData data)
     {
         return data != null && data.account() != null
-                && AccountMode.fromTypeCode(data.account().modeCode())
-                        == AccountMode.ULTIMATE_IRONMAN;
+                && AccountMode.from(data).isUltimateIronman();
+    }
+
+    @Value
+    private static class Observation
+    {
+        int quantity;
+        boolean observed;
     }
 
 }
@@ -1080,6 +1035,10 @@ final class ItemRequirementEvaluator
 @Singleton
 class OpportunityEngine
 {
+    private static final Safety FARMING_RULE = Safety.skill(false, FARMING);
+    private static final Safety HARMLESS = Safety.harmless(false);
+    private static final Safety IRREVERSIBLE =
+            Safety.potentiallyIrreversible(false);
     private static final Set<String> BIRDHOUSE_SEEDS = new HashSet<>(Arrays.asList(
             "barley seed", get(1883), "asgarnian seed", "jute seed",
             "yanillian seed", "krandorian seed", "wildblood seed", "guam seed",
@@ -1089,14 +1048,8 @@ class OpportunityEngine
             "dwarf weed seed", "torstol seed"));
     private final FarmingAccessCatalog farmingAccessCatalog =
             new FarmingAccessCatalog();
-    private final FarmingSupplyCatalog farmingSupplyCatalog =
-            new FarmingSupplyCatalog();
-
-    public List<Opportunity> evaluate(AccountSnapshot snapshot)
-    {
-        if (snapshot == null) return emptyList();
-        return evaluate(GameData.builder(snapshot).build());
-    }
+    private final SkillSupplyCatalog farmingSupplyCatalog =
+            new SkillSupplyCatalog();
 
     public List<Opportunity> evaluate(GameData data)
     {
@@ -1119,28 +1072,28 @@ class OpportunityEngine
 
             addPreparedTimedOpportunity(opportunities, recurring, now,
                     get(1885), OpportunityType.TREE_RUN,
-                    "Tree run", emptyList());
+                    "Tree run", FARMING_RULE);
             addPreparedTimedOpportunity(opportunities, recurring, now,
                     get(1886), OpportunityType.FARMING_CONTRACT,
-                    get(1887), emptyList());
+                    get(1887), FARMING_RULE);
             addPreparedTimedOpportunity(opportunities, recurring, now,
                     get(1888), OpportunityType.TEARS_OF_GUTHIX,
-                    "Tears of Guthix", emptyList());
+                    "Tears of Guthix", IRREVERSIBLE);
             addPreparedTimedOpportunity(opportunities, recurring, now,
                     get(1889), OpportunityType.KINGDOM,
-                    "Kingdom", emptyList());
+                    "Kingdom", HARMLESS);
             addPreparedTimedOpportunity(opportunities, recurring, now,
                     get(1890), OpportunityType.KINGDOM_APPROVAL,
-                    get(1891), emptyList());
+                    get(1891), HARMLESS);
             addPreparedTimedOpportunity(opportunities, recurring, now,
                     get(1892), OpportunityType.BATTLESTAVES,
-                    get(1522), emptyList());
+                    get(1522), HARMLESS);
             addPreparedTimedOpportunity(opportunities, recurring, now,
                     get(1893), OpportunityType.DYNAMITE,
-                    "Daily dynamite", emptyList());
+                    "Daily dynamite", HARMLESS);
             addPreparedTimedOpportunity(opportunities, recurring, now,
                     get(1894), OpportunityType.DAILY_DIARY_REWARD,
-                    get(1523), emptyList());
+                    get(1523), IRREVERSIBLE);
         }
 
         var clue = data.clue();
@@ -1199,19 +1152,19 @@ class OpportunityEngine
             String id,
             OpportunityType type,
             String title,
-            List<String> preparation)
+            Safety safety)
     {
         if (recurring == null || recurring.readyAt(id) == null) return;
         var ready = recurring.isReadyNow(id, now);
         result.add(new Opportunity(
                 id, type, title, ready,
-                Confidence.VERIFIED, preparation, false, Safety.unknown()));
+                Confidence.VERIFIED, emptyList(), false, safety));
     }
 
     private static void addHerbRunOpportunity(List<Opportunity> result,
             GameData data, RecurringOpportunitySnapshot recurring,
             long now, FarmingAccessCatalog accessCatalog,
-            FarmingSupplyCatalog supplyCatalog)
+            SkillSupplyCatalog supplyCatalog)
     {
         var id = get(1896);
         if (recurring == null || recurring.readyAt(id) == null) return;
@@ -1297,25 +1250,14 @@ class OpportunityEngine
 
 /** Resolves only evidence represented by the current local snapshots. */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class QuestRequirementResolver
 {
     private static final String IMPORTED_ITEM_PREFIX = "Required items:";
-    private final ImportedQuestItemRequirementCatalog importedItems;
+    private final ImportedQuestItemRequirementCatalog importedItems =
+            new ImportedQuestItemRequirementCatalog();
     private final ResourceSourceCatalog resourceSources;
     private final ResourceDependencyResolver resourcePlanner;
-
-    @Inject
-    public QuestRequirementResolver(ResourceSourceCatalog resourceSources,
-            ResourceDependencyResolver resourcePlanner)
-    {
-        this.importedItems = new ImportedQuestItemRequirementCatalog();
-        this.resourceSources = resourceSources == null
-                ? new ResourceSourceCatalog() : resourceSources;
-        this.resourcePlanner = resourcePlanner == null
-                ? new ResourceDependencyResolver(this.resourceSources,
-                        new ResourceDependencyCatalog())
-                : resourcePlanner;
-    }
 
     public QuestResolution resolve(QuestDefinition definition, StrategyContext context)
     {
@@ -1484,7 +1426,11 @@ class QuestRequirementResolver
         Safety safety = Safety.harmless(
                 definition.freeToPlay);
         if (result.missingInputs.isEmpty())
-            return new Preparation(result.getAction(), safety);
+            return result.explicitCheck
+                    ? new Preparation("Verify quest setup: "
+                            + withoutTerminalPeriod(result.getAction()),
+                            result.getAction(), safety)
+                    : new Preparation(result.getAction(), safety);
 
         var first = result.missingInputs.get(0);
         var dependency = dependencyResolution(context, first);
@@ -1508,7 +1454,7 @@ class QuestRequirementResolver
 
         var mode = context.accountMode();
         String action;
-        if (mode == AccountMode.ULTIMATE_IRONMAN)
+        if (mode.isUltimateIronman())
             action = "Acquire " + quantity(first) + " just in time";
         else if (mode.isIronLike())
             action = "Self-source " + quantity(first);
@@ -1517,7 +1463,9 @@ class QuestRequirementResolver
         else
             action = "Acquire " + quantity(first);
 
-        var routes = sourceRoutes(context, first.getName());
+        var routes = resourceSources.suggestions(first.getName(),
+                context.accountMode(), context.data().account().membership(),
+                context.allowsWilderness());
         if (!routes.isEmpty()) action += ": " + routes.get(0);
 
         var detail = new StringBuilder(result.getAction());
@@ -1538,16 +1486,6 @@ class QuestRequirementResolver
             return null;
         return resourcePlanner.resolveKnownShortfall(
                 context, input.getName(), input.quantity);
-    }
-
-    private List<String> sourceRoutes(StrategyContext context, String itemName)
-    {
-        if (context == null || context.data() == null
-                || context.data().account() == null)
-            return emptyList();
-        return resourceSources.suggestions(itemName, context.accountMode(),
-                context.data().account().membership(),
-                context.allowsWilderness());
     }
 
     private static String quantity(MethodInput input)
@@ -1601,6 +1539,7 @@ class QuestRequirementResolver
 }
 
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class RecommendationEngine
 {
     private final TrainingMethodSelector trainingMethodSelector;
@@ -1611,44 +1550,8 @@ class RecommendationEngine
     private final AdaptiveActionSelector actionResolver;
     private final SlayerStrategist slayerStrategist;
 
-    @Inject
-    public RecommendationEngine(
-            TrainingMethodSelector trainingMethodSelector,
-            RecommendationGuidanceService guidanceService,
-            CombatGuidanceService combatGuidanceService,
-            SailingGuidanceService sailingGuidanceService,
-            SkillBreakpointService breakpointService,
-            AdaptiveActionSelector actionResolver,
-            SlayerStrategist slayerStrategist)
-    {
-        this.trainingMethodSelector = trainingMethodSelector;
-        this.guidanceService = guidanceService;
-        this.combatGuidanceService = combatGuidanceService;
-        this.sailingGuidanceService = sailingGuidanceService;
-        this.breakpointService = breakpointService == null
-                ? new SkillBreakpointService() : breakpointService;
-        this.actionResolver = actionResolver == null
-                ? new AdaptiveActionSelector() : actionResolver;
-        this.slayerStrategist = slayerStrategist == null
-                ? new SlayerStrategist() : slayerStrategist;
-    }
-
     /** Full skill candidate pool for the global strategy queue. Do not trim here. */
     public List<Recommendation> recommendAll(
-            GameData data,
-            StrategyMode strategyMode,
-            SessionIntent sessionIntent,
-            boolean useGroupStorage,
-            boolean allowWildernessMethods,
-            GoalType activeGoal,
-            PreferenceProfile preferenceProfile)
-    {
-        return recommendAllInternal(data, strategyMode, sessionIntent,
-                useGroupStorage, allowWildernessMethods, activeGoal,
-                preferenceProfile);
-    }
-
-    private List<Recommendation> recommendAllInternal(
             GameData data,
             StrategyMode strategyMode,
             SessionIntent sessionIntent,
@@ -1681,7 +1584,19 @@ class RecommendationEngine
 
             SkillBreakpoint breakpoint = breakpointService.next(
                     skill, level, context);
-            var target = breakpoint.getLevel();
+            int target = min(breakpoint.getLevel(),
+                    AccountBuildPolicy.maximumRecommendedLevel(
+                            snapshot, skill));
+            if (target < breakpoint.getLevel())
+            {
+                RestrictedBuildSuggestion build =
+                        AccountBuildPolicy.detect(snapshot);
+                breakpoint = new SkillBreakpoint(skill, target,
+                        build.getEvidence(),
+                        SkillBreakpoint.Kind.NEXT_LEVEL_FALLBACK,
+                        "build:" + build.getType().name()
+                                .toLowerCase(Locale.ROOT));
+            }
             TrainingPlan trainingPlan = null;
             Guidance guidance = null;
             TrainingPlan highestRankedPlan = null;
@@ -1826,8 +1741,7 @@ class RequirementEvidenceEngine
 {
     private final FarmingAccessEvaluator farmingAccess;
     private final AgilityAccessEvaluator agilityAccess;
-    private final FarmingSupplyCatalog farmingSupplies;
-    private final RunecraftSupplyCatalog runecraftSupplies;
+    private final SkillSupplyCatalog supplies;
    public List<EvidenceCheck> evaluate(GameData data, TrainingMethod method)
     {
         return evaluate(data, method, false);
@@ -1844,17 +1758,13 @@ class RequirementEvidenceEngine
         if (skill == Skill.AGILITY && agilityAccess != null)
             return agility(data, id);
         if (skill == SAILING) return sailing(data, id, items);
-        if (skill == Skill.RUNECRAFT && runecraftSupplies.supports(id))
+        if (skill == Skill.RUNECRAFT && supplies.altarEntryFor(id) != null)
             return runecraft(id, items);
         if (skill == Skill.MAGIC && (id.equals(get(1625))
                 || id.equals(get(1626))
                 || id.equals(get(1627))
                 || id.equals(get(1628))
                 || id.equals("magic_f2p_curse"))) return magic(data, id, items);
-        if (skill == Skill.COOKING && id.equals(get(1735)))
-            return cookedFish(data, items);
-        if (skill == Skill.COOKING && (id.equals(get(1577))
-                || id.equals("cooking_wines"))) return cooking(data, id, items);
         if (skill == Skill.FISHING)
         {
             var result = fishing(data, id, items);
@@ -2016,37 +1926,6 @@ class RequirementEvidenceEngine
         return result;
     }
 
-    private static List<EvidenceCheck> cookedFish(GameData data,
-            ItemIndex items)
-    {
-        int level = data == null || data.account() == null ? 1
-                : data.account().level(Skill.COOKING);
-        int[] ids = {RAW_SHRIMP, RAW_SARDINE, RAW_HERRING,
-                RAW_TROUT, RAW_PIKE, RAW_SALMON,
-                RAW_TUNA, RAW_LOBSTER, RAW_SWORDFISH};
-        int[] levels = {1, 1, 5, 15, 20, 25, 30, 40, 45};
-        var count = 0;
-        for (int required : levels) if (level >= required) count++;
-        return list(item(items, get(1765), get(1543), 1,
-                Arrays.copyOf(ids, count)));
-    }
-
-    private static List<EvidenceCheck> cooking(GameData data, String id,
-            ItemIndex items)
-    {
-        if (id.equals("cooking_wines")) return list(
-                item(items, get(1766), "Grapes", 1, GRAPES),
-                item(items, get(1767), "Jug of water", 1,
-                        JUG_WATER));
-        var result = cookedFish(data, items);
-        var diaries = data == null ? null : data.diaries();
-        boolean ready = diaries != null
-                && diaries.isTierComplete("Kourend & Kebos", DiaryTier.EASY);
-        result.add(state(get(1768), get(1544), ready,
-                get(616), get(617)));
-        return result;
-    }
-
     private static List<EvidenceCheck> fishing(GameData data, String id,
             ItemIndex items)
     {
@@ -2133,8 +2012,8 @@ class RequirementEvidenceEngine
     private List<EvidenceCheck> runecraft(String id, ItemIndex items)
     {
         List<EvidenceCheck> result = list(items.check(
-                runecraftSupplies.runeEssence()));
-        var entry = runecraftSupplies.altarEntryFor(id);
+                supplies.runeEssence()));
+        var entry = supplies.altarEntryFor(id);
         if (entry != null) result.add(items.check(entry));
         return result;
     }
@@ -2172,19 +2051,19 @@ class RequirementEvidenceEngine
             var watermelon = id.endsWith("watermelons");
             var reachable = farming != null && farming.isPatchReachable("falador");
             EvidenceCheck seeds = items.check(watermelon
-                    ? farmingSupplies.watermelonSeeds()
-                    : farmingSupplies.potatoSeeds());
+                    ? supplies.watermelonSeeds()
+                    : supplies.potatoSeeds());
             List<EvidenceCheck> result = list(state(get(1796),
                     get(1559), reachable, get(640), get(641)), seeds);
             if (watermelon && seeds.getState() != RequirementState.VERIFIED
                     && (account == null || account.level(Skill.THIEVING) < 38))
                 result.add(new EvidenceCheck(get(1797),
                         get(642), RequirementState.BLOCKED, get(643)));
-            result.add(farmingTool(items, farming, farmingSupplies.rake(),
+            result.add(farmingTool(items, farming, supplies.rake(),
                     "rake", get(644)));
-            result.add(farmingTool(items, farming, farmingSupplies.dibber(),
+            result.add(farmingTool(items, farming, supplies.dibber(),
                     "dibber", get(645)));
-            result.add(farmingTool(items, farming, farmingSupplies.spade(),
+            result.add(farmingTool(items, farming, supplies.spade(),
                     "spade", get(647)));
             return result;
         }
@@ -2195,8 +2074,8 @@ class RequirementEvidenceEngine
                     WATERING_CAN_5, WATERING_CAN_6,
                     WATERING_CAN_7, WATERING_CAN_8);
             var water = cans >= 8 || items.quantity(ZEAH_WATERINGCAN) > 0;
-            return list(items.check(farmingSupplies.spade()),
-                    items.check(farmingSupplies.dibber()),
+            return list(items.check(supplies.spade()),
+                    items.check(supplies.dibber()),
                     state(get(1798), get(648), water,
                             get(649), get(650)));
         }
@@ -2210,12 +2089,12 @@ class RequirementEvidenceEngine
                             patch == null ? RequirementState.CHECK_NEEDED
                             : RequirementState.VERIFIED, patch == null
                             ? get(651) : patch + get(652)),
-                    items.check(farmingSupplies.herbSeedsForLevel(level)),
-                    farmingTool(items, farming, farmingSupplies.rake(), "rake",
+                    items.check(supplies.herbSeedsForLevel(level)),
+                    farmingTool(items, farming, supplies.rake(), "rake",
                             get(653)),
-                    farmingTool(items, farming, farmingSupplies.dibber(), "dibber",
+                    farmingTool(items, farming, supplies.dibber(), "dibber",
                             get(654)),
-                    farmingTool(items, farming, farmingSupplies.spade(), "spade",
+                    farmingTool(items, farming, supplies.spade(), "spade",
                             get(655)));
         }
         List<EvidenceCheck> result = new ArrayList<>();
@@ -2308,12 +2187,6 @@ class ResourceDependencyResolver
             ResourceDependencyCatalog catalog)
     {
         this(sources, catalog, DEFAULT_MAX_DEPTH, DEFAULT_MAX_NODES);
-    }
-
-    ResourceDependencyResolver(ResourceSourceCatalog sources,
-            ResourceDependencyCatalog catalog, int maxDepth)
-    {
-        this(sources, catalog, maxDepth, DEFAULT_MAX_NODES);
     }
 
     ResourceDependencyResolver(ResourceSourceCatalog sources,
@@ -2479,7 +2352,7 @@ class ResourceDependencyResolver
                     get(575) + "restricted storage" + get(576));
         if (!items.resourceContainersObserved())
             return new Ownership(usable, Confidence.CHECK_NEEDED,
-                    mode == AccountMode.ULTIMATE_IRONMAN
+                    mode.isUltimateIronman()
                             ? get(580) : get(581));
         return new Ownership(usable, Confidence.CHECK_NEEDED,
                 sourceNote(need, context));
@@ -2489,7 +2362,7 @@ class ResourceDependencyResolver
     {
         var mode = context.accountMode();
         String action = mode.usesGrandExchange() ? get(567)
-                : mode == AccountMode.ULTIMATE_IRONMAN ? get(568)
+                : mode.isUltimateIronman() ? get(568)
                 : mode.isIronLike() ? get(569) : get(570);
         if (sources == null) return action;
         var membership = context.data().account() == null
@@ -2625,6 +2498,7 @@ class ResourceDependencyResolver
 
 /** Top-level strategist coordinator. */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class StrategyEngine
 {
     private final RecommendationEngine recommendationEngine;
@@ -2645,60 +2519,6 @@ class StrategyEngine
             new ActivityStrategyKnowledgeService();
     private static final FarmingAccessCatalog FARMING_ACCESS_CATALOG =
             new FarmingAccessCatalog();
-
-    @Inject
-    public StrategyEngine(
-            RecommendationEngine recommendationEngine,
-            OpportunityEngine opportunityEngine,
-            StrategyCandidateRegistry candidateRegistry,
-            ActionabilityPolicy actionabilityPolicy,
-            RecommendationIntelligenceService intelligenceService,
-            CandidateSafetyPolicy candidateSafetyPolicy,
-            GoalDependencyProvenanceService goalProvenanceService,
-            MethodRecommendationValueService methodValue)
-    {
-        this.recommendationEngine = recommendationEngine;
-        this.opportunityEngine = opportunityEngine;
-        this.candidateRegistry = candidateRegistry;
-        this.actionabilityPolicy = actionabilityPolicy == null
-                ? new ActionabilityPolicy()
-                : actionabilityPolicy;
-        this.intelligenceService = intelligenceService == null
-                ? new RecommendationIntelligenceService()
-                : intelligenceService;
-        this.candidateSafetyPolicy = candidateSafetyPolicy == null
-                ? new CandidateSafetyPolicy() : candidateSafetyPolicy;
-        this.goalProvenanceService = goalProvenanceService == null
-                ? new GoalDependencyProvenanceService() : goalProvenanceService;
-        this.methodValue = methodValue == null
-                ? new MethodRecommendationValueService() : methodValue;
-    }
-
-    public StrategyResult evaluate(
-            GameData data,
-            StrategyMode strategyMode,
-            SessionIntent sessionIntent,
-            PreferenceProfile preferenceProfile)
-    {
-        return evaluate(data, strategyMode, sessionIntent,
-                QuestTolerance.NORMAL, GoalType.MAX,
-                true, false, false, preferenceProfile);
-    }
-
-    public StrategyResult evaluate(
-            GameData data,
-            StrategyMode strategyMode,
-            SessionIntent sessionIntent,
-            QuestTolerance questTolerance,
-            GoalType activeGoal,
-            boolean useGroupStorage,
-            boolean collectionistMode,
-            PreferenceProfile preferenceProfile)
-    {
-        return evaluate(data, strategyMode, sessionIntent, questTolerance,
-                activeGoal, useGroupStorage, collectionistMode, false,
-                preferenceProfile);
-    }
 
     public StrategyResult evaluate(
             GameData data,
@@ -2734,7 +2554,7 @@ class StrategyEngine
                     || context.preferenceProfile().isOnCooldown(
                     opportunity.id)
                     || !candidateSafetyPolicy.isAllowed(
-                    opportunitySafety(opportunity), context)) continue;
+                    opportunity.safetyEvidence, context)) continue;
             opportunities.add(opportunity);
         }
 
@@ -2798,14 +2618,9 @@ class StrategyEngine
             recommendations = singletonList(
                     FallbackRecommendationFactory.forState(data));
         }
-        if (!recommendations.isEmpty())
-        {
-            Set<String> promotedIds = new HashSet<>();
-            for (Recommendation recommendation : recommendations)
-                if (recommendation.id.startsWith("opportunity:"))
-                    promotedIds.add(recommendation.id);
-            opportunities.removeIf(value -> promotedIds.contains(value.id));
-        }
+        for (Recommendation recommendation : recommendations)
+            opportunities.removeIf(value -> recommendation.id.equals(value.id)
+                    || recommendation.id.equals("prepare:" + value.id));
         StrategicPlan plan = strategicPlanService.build(
                 recommendations, context, System.currentTimeMillis());
         return new StrategyResult(recommendations, opportunities, plan);
@@ -2826,21 +2641,38 @@ class StrategyEngine
 
         var setupVerified = opportunity.isSetupVerified();
         if (!setupVerified && opportunity.preparation.isEmpty()) return null;
-        var location = opportunityLocation(opportunity.getType(), context);
-        String action = opportunityAction(opportunity.getType(),
-                opportunity.title);
-        if (location == null || action == null) return null;
+        var type = opportunity.getType();
+        if (type == null) return null;
+        String action;
+        String location;
+        switch (type)
+        {
+            case BIRDHOUSE_RUN:
+                action = get(726);
+                location = get(729);
+                break;
+            case HERB_RUN:
+                action = get(727);
+                location = verifiedHerbPatchRoute(context);
+                break;
+            case BATTLESTAVES:
+                action = get(728);
+                location = get(721);
+                break;
+            default:
+                return null;
+        }
+        if (location == null) return null;
+        var actionable = !setupVerified
+                && ordinary(opportunity, context, location);
         String supplies = setupVerified
                 ? get(720)
                 : get(1490) + String.join(", ", opportunity.preparation) + ".";
         double score = 46.0 + preferences.weightFor(id) * 10.0
                 + preferences.timedScoreAdjustmentFor(id);
-        if (opportunity.getType() == OpportunityType.HERB_RUN
-                || opportunity.getType() == OpportunityType.BIRDHOUSE_RUN
-                || opportunity.getType() == OpportunityType.FARMING_CONTRACT)
-        {
+        if (type == OpportunityType.HERB_RUN
+                || type == OpportunityType.BIRDHOUSE_RUN)
             score += 8.0;
-        }
         Guidance guidance = new Guidance(
                 setupVerified
                         ? action
@@ -2852,47 +2684,31 @@ class StrategyEngine
                         ? get(723)
                         : get(724));
         return new Recommendation(
-                id, opportunity.title,
+                actionable ? "prepare:" + id : id, opportunity.title,
                 get(725),
                 score, null, setupVerified
                         ? Confidence.VERIFIED
                         : Confidence.CHECK_NEEDED,
                 0, 0, guidance,
-                opportunitySafety(opportunity));
+                opportunity.safetyEvidence);
     }
 
-    private static String opportunityAction(
-            OpportunityType type, String title)
+    private static boolean ordinary(
+            Opportunity opportunity, StrategyContext context, String location)
     {
-        if (type == null) return null;
-        switch (type)
-        {
-            case BIRDHOUSE_RUN:
-                return get(726);
-            case HERB_RUN:
-                return get(727);
-            case BATTLESTAVES:
-                return get(728);
-            default:
-                return null;
-        }
-    }
-
-    private static String opportunityLocation(
-            OpportunityType type, StrategyContext context)
-    {
-        if (type == null) return null;
-        switch (type)
-        {
-            case BIRDHOUSE_RUN:
-                return get(729);
-            case HERB_RUN:
-                return verifiedHerbPatchRoute(context);
-            case BATTLESTAVES:
-                return get(721);
-            default:
-                return null;
-        }
+        // Only carried setup is ordinary after hard access, quest and level gates.
+        GameData data = context == null ? null : context.data();
+        var account = data == null ? null : data.account();
+        if (account == null || account.membership() != Membership.P2P)
+            return false;
+        if (opportunity.getType() == OpportunityType.HERB_RUN)
+            return account.level(FARMING) >= 9 && location != null;
+        if (opportunity.getType() != OpportunityType.BIRDHOUSE_RUN)
+            return false;
+        var quests = data.quests();
+        return account.level(HUNTER) >= 5
+                && account.level(CRAFTING) >= 5 && quests != null
+                && quests.statusOf("Bone Voyage") == QuestStatus.COMPLETE;
     }
 
     private static String verifiedHerbPatchRoute(StrategyContext context)
@@ -2911,31 +2727,6 @@ class StrategyEngine
         }
         if (names.isEmpty()) return null;
         return String.join(" -> ", names) + ".";
-    }
-
-    private static Safety opportunitySafety(Opportunity opportunity)
-    {
-        switch (opportunity.getType())
-        {
-            case BIRDHOUSE_RUN:
-                return Safety.skill(false, HUNTER);
-            case HERB_RUN:
-            case TREE_RUN:
-            case FARMING_CONTRACT:
-                return Safety.skill(false, FARMING);
-            case KINGDOM:
-            case KINGDOM_APPROVAL:
-            case BATTLESTAVES:
-            case DYNAMITE:
-                return Safety.harmless(false);
-            case TEARS_OF_GUTHIX:
-            case DAILY_DIARY_REWARD:
-                return Safety.potentiallyIrreversible(false);
-            case CLUE:
-                return opportunity.safetyEvidence;
-            default:
-                return Safety.potentiallyIrreversible(false);
-        }
     }
 
     /**
@@ -3165,22 +2956,10 @@ class UniversalActionRecipeResolver
                 || (membership != Membership.P2P
                 && action.membership != Membership.F2P))
             return unknown(get(901));
-        return recipe(get(901), count, membership == Membership.P2P
-                ? "Pure essence" : "Rune essence", 1);
-    }
-
-    private static UniversalActionRecipe recipe(String setup, int count,
-            Object... items)
-    {
-        if (items.length % 2 != 0) return unknown("Recipe ingredients are unresolved.");
-        String[] names = new String[items.length / 2];
-        int[] units = new int[names.length];
-        for (int i = 0; i < names.length; i++)
-        {
-            names[i] = (String) items[i * 2];
-            units[i] = (Integer) items[i * 2 + 1];
-        }
-        return UniversalActionRecipe.scaled(names, null, units, count, setup);
+        return UniversalActionRecipe.scaled(new String[] {
+                membership == Membership.P2P
+                        ? "Pure essence" : "Rune essence"
+        }, null, new int[] {1}, count, get(901));
     }
 
     private static UniversalActionRecipe none(String setup)

@@ -3,6 +3,8 @@ package compass;
 import java.util.EnumMap;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.runelite.api.Skill;
 import org.junit.Test;
@@ -11,7 +13,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class StrategyCandidateFoundationTest
+public class StrategyCandidateFoundationTest extends CatalogHostTest
 {
     @Test
     public void tierOnlyClueAsksForOneConcreteObservation()
@@ -24,7 +26,7 @@ public class StrategyCandidateFoundationTest
         StrategyContext context = new StrategyContext(
                 data, StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
                 QuestTolerance.NORMAL, GoalType.MAX,
-                false, false, new PreferenceProfile());
+                false, false, false, new PreferenceProfile());
 
         Recommendation candidate = new ClueCandidateProvider()
                 .candidates(context).get(0);
@@ -34,7 +36,7 @@ public class StrategyCandidateFoundationTest
         assertTrue(recommendation.getGuidance().getAction()
                 .contains("Open the clue scroll once"));
         assertEquals(0, recommendation.getCurrentLevel());
-        String compact = Presentation.compactHtml(recommendation);
+        String compact = Presentation.compactHtml(recommendation, null);
         assertTrue(compact.contains("ACTIVITY"));
         assertTrue(compact.contains("DO"));
     }
@@ -63,6 +65,50 @@ public class StrategyCandidateFoundationTest
     }
 
     @Test
+    public void clueOpportunityAndCandidatePreserveSharedAndSpecificSetup()
+    {
+        ClueStepSnapshot step = new ClueStepSnapshot("coordinate step",
+                "Dig on RuneLite's marked coordinate tile.",
+                "RuneLite's marked tile", Collections.singletonList(
+                        "Maple longbow"), true, true,
+                "Saradomin wizard", true, "wilderness stash unit");
+        ClueSnapshot clue = new ClueSnapshot(true, "hard", 1L,
+                Confidence.VERIFIED, step);
+        StrategyContext context = context(clue, AccountMode.MAIN, true);
+
+        Recommendation candidate = new ClueCandidateProvider()
+                .candidates(context).get(0);
+        Opportunity opportunity = new OpportunityEngine()
+                .evaluate(context.data()).stream()
+                .filter(value -> value.getType() == OpportunityType.CLUE)
+                .findFirst().get();
+
+        for (String shared : Arrays.asList(
+                "Maple longbow", "Spade", "Light source"))
+        {
+            assertTrue(candidate.getGuidance().getSupplies().contains(shared));
+            assertTrue(opportunity.getPreparation().contains(shared));
+        }
+        assertTrue(candidate.getGuidance().getSupplies()
+                .contains("Saradomin wizard"));
+        assertTrue(opportunity.getPreparation().stream()
+                .anyMatch(value -> value.contains("Saradomin wizard")));
+        assertTrue(candidate.getGuidance().getNote().contains("STASH"));
+        assertTrue(candidate.getGuidance().getNote().contains("Wilderness"));
+        assertTrue(opportunity.getPreparation().stream()
+                .anyMatch(value -> value.contains("Wilderness")));
+        assertTrue(opportunity.getPreparation().stream()
+                .anyMatch(value -> value.contains("stash unit")));
+        assertEquals("RuneLite's marked tile",
+                candidate.getGuidance().getLocation());
+        assertEquals(Confidence.CHECK_NEEDED, candidate.getConfidence());
+        assertEquals(Safety.BuildEffect.POTENTIALLY_IRREVERSIBLE,
+                candidate.getSafetyEvidence().getBuildEffect());
+        assertEquals(Safety.BuildEffect.POTENTIALLY_IRREVERSIBLE,
+                opportunity.getSafetyEvidence().getBuildEffect());
+    }
+
+    @Test
     public void wildernessStepIsHeldWhenRiskIsDisabled()
     {
         ClueStepSnapshot step = new ClueStepSnapshot("coordinate step",
@@ -78,6 +124,50 @@ public class StrategyCandidateFoundationTest
         assertTrue(candidate.getGuidance().getAction().startsWith("Bank"));
         assertFalse(candidate.getConfidence()
                 == Confidence.VERIFIED);
+    }
+
+    @Test
+    public void wildernessClueHoldRespectsHardcoreAndUimFinalSafety()
+    {
+        ClueStepSnapshot step = new ClueStepSnapshot("coordinate step",
+                "Dig on RuneLite's marked coordinate tile.",
+                "RuneLite's marked tile", Collections.singletonList("Spade"),
+                true, false, "Saradomin wizard", true, null);
+        ClueSnapshot clue = new ClueSnapshot(true, "hard", 1L,
+                Confidence.VERIFIED, step);
+        StrategyEngine engine = TestFixtures.strategyEngine(
+                null, null, null, null, new ActionabilityPolicy());
+
+        StrategyContext hardcore = context(clue,
+                AccountMode.HARDCORE_IRONMAN, true);
+        Recommendation dangerousHold = new ClueCandidateProvider()
+                .candidates(hardcore).get(0);
+        assertEquals("prepare:clue-wilderness-hold", dangerousHold.getId());
+        assertEquals(Safety.BuildEffect.POTENTIALLY_IRREVERSIBLE,
+                dangerousHold.getSafetyEvidence().getBuildEffect());
+        assertTrue(engine.buildPlayerQueue(
+                Collections.singletonList(dangerousHold), hardcore).isEmpty());
+
+        StrategyContext uim = context(clue,
+                AccountMode.ULTIMATE_IRONMAN, false);
+        Recommendation safeHold = new ClueCandidateProvider()
+                .candidates(uim).get(0);
+        assertEquals("prepare:clue-wilderness-hold", safeHold.getId());
+        assertEquals(Confidence.CHECK_NEEDED, safeHold.getConfidence());
+        assertTrue(safeHold.getTitle().startsWith("Hold hard clue"));
+        String guidance = String.join(" ", Arrays.asList(
+                safeHold.getGuidance().getAction(),
+                safeHold.getGuidance().getSupplies(),
+                safeHold.getGuidance().getNote())).toLowerCase(Locale.ROOT);
+        assertTrue(guidance.contains("keep the clue in inventory"));
+        assertFalse(guidance.contains("bank"));
+        assertFalse(guidance.contains("owned"));
+        assertFalse(guidance.contains("available"));
+
+        List<Recommendation> queue = engine.buildPlayerQueue(
+                Collections.singletonList(safeHold), uim);
+        assertEquals(1, queue.size());
+        assertEquals(safeHold.getId(), queue.get(0).getId());
     }
 
     @Test
@@ -101,9 +191,9 @@ public class StrategyCandidateFoundationTest
     private static StrategyContext context(ClueSnapshot clue,
             AccountMode mode, boolean wilderness)
     {
-        AccountSnapshot base = account();
+        AccountSnapshot base = account(70);
         AccountSnapshot selected = new AccountSnapshot("Test", 99L,
-                mode == AccountMode.ULTIMATE_IRONMAN ? 4 : 0, mode.name(),
+                modeCode(mode), mode.name(),
                 Membership.P2P, 1, 1, 0L,
                 base.getSkillLevels(), base.getSkillExperience());
         return new StrategyContext(GameData.builder(selected)
@@ -114,13 +204,25 @@ public class StrategyCandidateFoundationTest
 
     private static AccountSnapshot account()
     {
+        return account(1);
+    }
+
+    private static AccountSnapshot account(int level)
+    {
         Map<Skill, Integer> levels = new EnumMap<>(Skill.class);
         Map<Skill, Integer> xp = new EnumMap<>(Skill.class);
         for (Skill skill : Skill.values())
         {
-            levels.put(skill, 1);
+            levels.put(skill, level);
             xp.put(skill, 0);
         }
         return new AccountSnapshot("Test", 0L, 0, "Main", Membership.P2P, 1, 1, 0L, levels, xp);
+    }
+
+    private static int modeCode(AccountMode mode)
+    {
+        for (int code = 0; code <= 6; code++)
+            if (AccountMode.fromTypeCode(code) == mode) return code;
+        return -1;
     }
 }

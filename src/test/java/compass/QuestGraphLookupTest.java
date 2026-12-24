@@ -5,7 +5,7 @@ import net.runelite.api.Quest;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class QuestGraphLookupTest
+public class QuestGraphLookupTest extends CatalogHostTest
 {
     @Test
     public void normalizationRetainsPunctuationWhitespaceAndUnicodeRules()
@@ -119,6 +119,23 @@ public class QuestGraphLookupTest
         QuestGraphs.collect(catalog, "Root", collected);
         assertEquals(Arrays.asList("Root", "Starter"),
                 new ArrayList<>(collected));
+    }
+
+    @Test
+    public void invalidTraversalInputsFailClosedWithoutMutatingResults()
+    {
+        QuestKnowledgeCatalog catalog = new QuestKnowledgeCatalog();
+        assertNull(QuestGraphs.path(null, "Root", "Target"));
+        assertNull(QuestGraphs.path(catalog, null, null));
+        assertNull(QuestGraphs.path(catalog, " ", "Target"));
+        assertNull(QuestGraphs.path(catalog, "Root", " "));
+
+        Set<String> result = new LinkedHashSet<>(Collections.singleton("Seed"));
+        QuestGraphs.collect(null, "Root", result);
+        QuestGraphs.collect(catalog, null, result);
+        QuestGraphs.collect(catalog, " ", result);
+        QuestGraphs.collect(catalog, "Root", null);
+        assertEquals(Collections.singleton("Seed"), result);
     }
 
     private static QuestStatus scan(QuestSnapshot snapshot, String name)

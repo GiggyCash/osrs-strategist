@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class BoltRecipeTest
+public class BoltRecipeTest extends CatalogHostTest
 {
     private final UniversalActionRecipeResolver resolver = new UniversalActionRecipeResolver();
 
@@ -47,7 +47,8 @@ public class BoltRecipeTest
         for (int mode : new int[] {0, 1, 2})
         {
             GameData data = MethodIntelligenceTest.data(mode, -1, Collections.emptyList(), Collections.emptyList());
-            AdaptiveActionSelector selector = new AdaptiveActionSelector();
+            AdaptiveActionSelector selector =
+                    TestFixtures.adaptiveActionSelector();
             assertNull(selector.select(data, profile, Collections.singletonList(unknown), 80, Membership.P2P, 0, 10000, 1, false));
             assertSame(known, selector.select(data, profile, Arrays.asList(unknown, known), 80, Membership.P2P, 0, 10000, 1, false));
         }

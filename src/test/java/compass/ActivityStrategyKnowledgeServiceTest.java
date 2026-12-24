@@ -12,7 +12,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class ActivityStrategyKnowledgeServiceTest
+public class ActivityStrategyKnowledgeServiceTest extends CatalogHostTest
 {
     private final ActivityStrategyKnowledgeService service =
             new ActivityStrategyKnowledgeService();
@@ -84,7 +84,7 @@ public class ActivityStrategyKnowledgeServiceTest
     {
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false,
+                GoalType.AUTOMATIC, false, false, false,
                 new PreferenceProfile());
     }
 

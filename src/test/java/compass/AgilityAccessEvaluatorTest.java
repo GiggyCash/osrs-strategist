@@ -9,7 +9,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-public class AgilityAccessEvaluatorTest
+public class AgilityAccessEvaluatorTest extends CatalogHostTest
 {
     private final AgilityAccessEvaluator evaluator =
             new AgilityAccessEvaluator(new AgilityCourseCatalog());
@@ -36,6 +36,34 @@ public class AgilityAccessEvaluatorTest
         GameData data = data(45, Collections.emptyMap(), memory);
         assertEquals("Canifis rooftop",
                 evaluator.bestStandardCourse(data).getDisplayName());
+    }
+
+    @Test
+    public void courseEvidencePreservesUnknownBlockedAndVerifiedStates()
+    {
+        AgilityCourseDefinition course = new AgilityCourseDefinition(
+                "gated", "Gated course", 40, 12345,
+                "Access Quest", false);
+
+        assertEquals(RequirementState.CHECK_NEEDED,
+                evaluator.courseCheck(GameData.builder(null).build(), course)
+                        .getState());
+        assertEquals(RequirementState.BLOCKED,
+                evaluator.courseCheck(data(30, Collections.emptyMap(),
+                        Collections.emptyMap()), course).getState());
+        assertEquals(RequirementState.CHECK_NEEDED,
+                evaluator.courseCheck(data(45, Collections.emptyMap(),
+                        Collections.emptyMap()), course).getState());
+
+        Map<String, QuestStatus> quests = new HashMap<>();
+        quests.put("Access Quest", QuestStatus.NOT_STARTED);
+        assertEquals(RequirementState.BLOCKED,
+                evaluator.courseCheck(data(45, quests,
+                        Collections.emptyMap()), course).getState());
+        quests.put("Access Quest", QuestStatus.COMPLETE);
+        assertEquals(RequirementState.VERIFIED,
+                evaluator.courseCheck(data(45, quests,
+                        Collections.emptyMap()), course).getState());
     }
 
     private static GameData data(

@@ -7,10 +7,11 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
-public class MilestoneTrackerTest
+public class MilestoneTrackerTest extends CatalogHostTest
 {
     private final MilestoneTracker tracker = TestFixtures.milestoneTracker();
 
@@ -60,7 +61,7 @@ public class MilestoneTrackerTest
     @Test
     public void createsTrackedCheckpointFromTopRecommendation()
     {
-        Recommendation recommendation = new Recommendation(
+        Recommendation recommendation = TestFixtures.recommendation(
                 "skill:farming",
                 "Train Farming to 10",
                 "Useful progression.",
@@ -80,6 +81,33 @@ public class MilestoneTrackerTest
         assertEquals("skill:farming", tracked.getActivityId());
         assertEquals(Skill.FARMING, tracked.getSkill());
         assertEquals(10, tracked.getTargetLevel());
+    }
+
+    @Test
+    public void corruptPersistedCheckpointFailsClosedAndIsReplaceable()
+    {
+        TrackedMilestone invalidLevels = new TrackedMilestone(
+                "skill:farming", "Train Farming", Skill.FARMING.name(),
+                10, 10, false);
+        TrackedMilestone mismatchedIdentity = new TrackedMilestone(
+                "skill:mining", "Train Farming", Skill.FARMING.name(),
+                1, 10, false);
+        TrackedMilestone blankTitle = new TrackedMilestone(
+                "skill:farming", " ", Skill.FARMING.name(),
+                1, 10, false);
+        TrackedMilestone valid = new TrackedMilestone(
+                "skill:farming", "Train Farming", Skill.FARMING.name(),
+                1, 10, false);
+
+        assertNull(tracker.detectCompletion(invalidLevels,
+                accountWithFarming(10)));
+        assertNull(tracker.detectCompletion(mismatchedIdentity,
+                accountWithFarming(10)));
+        assertNull(tracker.detectCompletion(blankTitle,
+                accountWithFarming(10)));
+        assertFalse(tracker.sameCheckpoint(invalidLevels, valid));
+        assertFalse(tracker.sameCheckpoint(mismatchedIdentity, valid));
+        assertFalse(tracker.sameCheckpoint(blankTitle, valid));
     }
 
     private static AccountSnapshot accountWithFarming(int farmingLevel)

@@ -15,7 +15,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class VariableMethodGuidanceServiceTest
+public class VariableMethodGuidanceServiceTest extends CatalogHostTest
 {
     private final VariableMethodGuidanceService service =
             new VariableMethodGuidanceService();
@@ -263,7 +263,7 @@ public class VariableMethodGuidanceServiceTest
 
     private static TrainingPlan plan(String id, Skill skill)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 id,
                 skill,
                 1,

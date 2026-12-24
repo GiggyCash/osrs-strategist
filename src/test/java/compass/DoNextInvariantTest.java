@@ -16,7 +16,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class DoNextInvariantTest
+public class DoNextInvariantTest extends CatalogHostTest
 {
     @Test
     public void normalAndEveryNegativeFeedbackActionHaveImmediateDoNext()
@@ -49,7 +49,7 @@ public class DoNextInvariantTest
         Recommendation result = evaluate(engine(first, second), observedData(),
                 preferences);
         assertTrue(FallbackRecommendationFactory.isFallback(result));
-        assertFalse(Presentation.compactText(result).trim().isEmpty());
+        assertFalse(Presentation.compactText(result, null).trim().isEmpty());
     }
 
     @Test
@@ -78,6 +78,7 @@ public class DoNextInvariantTest
 
         StrategyResult unavailable = engine().evaluate(null,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
+                QuestTolerance.NORMAL, GoalType.MAX, true, false, false,
                 new PreferenceProfile());
         assertEquals("fallback:login",
                 unavailable.getRecommendations().get(0).getId());
@@ -96,7 +97,7 @@ public class DoNextInvariantTest
 
         Recommendation result = evaluate(engine(vague), observedData(),
                 new PreferenceProfile());
-        String playerText = (Presentation.compactText(result)
+        String playerText = (Presentation.compactText(result, null)
                 + " " + result.getReason() + " "
                 + result.getGuidance().getNote()).toLowerCase();
         assertEquals("fallback:starter-pickaxe", result.getId());
@@ -112,7 +113,9 @@ public class DoNextInvariantTest
     @Test
     public void sidebarNeverRendersBlankWhenGivenEmptyOrNullQueue()
     {
-        OsrsStrategistPanel panel = new OsrsStrategistPanel((id, action) -> { }, null);
+        OsrsStrategistPanel panel = new OsrsStrategistPanel(
+                (id, action) -> { }, null, recommendation -> { },
+                () -> { }, () -> { }, "", value -> { });
         panel.updateRecommendations(Collections.emptyList());
         assertTrue(allText(panel).contains("Log in to continue"));
         panel.updateRecommendations(null);
@@ -141,7 +144,7 @@ public class DoNextInvariantTest
             assertFalse(FallbackRecommendationFactory.isFallback(before));
             preferences.apply(before.getId(), actions[i % actions.length]);
             Recommendation after = evaluate(engine, observedData(), preferences);
-            assertFalse(Presentation.compactText(after).trim().isEmpty());
+            assertFalse(Presentation.compactText(after, null).trim().isEmpty());
             assertFalse(before.getId().equals(after.getId()));
         }
         assertTrue(FallbackRecommendationFactory.isFallback(
@@ -176,7 +179,7 @@ public class DoNextInvariantTest
         Recommendation uimFallback = evaluate(engine(), uim,
                 new PreferenceProfile());
         assertEquals("fallback:starter-pickaxe", uimFallback.getId());
-        assertFalse(Presentation.compactText(uimFallback)
+        assertFalse(Presentation.compactText(uimFallback, null)
                 .toLowerCase().contains("open your bank"));
     }
 
@@ -196,7 +199,7 @@ public class DoNextInvariantTest
             Recommendation result = evaluate(engine(membersOnly), data,
                     new PreferenceProfile());
             assertTrue(FallbackRecommendationFactory.isFallback(result));
-            assertFalse(Presentation.compactText(result).trim().isEmpty());
+            assertFalse(Presentation.compactText(result, null).trim().isEmpty());
         }
     }
 
@@ -204,7 +207,9 @@ public class DoNextInvariantTest
     {
         RecommendationEngine recommendations = new RecommendationEngine((TrainingMethodSelector) null,
                 TestFixtures.recommendationGuidanceService(),
-                null, null, null, null, null)
+                null, null, TestFixtures.skillBreakpointService(),
+                TestFixtures.adaptiveActionSelector(),
+                TestFixtures.slayerStrategist())
         {
             @Override
             public List<Recommendation> recommendAll(GameData data,
@@ -220,7 +225,7 @@ public class DoNextInvariantTest
         };
         return TestFixtures.strategyEngine(recommendations, null, null, null,
                 new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
     }
 
     private static Recommendation evaluate(StrategyEngine engine,
@@ -228,6 +233,7 @@ public class DoNextInvariantTest
     {
         List<Recommendation> recommendations = engine.evaluate(data,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
+                QuestTolerance.NORMAL, GoalType.MAX, true, false, false,
                 preferences).getRecommendations();
         assertFalse(recommendations.isEmpty());
         return recommendations.get(0);

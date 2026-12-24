@@ -8,7 +8,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-public class TrainingMethodSelectorEvidenceTest
+public class TrainingMethodSelectorEvidenceTest extends CatalogHostTest
 {
     @Test
     public void blockedHighScoreMethodFallsBackToUsableAlternative()
@@ -25,7 +25,7 @@ public class TrainingMethodSelectorEvidenceTest
             }
         };
 
-        RequirementEvidenceEngine evidence = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog())
+        RequirementEvidenceEngine evidence = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new SkillSupplyCatalog())
         {
             @Override
             public List<EvidenceCheck> evaluate(
@@ -56,7 +56,7 @@ public class TrainingMethodSelectorEvidenceTest
         };
 
         TrainingMethodSelector selector =
-                new TrainingMethodSelector(database, evidence, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
+                TestFixtures.trainingMethodSelector(database, evidence, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
 
         TrainingPlan plan = selector.select(
                 null,
@@ -86,7 +86,7 @@ public class TrainingMethodSelectorEvidenceTest
                 return Arrays.asList(unknownFast, usableSlower);
             }
         };
-        RequirementEvidenceEngine evidence = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog())
+        RequirementEvidenceEngine evidence = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new SkillSupplyCatalog())
         {
             @Override
             public List<EvidenceCheck> evaluate(
@@ -106,7 +106,7 @@ public class TrainingMethodSelectorEvidenceTest
             }
         };
 
-        TrainingPlan plan = new TrainingMethodSelector(database, evidence, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService())
+        TrainingPlan plan = TestFixtures.trainingMethodSelector(database, evidence, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService())
                 .select(null, Skill.MINING, 50, StrategyMode.BALANCED,
                         SessionIntent.PICK_FOR_ME);
 
@@ -126,7 +126,7 @@ public class TrainingMethodSelectorEvidenceTest
                 return Arrays.asList(oneCheck, threeChecks);
             }
         };
-        RequirementEvidenceEngine evidence = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new FarmingSupplyCatalog(), new RunecraftSupplyCatalog())
+        RequirementEvidenceEngine evidence = new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()), null, new SkillSupplyCatalog())
         {
             @Override
             public List<EvidenceCheck> evaluate(
@@ -141,7 +141,7 @@ public class TrainingMethodSelectorEvidenceTest
             }
         };
 
-        TrainingPlan plan = new TrainingMethodSelector(database, evidence, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService())
+        TrainingPlan plan = TestFixtures.trainingMethodSelector(database, evidence, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService())
                 .select(null, Skill.MINING, 50, StrategyMode.BALANCED,
                         SessionIntent.PICK_FOR_ME);
 
@@ -150,7 +150,7 @@ public class TrainingMethodSelectorEvidenceTest
 
     private static TrainingMethod method(String id, double score)
     {
-        return new TrainingMethod(
+        return TestFixtures.trainingMethod(
                 id,
                 Skill.MINING,
                 1,

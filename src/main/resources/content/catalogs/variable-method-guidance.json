@@ -232,6 +232,7 @@
     "supplies": "Each successful chair uses two planks and at least two steel nails. Bring extra steel nails for bends, plus a hammer and saw. {observed}",
     "location": "The chair space in a parlour inside your player-owned house.",
     "note": "Nails can bend, so Compass does not fabricate an exact nail total. Steel nails or better reduce bending; switch to oak furniture at level 15 to stop consuming nails.",
+    "observedBySource": true,
     "observed": ["Plank", "Steel nails", "Hammer", "Saw"]
   },
   {

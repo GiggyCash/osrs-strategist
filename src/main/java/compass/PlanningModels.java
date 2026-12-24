@@ -10,7 +10,7 @@ import net.runelite.api.*;
 
 /** Typed prerequisite in a resource acquisition route. */
 @Getter
-@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class DependencyRequirement
 {
     public enum Kind { RESOURCE, QUEST, SKILL, GEAR }
@@ -21,38 +21,6 @@ final class DependencyRequirement
     final ResourceNeed resource;
     final Skill skill;
     final int level;
-
-
-    public static DependencyRequirement resource(ResourceNeed need)
-    {
-        return new DependencyRequirement("resource:" + need.itemId,
-                need.itemName, Kind.RESOURCE, need, null, 0);
-    }
-
-    public static DependencyRequirement quest(String name)
-    {
-        return new DependencyRequirement("quest:" + normalize(name), name,
-                Kind.QUEST, null, null, 0);
-    }
-
-    public static DependencyRequirement skill(Skill skill, int level)
-    {
-        return new DependencyRequirement("skill:" + skill.name().toLowerCase(),
-                skill.getName() + " " + level, Kind.SKILL, null, skill, level);
-    }
-
-    public static DependencyRequirement gear(String name)
-    {
-        return new DependencyRequirement("gear:" + normalize(name), name,
-                Kind.GEAR, null, null, 0);
-    }
-
-
-    private static String normalize(String value)
-    {
-        return value == null ? "unknown" : value.toLowerCase()
-                .replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
-    }
 }
 
 /** Finite traversal result with explicit termination diagnostics. */
@@ -213,19 +181,27 @@ final class ItemRequirementResult
     final RequirementState state;
     final String action;
     final List<MethodInput> missingInputs;
+    final boolean explicitCheck;
 
     public ItemRequirementResult(RequirementState state, String action)
     {
-        this(state, action, emptyList());
+        this(state, action, emptyList(), false);
     }
 
     public ItemRequirementResult(RequirementState state, String action,
             List<MethodInput> missingInputs)
     {
+        this(state, action, missingInputs, false);
+    }
+
+    ItemRequirementResult(RequirementState state, String action,
+            List<MethodInput> missingInputs, boolean explicitCheck)
+    {
         this.state = state;
         this.action = action == null ? "" : action;
         this.missingInputs = unmodifiableList(missingInputs == null
                 ? new ArrayList<>() : new ArrayList<>(missingInputs));
+        this.explicitCheck = explicitCheck;
     }
 
     /** Exact, evidence-backed shortfalls only. Unknown storage never appears here. */
@@ -524,8 +500,7 @@ final class StrategicPlan
         this(goal,
                 account == null ? 0L : account.accountHash,
                 account == null ? "" : account.playerName,
-                account == null ? AccountMode.UNKNOWN
-                        : AccountMode.fromTypeCode(account.modeCode()),
+                AccountMode.from(account),
                 account == null ? Membership.UNKNOWN
                         : account.membership(),
                 steps, currentIndex, createdAtMillis);

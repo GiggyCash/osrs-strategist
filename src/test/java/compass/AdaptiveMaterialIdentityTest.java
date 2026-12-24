@@ -5,9 +5,10 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class AdaptiveMaterialIdentityTest
+public class AdaptiveMaterialIdentityTest extends CatalogHostTest
 {
-    private final AdaptiveActionSelector selector = new AdaptiveActionSelector();
+    private final AdaptiveActionSelector selector =
+            TestFixtures.adaptiveActionSelector();
     private final MethodProfile profile = new MethodExecutionProfileCatalog().forMethod("crafting_gems");
     private final ActionDef sapphire = action("Sapphire", 50);
     private final ActionDef onyx = action("Onyx", 167.5f);

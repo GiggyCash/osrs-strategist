@@ -9,7 +9,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /** Regression coverage for the production primary-sidebar presentation path. */
-public class PrimarySidebarMethodPresentationTest
+public class PrimarySidebarMethodPresentationTest extends CatalogHostTest
 {
     private static final String METHOD = "Cook carried fish without banking";
 
@@ -27,7 +27,7 @@ public class PrimarySidebarMethodPresentationTest
         OsrsStrategistPanel panel = panel();
         SidebarAccessibility.apply(panel, SidebarTextSize.STANDARD);
         panel.updateAccount("Live UIM", "Ultimate Ironman",
-                Membership.F2P, 500);
+                Membership.F2P.getDisplayName(), 500);
         panel.updateGoal(GoalType.AUTOMATIC);
         panel.updateStrategy(StrategyMode.EFFICIENT,
                 SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL);
@@ -38,7 +38,7 @@ public class PrimarySidebarMethodPresentationTest
         // The normal login/account initialization calls must not replace the
         // already resolved primary card with an empty-height rendering.
         panel.updateAccount("Live UIM", "Ultimate Ironman",
-                Membership.F2P, 500);
+                Membership.F2P.getDisplayName(), 500);
         panel.updateGoal(GoalType.AUTOMATIC);
         assertSidebarMatchesChecklist(panel, checklist);
 
@@ -77,7 +77,7 @@ public class PrimarySidebarMethodPresentationTest
 
     private static Recommendation cookingRecommendation()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "cooking_f2p_uim_carried",
                 Skill.COOKING,
                 1,

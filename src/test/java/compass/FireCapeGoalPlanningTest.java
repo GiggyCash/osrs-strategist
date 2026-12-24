@@ -13,7 +13,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-public class FireCapeGoalPlanningTest
+public class FireCapeGoalPlanningTest extends CatalogHostTest
 {
     private final PvmCandidateProvider provider = new PvmCandidateProvider();
 
@@ -76,7 +76,7 @@ public class FireCapeGoalPlanningTest
     {
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.LONG_SESSION, QuestTolerance.NORMAL, goal,
-                false, false, new PreferenceProfile());
+                false, false, false, new PreferenceProfile());
     }
 
     private static GameData data(int type,

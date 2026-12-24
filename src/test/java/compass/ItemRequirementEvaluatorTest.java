@@ -8,16 +8,17 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class ItemRequirementEvaluatorTest
+public class ItemRequirementEvaluatorTest extends CatalogHostTest
 {
     private final ItemRequirementEvaluator evaluator = new ItemRequirementEvaluator();
 
     @Test
     public void allOfAndSubstitutesUseObservedEvidence()
     {
-        ItemRule requirement = ItemRule.allOf(
+        ItemRule requirement = TestFixtures.allOf(
                 ItemRule.item("Spade", 1,
                         ItemRequirementScope.IMMEDIATELY_USABLE),
                 ItemRule.item("Bronze axe", 1,
@@ -31,7 +32,7 @@ public class ItemRequirementEvaluatorTest
     @Test
     public void anyOfProducesOneConcreteBranch()
     {
-        ItemRule requirement = ItemRule.anyOf(
+        ItemRule requirement = TestFixtures.anyOf(
                 ItemRule.item("Sapphire lantern", 1,
                         ItemRequirementScope.CARRIED),
                 ItemRule.item("Emerald lantern", 1,
@@ -172,6 +173,51 @@ public class ItemRequirementEvaluatorTest
     }
 
     @Test
+    public void namedAndClassRequirementsShareEveryOwnershipScope()
+    {
+        GameData carried = bundle(0)
+                .inventory(new ItemsState(Collections.singletonList(
+                        item("Dragon axe", 1))))
+                .equipment(new ItemsState(Collections.emptyList())).build();
+        assertSameScopeState(ItemRequirementScope.CARRIED, 1, carried, false);
+
+        GameData equipped = bundle(0)
+                .inventory(new ItemsState(Collections.emptyList()))
+                .equipment(new ItemsState(Collections.singletonList(
+                        item("Dragon axe", 1)))).build();
+        assertSameScopeState(ItemRequirementScope.EQUIPPED, 1, equipped, false);
+
+        GameData split = bundle(0)
+                .inventory(new ItemsState(Collections.singletonList(
+                        item("Dragon axe", 1))))
+                .equipment(new ItemsState(Collections.singletonList(
+                        item("Dragon axe", 1)))).build();
+        assertSameScopeState(ItemRequirementScope.CARRIED_OR_EQUIPPED,
+                2, split, false);
+
+        GameData banked = bundle(0)
+                .inventory(new ItemsState(Collections.emptyList()))
+                .equipment(new ItemsState(Collections.emptyList()))
+                .bank(new ItemsState(Collections.singletonList(
+                        item("Dragon axe", 1)), 1L)).build();
+        assertSameScopeState(ItemRequirementScope.IMMEDIATELY_USABLE,
+                1, banked, false);
+
+        Map<StorageKind, Capability> states = new EnumMap<>(StorageKind.class);
+        states.put(StorageKind.LOOTING_BAG, Capability.VERIFIED);
+        Map<StorageKind, java.util.List<ItemState>> contents =
+                new EnumMap<>(StorageKind.class);
+        contents.put(StorageKind.LOOTING_BAG,
+                Collections.singletonList(item("Dragon axe", 1)));
+        GameData retrievable = bundle(2)
+                .inventory(new ItemsState(Collections.emptyList()))
+                .equipment(new ItemsState(Collections.emptyList()))
+                .storage(new StorageSnapshot(states, contents)).build();
+        assertSameScopeState(ItemRequirementScope.OWNED_OR_RETRIEVABLE,
+                1, retrievable, false);
+    }
+
+    @Test
     public void mechanicalClassStaysExplicitCheckNeeded()
     {
         ItemRule light = ItemRule.itemClass(
@@ -196,6 +242,22 @@ public class ItemRequirementEvaluatorTest
         assertEquals(RequirementState.CHECK_NEEDED, result.getState());
         assertEquals("Check the route-specific item requirement",
                 result.getAction());
+        assertTrue(result.isExplicitCheck());
+    }
+
+    @Test
+    public void unknownOwnershipPreventsCompositeFromBecomingExplicitCheck()
+    {
+        ItemRule requirement = TestFixtures.allOf(
+                ItemRule.checkNeeded("Confirm the reviewed setup"),
+                ItemRule.item("Rope", 1,
+                        ItemRequirementScope.IMMEDIATELY_USABLE));
+        ItemRequirementResult result = evaluator.evaluate(requirement,
+                bundle(0).inventory(new ItemsState(Collections.emptyList()))
+                        .build(), false);
+
+        assertEquals(RequirementState.CHECK_NEEDED, result.getState());
+        assertFalse(result.isExplicitCheck());
     }
 
     @Test
@@ -226,6 +288,18 @@ public class ItemRequirementEvaluatorTest
         EnumMap<Skill, Integer> xp = new EnumMap<>(Skill.class);
         for (Skill skill : Skill.values()) { levels.put(skill, 99); xp.put(skill, 0); }
         return GameData.builder(new AccountSnapshot("Player", 0L, type, "test", Membership.P2P, 0, 2277, 0, levels, xp));
+    }
+
+    private void assertSameScopeState(ItemRequirementScope scope, int quantity,
+            GameData data, boolean useGroupStorage)
+    {
+        ItemRequirementResult named = evaluator.evaluate(ItemRule.item(
+                "Dragon axe", quantity, scope), data, useGroupStorage);
+        ItemRequirementResult itemClass = evaluator.evaluate(ItemRule.itemClass(
+                ItemRequirementClass.AXE, quantity, scope), data,
+                useGroupStorage);
+        assertEquals(RequirementState.VERIFIED, named.getState());
+        assertEquals(named.getState(), itemClass.getState());
     }
 
     private static ItemState item(String name, int quantity)

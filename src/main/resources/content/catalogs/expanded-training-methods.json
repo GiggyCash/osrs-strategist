@@ -871,6 +871,7 @@
   {
     "method": {
       "id": "prayer_f2p_bones",
+      "conventionalBankLoop": true,
       "skill": "PRAYER",
       "minLevel": 1,
       "maxLevel": 99,
@@ -1461,6 +1462,7 @@
   {
     "method": {
       "id": "cooking_f2p_fish",
+      "conventionalBankLoop": true,
       "skill": "COOKING",
       "minLevel": 1,
       "maxLevel": 99,
@@ -1495,6 +1497,7 @@
   {
     "method": {
       "id": "cooking_wines",
+      "conventionalBankLoop": true,
       "skill": "COOKING",
       "minLevel": 35,
       "maxLevel": 99,
@@ -1529,6 +1532,7 @@
   {
     "method": {
       "id": "cooking_hosidius",
+      "conventionalBankLoop": true,
       "skill": "COOKING",
       "minLevel": 1,
       "maxLevel": 99,
@@ -1664,6 +1668,7 @@
   {
     "method": {
       "id": "woodcutting_draynor_oaks",
+      "conventionalBankLoop": true,
       "skill": "WOODCUTTING",
       "minLevel": 15,
       "maxLevel": 29,
@@ -1696,6 +1701,7 @@
   {
     "method": {
       "id": "woodcutting_f2p_willows",
+      "conventionalBankLoop": true,
       "skill": "WOODCUTTING",
       "minLevel": 30,
       "maxLevel": 99,
@@ -1928,6 +1934,7 @@
   {
     "method": {
       "id": "fletching_bows",
+      "conventionalBankLoop": true,
       "skill": "FLETCHING",
       "minLevel": 5,
       "maxLevel": 99,
@@ -2166,6 +2173,7 @@
   {
     "method": {
       "id": "fishing_karambwan",
+      "conventionalBankLoop": true,
       "skill": "FISHING",
       "minLevel": 65,
       "maxLevel": 99,
@@ -2512,6 +2520,7 @@
   {
     "method": {
       "id": "firemaking_f2p_logs",
+      "conventionalBankLoop": true,
       "skill": "FIREMAKING",
       "minLevel": 1,
       "maxLevel": 99,
@@ -2717,6 +2726,7 @@
   {
     "method": {
       "id": "crafting_gems",
+      "conventionalBankLoop": true,
       "skill": "CRAFTING",
       "minLevel": 20,
       "maxLevel": 99,
@@ -2785,6 +2795,7 @@
   {
     "method": {
       "id": "crafting_dhide",
+      "conventionalBankLoop": true,
       "skill": "CRAFTING",
       "minLevel": 63,
       "maxLevel": 99,
@@ -2854,6 +2865,7 @@
   {
     "method": {
       "id": "smithing_f2p_platebodies",
+      "conventionalBankLoop": true,
       "skill": "SMITHING",
       "minLevel": 48,
       "maxLevel": 99,
@@ -3126,6 +3138,7 @@
   {
     "method": {
       "id": "mining_mlm",
+      "conventionalBankLoop": true,
       "skill": "MINING",
       "minLevel": 30,
       "maxLevel": 99,
@@ -3431,6 +3444,7 @@
   {
     "method": {
       "id": "herblore_low_potions",
+      "conventionalBankLoop": true,
       "skill": "HERBLORE",
       "minLevel": 3,
       "maxLevel": 37,
@@ -3905,6 +3919,7 @@
   {
     "method": {
       "id": "thieving_lumbridge_people",
+      "conventionalBankLoop": true,
       "skill": "THIEVING",
       "minLevel": 1,
       "maxLevel": 24,
@@ -4035,6 +4050,7 @@
   {
     "method": {
       "id": "thieving_ardy_knights",
+      "conventionalBankLoop": true,
       "skill": "THIEVING",
       "minLevel": 55,
       "maxLevel": 99,
@@ -4207,6 +4223,7 @@
   {
     "method": {
       "id": "thieving_vyres",
+      "conventionalBankLoop": true,
       "skill": "THIEVING",
       "minLevel": 82,
       "maxLevel": 99,
@@ -4930,6 +4947,7 @@
   {
     "method": {
       "id": "runecraft_f2p_body",
+      "conventionalBankLoop": true,
       "skill": "RUNECRAFT",
       "minLevel": 20,
       "maxLevel": 99,

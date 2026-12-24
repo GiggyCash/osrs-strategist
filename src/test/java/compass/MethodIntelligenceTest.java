@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class MethodIntelligenceTest
+public class MethodIntelligenceTest extends CatalogHostTest
 {
     private final MethodIntelligenceCatalog catalog = new MethodIntelligenceCatalog();
 
@@ -67,33 +67,39 @@ public class MethodIntelligenceTest
     public void fullInventoryCanProcessConsumedInputsButCannotInventOutputSpace()
     {
         ItemsState fullFish = new ItemsState(carried(331, "Raw salmon", 28), true);
-        assertEquals(RequirementState.VERIFIED, MethodCapacity.evaluate(fullFish, catalog.recipe("salmon"), 28).working);
+        assertEquals(RequirementState.VERIFIED, MethodCapacity.evaluate(
+                fullFish, null, catalog.recipe("salmon"), 28).working);
         MethodIntelligenceCatalog.Recipe expanding = catalog.recipe("salmon");
         expanding.outputsPerAction = 2;
-        assertEquals(RequirementState.BLOCKED, MethodCapacity.evaluate(fullFish, expanding, 4).working);
+        assertEquals(RequirementState.BLOCKED,
+                MethodCapacity.evaluate(fullFish, null, expanding, 4).working);
         MethodIntelligenceCatalog.Recipe stacked = catalog.recipe("wine");
         stacked.inputs = Collections.singletonList(stacked.inputs.get(0));
         stacked.inputs.get(0).stackable = true;
         List<ItemState> packed = carried(9000, "Protected setup", 27);
         packed.add(new ItemState(1987, "Synthetic stackable input", 100));
         assertEquals(RequirementState.BLOCKED,
-                MethodCapacity.evaluate(new ItemsState(packed, true), stacked, 4).hard);
+                MethodCapacity.evaluate(new ItemsState(packed, true), null,
+                        stacked, 4).hard);
     }
 
     @Test
     public void hardWorkingAndEfficientCapacityStayDistinct()
     {
-        MethodCapacity capacity = MethodCapacity.evaluate(new ItemsState(carried(9000, "Protected setup", 27), true),
-                catalog.recipe("salmon"), 4);
+        MethodCapacity capacity = MethodCapacity.evaluate(
+                new ItemsState(carried(9000, "Protected setup", 27), true),
+                null, catalog.recipe("salmon"), 4);
         assertEquals(RequirementState.VERIFIED, capacity.hard);
         assertEquals(RequirementState.BLOCKED, capacity.working);
         assertEquals(RequirementState.BLOCKED, capacity.efficient);
         assertEquals(RequirementState.CHECK_NEEDED,
-                MethodCapacity.evaluate(ItemsState.unknown(), catalog.recipe("salmon"), 4).hard);
+                MethodCapacity.evaluate(ItemsState.unknown(), null,
+                        catalog.recipe("salmon"), 4).hard);
         List<ItemState> wine = carried(1987, "Grapes", 14);
         wine.addAll(carried(1937, "Jug of water", 14));
         assertEquals(RequirementState.VERIFIED,
-                MethodCapacity.evaluate(new ItemsState(wine, true), catalog.recipe("wine"), 14).working);
+                MethodCapacity.evaluate(new ItemsState(wine, true), null,
+                        catalog.recipe("wine"), 14).working);
     }
 
     @Test
@@ -116,8 +122,10 @@ public class MethodIntelligenceTest
                     .equipment(new ItemsState(empty(), true))
                     .groupStorage(new ItemsState(true, Collections.singletonList(new ItemState(331, "Raw salmon", 4)),
                             System.currentTimeMillis() + offset)).build();
-            assertEquals(offset == 0, service.evaluate(data, needs, true, true, false).feasible());
-            assertFalse(service.evaluate(data, needs, false, true, false).feasible());
+            assertEquals(offset == 0, service.evaluate(data, needs, true, true,
+                    false, Collections.emptySet()).feasible());
+            assertFalse(service.evaluate(data, needs, false, true, false,
+                    Collections.emptySet()).feasible());
         }
     }
 
@@ -155,9 +163,9 @@ public class MethodIntelligenceTest
 
     private TrainingMethodSelector selector(AccountResourcePlanner resources)
     {
-        return new TrainingMethodSelector(new TrainingMethodCatalog(),
+        return TestFixtures.trainingMethodSelector(new TrainingMethodCatalog(),
                 new RequirementEvidenceEngine(new FarmingAccessEvaluator(new FarmingAccessCatalog()),
-                        new AgilityAccessEvaluator(new AgilityCourseCatalog()), new FarmingSupplyCatalog(), new RunecraftSupplyCatalog()),
+                        new AgilityAccessEvaluator(new AgilityCourseCatalog()), new SkillSupplyCatalog()),
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService(),
                 new MethodReadinessService(catalog, new MethodPreparationService(resources)));
     }

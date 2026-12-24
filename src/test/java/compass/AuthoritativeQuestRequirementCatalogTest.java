@@ -13,7 +13,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-public class AuthoritativeQuestRequirementCatalogTest
+public class AuthoritativeQuestRequirementCatalogTest extends CatalogHostTest
 {
     @Test
     public void everyCurrentRuneLiteQuestHasStructuredPlannerData()
@@ -22,6 +22,131 @@ public class AuthoritativeQuestRequirementCatalogTest
         assertEquals(Quest.values().length, catalog.all().size());
         for (Quest quest : Quest.values())
             assertNotNull(quest.getName(), catalog.definitionFor(quest.getName()));
+    }
+
+    @Test
+    public void runeLiteThirteenEightQuestsKeepVerifiedSemanticBoundaries()
+    {
+        QuestKnowledgeCatalog catalog = new QuestKnowledgeCatalog();
+
+        QuestDefinition newLeaf = catalog.definitionFor("A New Leaf");
+        assertFalse(newLeaf.isFreeToPlay());
+        assertEquals(Collections.singletonList("Priest in Peril"),
+                newLeaf.getPrerequisites());
+        assertEquals(Integer.valueOf(45),
+                newLeaf.getSkillRequirements().get(Skill.FARMING));
+        assertEquals(Integer.valueOf(35),
+                newLeaf.getSkillRequirements().get(Skill.COOKING));
+        assertEquals(Integer.valueOf(32),
+                newLeaf.getSkillRequirements().get(Skill.HERBLORE));
+        assertEquals(2, newLeaf.getItemRequirements().size());
+        assertEquals("Vial of water",
+                newLeaf.getItemRequirements().get(0).getName());
+        assertEquals("Spade", newLeaf.getItemRequirements().get(1).getName());
+        assertTrue(newLeaf.getAccessChecks().contains(
+                "Complete at least one Farming Guild farming contract before starting"));
+        assertTrue(newLeaf.getAccessChecks().stream().anyMatch(check ->
+                check.contains("45 Farming is non-boostable")
+                        && check.contains("35 Cooking and 32 Herblore are boostable")
+                        && check.contains("required to start")));
+        assertEquals(3, newLeaf.getRewardXp().size());
+        assertFalse(newLeaf.getRewardXp().containsKey(Skill.ATTACK));
+
+        QuestDefinition shell = catalog.definitionFor("A Shell of a Friend");
+        assertEquals(Collections.singletonList("Priest in Peril"),
+                shell.getPrerequisites());
+        assertEquals(Integer.valueOf(16),
+                shell.getSkillRequirements().get(Skill.HERBLORE));
+        assertEquals(Integer.valueOf(15),
+                shell.getSkillRequirements().get(Skill.CONSTRUCTION));
+        assertTrue(shell.getItemRequirements().isEmpty());
+        assertTrue(shell.getAccessChecks().stream().anyMatch(check ->
+                check.contains("Woodcutting axe")
+                        && check.contains("during or before the quest")));
+
+        QuestDefinition ragThree = catalog.definitionFor(
+                "Rag and Bone Man III");
+        assertEquals(java.util.Arrays.asList(
+                "Rag and Bone Man II", "Dragon Slayer I",
+                "The Great Brain Robbery", "Defender of Varrock",
+                "Tower of Life", "A Soul's Bane"),
+                ragThree.getPrerequisites());
+        assertEquals(Collections.singletonMap(Skill.SLAYER, 58),
+                ragThree.getSkillRequirements());
+        assertTrue(ragThree.getItemRequirements().isEmpty());
+        assertTrue(ragThree.getAccessChecks().stream().anyMatch(check ->
+                check.contains("Slayer helmet or earmuffs")
+                        && check.contains("during or before the quest")));
+        assertEquals(Integer.valueOf(10000),
+                ragThree.getRewardXp().get(Skill.PRAYER));
+        assertEquals(Integer.valueOf(10000),
+                ragThree.getRewardXp().get(Skill.SLAYER));
+
+        QuestDefinition birds = catalog.definitionFor(
+                "The Birds and the Wasps");
+        assertTrue(birds.getPrerequisites().isEmpty());
+        assertTrue(birds.getSkillRequirements().isEmpty());
+        assertTrue(birds.getItemRequirements().isEmpty());
+        assertTrue(birds.getAccessChecks().stream().anyMatch(check ->
+                check.contains("insect repellent")
+                        && check.contains("beekeeper's hat or bee hunter's hat")
+                        && check.contains("during or before the quest")));
+        assertEquals(Integer.valueOf(1000),
+                birds.getRewardXp().get(Skill.HUNTER));
+        assertEquals(Integer.valueOf(250),
+                birds.getRewardXp().get(Skill.FLETCHING));
+    }
+
+    @Test
+    public void runeLiteThirteenNineGraveyardKeepsVerifiedSemanticBoundaries()
+    {
+        QuestDefinition quest = new QuestKnowledgeCatalog()
+                .definitionFor("The Graveyard");
+        assertNotNull(quest);
+        assertFalse(quest.isFreeToPlay());
+        assertEquals(java.util.Arrays.asList(
+                "The Fremennik Exiles", "Olaf's Quest", "Pandemonium"),
+                quest.getPrerequisites());
+        assertEquals(Integer.valueOf(65),
+                quest.getSkillRequirements().get(Skill.SAILING));
+        assertEquals(Integer.valueOf(65),
+                quest.getSkillRequirements().get(Skill.AGILITY));
+        assertEquals(Integer.valueOf(56),
+                quest.getSkillRequirements().get(Skill.WOODCUTTING));
+        assertEquals(Integer.valueOf(54),
+                quest.getSkillRequirements().get(Skill.FLETCHING));
+        assertEquals(0, quest.getCombatLevelRequired());
+
+        ItemRule preparation = quest.getItemRequirementExpression();
+        assertEquals(ItemRule.Kind.ALL_OF, preparation.getKind());
+        assertEquals(6, preparation.getChildren().size());
+        assertEquals(ItemRule.Kind.ANY_OF,
+                preparation.getChildren().get(0).getKind());
+        assertEquals("Parchment (Olaf's Quest)", preparation.getChildren()
+                .get(0).getChildren().get(0).getItemNames().get(0));
+        assertEquals("Spade", preparation.getChildren().get(0)
+                .getChildren().get(1).getItemNames().get(0));
+        assertEquals(7, preparation.getChildren().get(2).getQuantity());
+        assertEquals(21, preparation.getChildren().get(3).getQuantity());
+        assertEquals(ItemRule.Kind.CHECK_NEEDED,
+                preparation.getChildren().get(5).getKind());
+        assertTrue(preparation.getChildren().get(5).getCheckAction()
+                .contains("Astral Altar"));
+
+        assertTrue(quest.getAccessChecks().stream().anyMatch(check ->
+                check.contains("Ræun (level 376)")
+                        && check.contains("95 Combat is recommended, not required")));
+        assertEquals(Integer.valueOf(35000),
+                quest.getRewardXp().get(Skill.AGILITY));
+        assertEquals(Integer.valueOf(15000),
+                quest.getRewardXp().get(Skill.RUNECRAFT));
+        assertEquals(Integer.valueOf(35000),
+                quest.getRewardXp().get(Skill.SAILING));
+        assertEquals(Integer.valueOf(10000),
+                quest.getRewardXp().get(Skill.FLETCHING));
+        assertFalse(quest.getRewardXp().containsKey(Skill.ATTACK));
+        assertFalse(quest.getRewardXp().containsKey(Skill.DEFENCE));
+        assertFalse(quest.hasFieldUncertainty());
     }
 
     @Test
@@ -281,12 +406,24 @@ public class AuthoritativeQuestRequirementCatalogTest
         assertEquals(2, quest.getSkillRequirements().size());
         assertEquals(Integer.valueOf(55),
                 quest.getSkillRequirements().get(Skill.SMITHING));
+        ItemRule preparation = quest.getItemRequirementExpression();
+        assertEquals(ItemRule.Kind.ANY_OF, preparation.getKind());
+        assertEquals(2, preparation.getChildren().size());
+        assertEquals("Barronite deposit", preparation.getChildren().get(0)
+                .getItemNames().get(0));
+        assertEquals(ItemRequirementClass.PICKAXE,
+                preparation.getChildren().get(1).getItemClass());
         assertTrue(quest.getAccessChecks().get(0).startsWith(
                 "Obtain a barronite deposit"));
+        assertTrue(quest.getAccessChecks().get(0).contains(
+                "chaos core is obtainable during the quest"));
         assertTrue(quest.getAccessChecks().stream().anyMatch(
-                check -> check.contains("armoured zombies (level 85)")));
+                check -> check.contains("armoured zombies (level 85)")
+                        && check.contains("multiple Chaos Golems")));
         assertFalse(quest.getAccessChecks().stream().anyMatch(
-                check -> check.startsWith("Access requirements:")));
+                check -> check.startsWith("Access requirements:")
+                        || check.startsWith("Required items:")
+                        || check.startsWith("Combat encounters:")));
     }
 
     @Test
@@ -2720,7 +2857,7 @@ public class AuthoritativeQuestRequirementCatalogTest
                 .bank(new ItemsState(Collections.emptyList(), 1L)).build();
         StrategyContext context = new StrategyContext(data,
                 StrategyMode.BALANCED, SessionIntent.PICK_FOR_ME,
-                QuestTolerance.NORMAL, GoalType.QUEST_CAPE, false, false,
+                QuestTolerance.NORMAL, GoalType.QUEST_CAPE, false, false, false,
                 new PreferenceProfile());
         QuestResolution result = TestFixtures.questRequirementResolver().resolve(quest, context);
         assertTrue(result.getGuidance().getAction().contains("Smithing"));

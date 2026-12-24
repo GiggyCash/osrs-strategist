@@ -14,9 +14,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class StrategyKnowledgeFoundationTest
+public class StrategyKnowledgeFoundationTest extends CatalogHostTest
 {
-    private final TrainingMethodSelector selector = new TrainingMethodSelector(
+    private final TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
             new TrainingMethodCatalog(), null,
             new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
             new UimInventoryResolutionService());
@@ -218,13 +218,13 @@ public class StrategyKnowledgeFoundationTest
     {
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false,
+                GoalType.AUTOMATIC, false, false, false,
                 new PreferenceProfile());
     }
 
     private static TrainingMethod method(String id, Skill skill)
     {
-        return new TrainingMethod(id, skill, 1, 99, "Typed method",
+        return TestFixtures.trainingMethod(id, skill, 1, 99, "Typed method",
                 "Use the typed route.", 1, 1, 1, AttentionLevel.MODERATE,
                 10, 1, Collections.emptyList(),
                 Confidence.VERIFIED, false, false, false);

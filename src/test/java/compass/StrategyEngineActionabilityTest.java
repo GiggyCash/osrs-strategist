@@ -6,12 +6,12 @@ import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 
-public class StrategyEngineActionabilityTest
+public class StrategyEngineActionabilityTest extends CatalogHostTest
 {
     @Test
     public void highScoreNeedsInfoCannotBeatReadyActionAndEmptyPlaceholderIsHidden()
     {
-        Recommendation ready = new Recommendation(
+        Recommendation ready = TestFixtures.recommendation(
                 "skill:defence",
                 "Train Defence to 80",
                 "Protected build progression",
@@ -25,7 +25,7 @@ public class StrategyEngineActionabilityTest
                         "Use your current best legal gear.",
                         "Safe combat target",
                         "Preserve restricted combat stats."));
-        Recommendation unresolved = new Recommendation(
+        Recommendation unresolved = TestFixtures.recommendation(
                 "quest:pandemonium",
                 "Quest: Pandemonium",
                 "Unknown requirements",
@@ -52,12 +52,12 @@ public class StrategyEngineActionabilityTest
     @Test
     public void unresolvedPriceCheckIsHiddenFromOtherGoodOptions()
     {
-        Recommendation ready = new Recommendation(
+        Recommendation ready = TestFixtures.recommendation(
                 "skill:defence", "Train Defence to 80", "Ready", 40.0,
                 null, Confidence.VERIFIED, 75, 80,
                 new Guidance(
                         "Train Defence.", "Use legal gear.", "Safe target.", "Safe."));
-        Recommendation unresolved = new Recommendation(
+        Recommendation unresolved = TestFixtures.recommendation(
                 "upgrade:whip", "Get an Abyssal whip", "Needs live price", 500.0,
                 null, Confidence.CHECK_NEEDED, 0, 0,
                 new Guidance(
@@ -79,7 +79,7 @@ public class StrategyEngineActionabilityTest
     @Test
     public void noReadyActionProducesNoPrimaryRecommendation()
     {
-        Recommendation unresolved = new Recommendation(
+        Recommendation unresolved = TestFixtures.recommendation(
                 "quest:test",
                 "Quest: Test",
                 "Unknown requirements",

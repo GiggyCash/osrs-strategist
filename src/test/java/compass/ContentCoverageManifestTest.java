@@ -12,14 +12,14 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-public class ContentCoverageManifestTest
+public class ContentCoverageManifestTest extends CatalogHostTest
 {
     @Test
     public void everyRuneLiteQuestIdentityHasAnExplicitDisposition()
     {
         QuestKnowledgeCatalog knowledge = new QuestKnowledgeCatalog();
         assertEquals(Quest.values().length, knowledge.all().size());
-        assertEquals(216, knowledge.all().size());
+        assertEquals(221, knowledge.all().size());
         assertEquals(0, knowledge.all().values().stream()
                 .filter(QuestDefinition::hasFieldUncertainty).count());
         assertNotNull(knowledge.definitionFor("Watchtower"));

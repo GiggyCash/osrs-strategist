@@ -20,7 +20,7 @@ import static org.junit.Assert.assertTrue;
  * membership isolation, primary-queue actionability, restricted builds, and
  * account-mode storage semantics.</p>
  */
-public class BetaSafetyRegressionTest
+public class BetaSafetyRegressionTest extends CatalogHostTest
 {
     @Test
     public void unknownMembershipFailsClosedToF2pContent()
@@ -72,7 +72,7 @@ public class BetaSafetyRegressionTest
     @Test
     public void needsInfoCannotOutrankReadyDoNext()
     {
-        Recommendation ready = new Recommendation(
+        Recommendation ready = TestFixtures.recommendation(
                 "skill:defence",
                 "Train Defence to 80",
                 "Protected Defence-pure progression.",
@@ -86,7 +86,7 @@ public class BetaSafetyRegressionTest
                         "Use verified food and gear.",
                         "Use a safe F2P combat target.",
                         "Defence is the protected offensive-free combat path for this build."));
-        Recommendation unresolvedQuest = new Recommendation(
+        Recommendation unresolvedQuest = TestFixtures.recommendation(
                 "quest:pandemonium",
                 "Quest: Pandemonium",
                 "Unresolved quest candidate.",
@@ -226,7 +226,7 @@ public class BetaSafetyRegressionTest
             boolean membersOnly,
             Confidence confidence)
     {
-        return new TrainingMethod(
+        return TestFixtures.trainingMethod(
                 id,
                 skill,
                 1,

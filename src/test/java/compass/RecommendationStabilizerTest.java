@@ -8,7 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-public class RecommendationStabilizerTest
+public class RecommendationStabilizerTest extends CatalogHostTest
 {
     @Test
     public void minorRerankKeepsTheCurrentCheckpointSteady()
@@ -174,7 +174,7 @@ public class RecommendationStabilizerTest
     private static Recommendation skillPlan(String id, String title,
             double score, String methodId, String action)
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 methodId, net.runelite.api.Skill.MINING, 1, 99,
                 "Concrete mining route", "Varrock East mine.",
                 10, 10, 10, AttentionLevel.MODERATE,

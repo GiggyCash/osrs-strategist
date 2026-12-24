@@ -5,7 +5,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class RecommendationActionabilityPolicyTest
+public class RecommendationActionabilityPolicyTest extends CatalogHostTest
 {
     private final ActionabilityPolicy policy =
             new ActionabilityPolicy();
@@ -13,7 +13,7 @@ public class RecommendationActionabilityPolicyTest
     @Test
     public void checkNeededCandidateCannotLeadQueue()
     {
-        Recommendation candidate = new Recommendation(
+        Recommendation candidate = TestFixtures.recommendation(
                 "quest:pandemonium",
                 "Quest: Pandemonium",
                 "Requirements still unknown",
@@ -29,9 +29,28 @@ public class RecommendationActionabilityPolicyTest
     }
 
     @Test
+    public void vagueQuestAccessConfirmationCannotLeadQueue()
+    {
+        Recommendation candidate = TestFixtures.recommendation(
+                "quest:unknown-access",
+                "Prepare for an unknown quest",
+                "Access is not established",
+                999.0,
+                null,
+                Confidence.CHECK_NEEDED,
+                0,
+                0,
+                new Guidance("Confirm access.", "Access remains unknown.",
+                        "Unknown location", "No verified unlock."));
+
+        assertFalse(policy.canLeadQueue(candidate));
+        assertFalse(policy.mayAppearAsAlternative(candidate));
+    }
+
+    @Test
     public void verifiedStructuredActionCanLeadQueue()
     {
-        Recommendation candidate = new Recommendation(
+        Recommendation candidate = TestFixtures.recommendation(
                 "gear:test",
                 "Get useful item",
                 "Useful upgrade",
@@ -52,7 +71,7 @@ public class RecommendationActionabilityPolicyTest
     @Test
     public void blockedCandidateNeverAppears()
     {
-        Recommendation candidate = new Recommendation(
+        Recommendation candidate = TestFixtures.recommendation(
                 "pvm:blocked", "Blocked", "Known blocker", 999.0,
                 null, Confidence.BLOCKED, 0, 0,
                 new Guidance("Attempt it.", "Gear.", "Area.", "Blocked."));
@@ -64,7 +83,7 @@ public class RecommendationActionabilityPolicyTest
     @Test
     public void verifiedTrainingWithUnresolvedCheckCannotLead()
     {
-        TrainingMethod method = new TrainingMethod(
+        TrainingMethod method = TestFixtures.trainingMethod(
                 "test",
                 net.runelite.api.Skill.COOKING,
                 1,
@@ -88,7 +107,7 @@ public class RecommendationActionabilityPolicyTest
                         "Open bank",
                         RequirementState.CHECK_NEEDED,
                         "Not observed")));
-        Recommendation candidate = new Recommendation(
+        Recommendation candidate = TestFixtures.recommendation(
                 "skill:cooking",
                 "Train Cooking",
                 "test",

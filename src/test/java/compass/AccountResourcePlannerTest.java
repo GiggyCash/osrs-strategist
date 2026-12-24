@@ -12,7 +12,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class AccountResourcePlannerTest
+public class AccountResourcePlannerTest extends CatalogHostTest
 {
     private final AccountResourcePlanner planner = TestFixtures.accountResourcePlanner();
 
@@ -168,6 +168,51 @@ public class AccountResourcePlannerTest
     }
 
     @Test
+    public void uimJustInTimeGuidanceDoesNotExposeWildernessRouteWithoutPreference()
+    {
+        ResourceSourceCatalog sources = new ResourceSourceCatalog();
+        assertTrue(sources.suggestions("Dragon bones",
+                AccountMode.ULTIMATE_IRONMAN, Membership.P2P, true).stream()
+                .anyMatch(route -> route.contains(
+                        "Wilderness dragon routes require explicit risk acceptance")));
+
+        for (int typeCode : new int[]{0, 1, 2, 3})
+        {
+            GameData.Builder data = GameData.builder(account(typeCode))
+                    .inventory(new ItemsState(Collections.emptyList()))
+                    .equipment(new ItemsState(Collections.emptyList()));
+            if (typeCode != 2)
+                data.bank(new ItemsState(Collections.emptyList(), 1L));
+
+            SupplyPlan plan = planner.plan(data.build(),
+                    Collections.singletonList(need("Dragon bones", 10)), false);
+
+            assertTrue(AccountMode.fromTypeCode(typeCode).name(),
+                    plan.isPrimaryStorageObserved());
+            assertFalse(AccountMode.fromTypeCode(typeCode).name(),
+                    plan.getGuidance().contains(
+                            "Wilderness dragon routes require explicit risk acceptance"));
+        }
+    }
+
+    @Test
+    public void uimJustInTimeNeverAuthorizesWildernessCatalogQuery()
+    {
+        AccountResourcePlanner probePlanner = new AccountResourcePlanner(
+                null, new WildernessProbeCatalog());
+        GameData data = GameData.builder(account(2))
+                .inventory(new ItemsState(Collections.emptyList()))
+                .equipment(new ItemsState(Collections.emptyList()))
+                .build();
+
+        SupplyPlan plan = probePlanner.plan(data,
+                Collections.singletonList(need("Dragon bones", 10)), false);
+
+        assertTrue(plan.isPrimaryStorageObserved());
+        assertFalse(plan.getGuidance().contains("Wilderness-only probe route"));
+    }
+
+    @Test
     public void equippedElementalStaffWaivesMatchingRuneConsumption()
     {
         GameData data = GameData.builder(account(0))
@@ -306,6 +351,18 @@ public class AccountResourcePlannerTest
         public MarketPriceQuote quote(String exactItemName)
         {
             return new MarketPriceQuote(1, exactItemName, price);
+        }
+    }
+
+    private static final class WildernessProbeCatalog extends ResourceSourceCatalog
+    {
+        @Override
+        public List<String> suggestions(String itemName, AccountMode mode,
+                Membership membership, boolean allowWilderness)
+        {
+            return allowWilderness
+                    ? Collections.singletonList("Wilderness-only probe route")
+                    : Collections.emptyList();
         }
     }
 }

@@ -4,6 +4,8 @@
   "reviewedDate": "2026-10-01",
   "license": "OSRS Wiki text: CC BY-NC-SA 3.0",
   "acquiredFrom": "https://oldschool.runescape.wiki/api.php",
+  "retrievalMethod": "MediaWiki Action API latest revision candidate, locally pinned after review",
+  "sourceConfidence": "DIRECT_SOURCE_REVIEWED",
   "runtimeNetworking": false,
   "records": [
     {
@@ -44,6 +46,14 @@
     }
   ],
   "toolPage": "Hammer",
+  "materialPageMembership": {
+    "Bronze bar": false,
+    "Iron bar": false,
+    "Steel bar": false,
+    "Mithril bar": false,
+    "Adamantite bar": false,
+    "Runite bar": false
+  },
   "pages": [
     {
       "title": "Adamant platebody",

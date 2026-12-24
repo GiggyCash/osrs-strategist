@@ -12,7 +12,7 @@ import java.util.Map;
 import net.runelite.api.Skill;
 import org.junit.Test;
 
-public class InfrastructureUnlockValueServiceTest
+public class InfrastructureUnlockValueServiceTest extends CatalogHostTest
 {
     private final InfrastructureMilestoneCatalog catalog =
             new InfrastructureMilestoneCatalog();
@@ -175,15 +175,23 @@ public class InfrastructureUnlockValueServiceTest
             levels.put(skill, level);
             xp.put(skill, 0);
         }
-        return new AccountSnapshot("Infrastructure", 2L, mode.ordinal(),
+        return new AccountSnapshot("Infrastructure", 2L, typeCode(mode),
                 mode.name(), membership, membership == Membership.P2P
                         ? 1 : 0, level * Skill.values().length, 0L, levels, xp);
+    }
+
+    private static int typeCode(AccountMode mode)
+    {
+        for (int code = 0; code <= 6; code++)
+            if (AccountMode.fromTypeCode(code) == mode) return code;
+        return -1;
     }
 
     private static StrategyContext context(GameData data)
     {
         return new StrategyContext(data, StrategyMode.BALANCED,
                 SessionIntent.PICK_FOR_ME, QuestTolerance.NORMAL,
-                GoalType.AUTOMATIC, false, false, new PreferenceProfile());
+                GoalType.AUTOMATIC, false, false, false,
+                new PreferenceProfile());
     }
 }

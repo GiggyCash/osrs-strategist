@@ -6,7 +6,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.*;
 
-public class PluginConstructionTest
+public class PluginConstructionTest extends CatalogHostTest
 {
     @Test
     public void constructsBeforeGuiceConfigurationOrInjection() throws Exception
@@ -52,7 +52,8 @@ public class PluginConstructionTest
         data.setAccessible(true);
         for (String name : new String[] {"one_defence_safe", "level_three_safe",
                 "prayer_skiller_extra", "free_to_play_quests", "generic_titles",
-                "generic_actions", "generic_locations", "unresolved_supplies"})
+                "generic_actions", "generic_locations", "unresolved_supplies",
+                "universal_route_stop_words"})
         {
             var field = policies.getDeclaredField(name);
             field.setAccessible(true);

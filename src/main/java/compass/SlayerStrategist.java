@@ -5,6 +5,7 @@ import static compass.Text.get;
 
 import java.util.*;
 import javax.inject.*;
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
 
 /**
@@ -15,33 +16,13 @@ import net.runelite.api.*;
  * point economy, readiness and live intent determine the decision.</p>
  */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 public class SlayerStrategist
 {
     private final SlayerMasterCatalog masters;
     private final SlayerTaskProfileCatalog mechanics;
     private final SlayerTaskStrategicCatalog strategy;
     private final SlayerRewardAdvisor rewardAdvisor;
-
-    @Inject
-    public SlayerStrategist(SlayerMasterCatalog masters,
-            SlayerTaskProfileCatalog mechanics,
-            SlayerTaskStrategicCatalog strategy,
-            SlayerRewardAdvisor rewardAdvisor)
-    {
-        this.masters = masters == null ? new SlayerMasterCatalog() : masters;
-        this.mechanics = mechanics == null
-                ? new SlayerTaskProfileCatalog() : mechanics;
-        this.strategy = strategy == null
-                ? new SlayerTaskStrategicCatalog(this.mechanics) : strategy;
-        this.rewardAdvisor = rewardAdvisor == null
-                ? new SlayerRewardAdvisor() : rewardAdvisor;
-    }
-
-    public SlayerStrategist()
-    {
-        this(new SlayerMasterCatalog(), new SlayerTaskProfileCatalog(),
-                null, null);
-    }
 
     public SlayerDecisionResult assess(StrategyContext context)
     {
@@ -329,7 +310,7 @@ public class SlayerStrategist
 
         if (context.accountMode().isIronLike())
             score += master.getSupplyValue() * 10.0;
-        if (context.accountMode() == AccountMode.ULTIMATE_IRONMAN)
+        if (context.accountMode().isUltimateIronman())
             score -= master.setupBurden * 8.0;
         if (master.wilderness
                 && AccountModePolicy.isRiskSensitive(context.accountMode()))
@@ -400,7 +381,7 @@ public class SlayerStrategist
                     : task.attention == AttentionLevel.LOW ? 4.0 : -3.0;
         if (context.intent() == SessionIntent.LONG_SESSION)
             value += task.xpQuality * .4;
-        if (context.accountMode() == AccountMode.ULTIMATE_IRONMAN)
+        if (context.accountMode().isUltimateIronman())
             value -= task.setupBurden * .6;
         if (context.goal() == GoalType.SLAYER_85)
             value += task.xpQuality * .8;
@@ -687,8 +668,7 @@ public class SlayerStrategist
                 if (items.has(candidate)) { owned = candidate; break; }
             String choices = String.join(" or ", profile.requiredProtection);
             if (owned != null) supplies = get(1456) + owned + get(762);
-            else if (AccountMode.fromTypeCode(account.modeCode())
-                    == AccountMode.ULTIMATE_IRONMAN)
+            else if (AccountMode.fromTypeCode(account.modeCode()).isUltimateIronman())
             {
                 var restricted = 0;
                 for (String candidate : profile.requiredProtection)

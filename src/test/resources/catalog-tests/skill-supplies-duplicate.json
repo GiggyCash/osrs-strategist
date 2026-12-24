@@ -1,0 +1,4 @@
+[
+  {"key":"duplicate","id":"resource:one","label":"One","quantity":1,"itemIds":[1],"provenance":"test"},
+  {"key":"duplicate","id":"resource:two","label":"Two","quantity":1,"itemIds":[2],"provenance":"test"}
+]

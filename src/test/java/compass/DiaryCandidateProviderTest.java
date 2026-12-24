@@ -11,8 +11,16 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-public class DiaryCandidateProviderTest
+public class DiaryCandidateProviderTest extends CatalogHostTest
 {
+    @Test
+    public void sharedProviderLabelsPreserveTierAndStyleFormatting()
+    {
+        assertEquals("Easy", CandidateProvider.pretty(DiaryTier.EASY));
+        assertEquals("Melee slash",
+                CandidateProvider.pretty(CombatStyle.MELEE_SLASH));
+    }
+
     @Test
     public void asksForOneObservablePageInsteadOfManualTaskGuessing()
     {

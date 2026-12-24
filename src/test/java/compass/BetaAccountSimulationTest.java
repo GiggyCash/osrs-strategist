@@ -24,9 +24,9 @@ import static org.junit.Assert.assertTrue;
  * modes do not receive impossible sourcing advice, and the global strategy
  * queue has access to more than the legacy top-three skill slice.</p>
  */
-public class BetaAccountSimulationTest
+public class BetaAccountSimulationTest extends CatalogHostTest
 {
-    private final TrainingMethodSelector selector = new TrainingMethodSelector(
+    private final TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
             new TrainingMethodCatalog(),
             null,
             new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
@@ -343,7 +343,7 @@ public class BetaAccountSimulationTest
     {
         StrategyEngine strategyEngine = TestFixtures.strategyEngine(engine, null, null,
                 null, new ActionabilityPolicy(),
-                new RecommendationIntelligenceService());
+                TestFixtures.recommendationIntelligenceService());
         Membership[] memberships = {
                 Membership.F2P, Membership.UNKNOWN,
                 Membership.P2P};
@@ -364,7 +364,9 @@ public class BetaAccountSimulationTest
                                 SessionIntent.LONG_SESSION})
                         {
                             StrategyResult result = strategyEngine.evaluate(data,
-                                    mode, session, new PreferenceProfile());
+                                    mode, session, QuestTolerance.NORMAL,
+                                    GoalType.MAX, true, false, false,
+                                    new PreferenceProfile());
                             assertFalse("DO NEXT missing for " + membership + "/"
                                     + accountType + "/" + stage + "/" + mode + "/"
                                     + session, result.getRecommendations().isEmpty());

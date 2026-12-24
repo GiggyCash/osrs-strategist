@@ -9,7 +9,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class AccountBuildPolicyTest
+public class AccountBuildPolicyTest extends CatalogHostTest
 {
     @Test
     public void oneDefencePureNeverGetsDefenceTraining()
@@ -61,9 +61,26 @@ public class AccountBuildPolicyTest
         assertFalse(AccountBuildPolicy.allowsMethod(tenHp, combat));
     }
 
+    @Test
+    public void verifiedDefenceCapsBoundRecommendedTargets()
+    {
+        assertEquals(13, AccountBuildPolicy.maximumRecommendedLevel(
+                account(60, 70, 12, 70, 43, 70, 70, 30), Skill.DEFENCE));
+        assertEquals(20, AccountBuildPolicy.maximumRecommendedLevel(
+                account(60, 70, 19, 70, 43, 70, 70, 30), Skill.DEFENCE));
+        assertEquals(40, AccountBuildPolicy.maximumRecommendedLevel(
+                account(60, 70, 39, 70, 43, 70, 70, 30), Skill.DEFENCE));
+        assertEquals(42, AccountBuildPolicy.maximumRecommendedLevel(
+                account(60, 70, 41, 70, 43, 70, 70, 30), Skill.DEFENCE));
+        assertEquals(45, AccountBuildPolicy.maximumRecommendedLevel(
+                account(60, 70, 44, 70, 43, 70, 70, 30), Skill.DEFENCE));
+        assertEquals(99, AccountBuildPolicy.maximumRecommendedLevel(
+                account(70, 70, 70, 70, 70, 70, 70, 30), Skill.DEFENCE));
+    }
+
     private static TrainingMethod method(String id, Skill skill)
     {
-        return new TrainingMethod(
+        return TestFixtures.trainingMethod(
                 id, skill, 1, 99, id, id,
                 10, 10, 10, AttentionLevel.MODERATE, 10, 1,
                 java.util.Collections.emptyList(),

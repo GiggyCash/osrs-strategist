@@ -8,7 +8,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class RecipeEconomicsTest
+public class RecipeEconomicsTest extends CatalogHostTest
 {
     private static final String SHORT = "shortbow_cutting", LONG = "longbow_cutting";
     private static final String YEW = "yew_longbow_cutting";
@@ -29,6 +29,10 @@ public class RecipeEconomicsTest
         assertEquals(-12, policy.economicScore(find(plans, YEW).readiness.economics), 0);
         assertEquals(CandidateComparison.Basis.ECONOMICS, plans.get(0).comparison.basis);
         assertTrue(plans.get(0).comparison.reason.contains("reviewed resource value"));
+        String details = details(plans.get(0));
+        assertTrue(details.contains("reviewed resource value"));
+        assertTrue(details.contains("Compared with"));
+        assertFalse(details.contains(SHORT));
         // Reordering source references cannot change a distinct economic winner.
         Collections.reverse(bundle.methods.stream().filter(m -> m.ids.contains("fletching_bows"))
                 .findFirst().get().recipes);
@@ -63,6 +67,13 @@ public class RecipeEconomicsTest
         assertTrue(find(plans, SHORT).readiness.actionable());
         assertNotNull(find(plans, YEW).readiness.economics);
         assertFalse(plans.get(0).getWhyThisMethod().contains("reviewed resource benefits"));
+        assertNotEquals(CandidateComparison.Basis.ECONOMICS,
+                plans.get(0).comparison.basis);
+        String details = details(plans.get(0)).toLowerCase(Locale.ROOT);
+        assertFalse(details.contains("reviewed resource value"));
+        assertFalse(details.contains("zero-cost"));
+        assertFalse(details.contains("profit"));
+        assertFalse(details.contains("free recipe"));
     }
 
     @Test
@@ -182,7 +193,7 @@ public class RecipeEconomicsTest
         MethodIntelligenceCatalog.Bundle copy = gson.fromJson(gson.toJson(bundle), MethodIntelligenceCatalog.Bundle.class);
         MethodReadinessService readiness = new MethodReadinessService(new MethodIntelligenceCatalog(copy),
                 new MethodPreparationService(MethodIntelligenceTest.resources(0, 0)));
-        TrainingMethodSelector selector = new TrainingMethodSelector(new TrainingMethodCatalog(), null,
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(new TrainingMethodCatalog(), null,
                 new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(),
                 new UimInventoryResolutionService(), readiness);
         return selector.rankedCandidates(data, Skill.FLETCHING, 80, mode, intent, false, false).stream()
@@ -195,6 +206,16 @@ public class RecipeEconomicsTest
 
     private static List<String> ids(List<TrainingPlan> plans)
     { return plans.stream().map(p -> p.readiness.recipe.id).collect(Collectors.toList()); }
+
+    private static String details(TrainingPlan plan)
+    {
+        TrainingPlan staged = plan.withCurrentStageTargetLevel(85);
+        Recommendation recommendation = TestFixtures.recommendation(
+                "skill:fletching", "Train Fletching", "Reviewed route.",
+                20, staged, Confidence.VERIFIED, 80, 85,
+                staged.readiness.guidance(85));
+        return TestFixtures.detailedText(recommendation, null);
+    }
 
     private static void rejects(Consumer<MethodIntelligenceCatalog.Bundle> mutation)
     {

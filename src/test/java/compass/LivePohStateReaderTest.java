@@ -5,22 +5,40 @@ import static org.junit.Assert.assertEquals;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Set;
 import net.runelite.api.gameval.ObjectID;
 import org.junit.Test;
 
-public class LivePohStateReaderTest
+public class LivePohStateReaderTest extends CatalogHostTest
 {
     @Test
     public void completeOwnHouseScanProvesTrackedAbsence()
     {
         PohSnapshot snapshot = LivePohStateReader.snapshotForObjectIds(
-                Collections.emptySet());
+                Collections.singleton(Integer.MAX_VALUE));
+
+        Set<String> expected = new HashSet<>(Arrays.asList(
+                LivePohStateReader.COSTUME_ROOM,
+                LivePohStateReader.ARMOUR_CASE,
+                LivePohStateReader.PERMANENT_PORTAL,
+                LivePohStateReader.PORTAL_NEXUS,
+                LivePohStateReader.SUPERIOR_GARDEN,
+                LivePohStateReader.RESTORATION_POOL,
+                LivePohStateReader.ORNATE_POOL,
+                LivePohStateReader.JEWELLERY_BOX,
+                LivePohStateReader.ORNATE_JEWELLERY_BOX,
+                LivePohStateReader.SPELLBOOK_ALTAR,
+                LivePohStateReader.OCCULT_ALTAR,
+                LivePohStateReader.FAIRY_RING,
+                LivePohStateReader.SPIRIT_TREE,
+                LivePohStateReader.SPIRITUAL_FAIRY_TREE,
+                LivePohStateReader.MOUNTED_GLORY,
+                LivePohStateReader.ARMOUR_STAND));
 
         assertEquals(Capability.VERIFIED, snapshot.getHouseAccess());
-        assertEquals(Capability.BLOCKED, snapshot.furnitureState(
-                LivePohStateReader.ARMOUR_CASE));
-        assertEquals(Capability.BLOCKED, snapshot.furnitureState(
-                LivePohStateReader.ORNATE_POOL));
+        assertEquals(expected, snapshot.getFurniture().keySet());
+        for (String key : expected)
+            assertEquals(Capability.BLOCKED, snapshot.furnitureState(key));
     }
 
     @Test

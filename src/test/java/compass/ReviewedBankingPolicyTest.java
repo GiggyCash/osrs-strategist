@@ -5,10 +5,31 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class ReviewedBankingPolicyTest
+public class ReviewedBankingPolicyTest extends CatalogHostTest
 {
     private final TrainingMethodCatalog methods = new TrainingMethodCatalog();
     private final MethodStrategyKnowledgeCatalog strategy = new MethodStrategyKnowledgeCatalog();
+
+    @Test
+    public void everyFallbackMarkerHasCompleteConsistentCatalogOwnership()
+    {
+        Map<String, Boolean> markers = new HashMap<>();
+        for (Skill skill : Skill.values())
+        {
+            List<TrainingMethod> values = new ArrayList<>(
+                    methods.legacyFor(skill));
+            methods.curatedFor(skill).forEach(value -> values.add(value.method()));
+            methods.f2pFor(skill).forEach(value -> values.add(value.method()));
+            for (TrainingMethod method : values)
+                markers.merge(method.id, method.conventionalBankLoop,
+                        (first, duplicate) -> {
+                            assertEquals(method.id, first, duplicate);
+                            return first;
+                        });
+        }
+        assertEquals(32, markers.values().stream()
+                .filter(Boolean::booleanValue).count());
+    }
 
     @Test
     public void reviewedLocalProcessingReplacesLegacyBankLoopForUim()
@@ -38,7 +59,7 @@ public class ReviewedBankingPolicyTest
         List<ItemState> inventory = MethodIntelligenceTest.carried(1511, "Logs", 4);
         inventory.add(new ItemState(946, "Knife", 1));
         GameData uim = MethodIntelligenceTest.data(2, -1, inventory, Collections.emptyList());
-        TrainingMethodSelector selector = new TrainingMethodSelector(methods, null,
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(methods, null,
                 new TrainingMethodPolicy(), strategy, new UimInventoryResolutionService(),
                 new MethodReadinessService(new MethodIntelligenceCatalog(),
                         new MethodPreparationService(MethodIntelligenceTest.resources(0, 0))));
@@ -61,7 +82,7 @@ public class ReviewedBankingPolicyTest
         inventory.add(new ItemState(590, "Tinderbox", 1));
         GameData uim = MethodIntelligenceTest.data(
                 2, -1, inventory, Collections.emptyList());
-        TrainingMethodSelector selector = new TrainingMethodSelector(
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
                 methods, null, new TrainingMethodPolicy(), strategy,
                 new UimInventoryResolutionService(),
                 new MethodReadinessService(new MethodIntelligenceCatalog(),
@@ -132,7 +153,7 @@ public class ReviewedBankingPolicyTest
         GameData uim = MethodIntelligenceTest.data(2, -1,
                 MethodIntelligenceTest.carried(526, "Bones", 4),
                 Collections.emptyList());
-        TrainingMethodSelector selector = new TrainingMethodSelector(
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
                 methods, null, new TrainingMethodPolicy(), strategy,
                 new UimInventoryResolutionService(),
                 new MethodReadinessService(new MethodIntelligenceCatalog(),
@@ -178,6 +199,53 @@ public class ReviewedBankingPolicyTest
                 .filter(plan -> plan.method().id.equals(
                         "prayer_f2p_bones"))
                 .noneMatch(plan -> plan.readiness.actionable()));
+    }
+
+    @Test
+    public void observedBankBonesSizeTheVerifiedPrayerBatch()
+    {
+        GameData main = MethodIntelligenceTest.data(0, -1,
+                Collections.emptyList(),
+                MethodIntelligenceTest.carried(526, "Bones", 4));
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(
+                methods, null, new TrainingMethodPolicy(), strategy,
+                new UimInventoryResolutionService(),
+                new MethodReadinessService(new MethodIntelligenceCatalog(),
+                        new MethodPreparationService(
+                                MethodIntelligenceTest.resources(0, 0))));
+
+        TrainingPlan prayer = selector.rankedCandidates(main, Skill.PRAYER,
+                80, StrategyMode.BALANCED, SessionIntent.ONE_HOUR,
+                false, false).stream()
+                .filter(plan -> plan.method().id.equals("prayer_f2p_bones")
+                        && plan.readiness.actionable())
+                .findFirst().orElseThrow(AssertionError::new);
+        assertEquals(4, prayer.readiness.batch);
+        Guidance guidance = prayer.readiness.guidance(81);
+        assertTrue(guidance.getAction().contains(
+                "Withdraw observed bank stock: 4 Bones"));
+        assertTrue(guidance.getAction().contains(
+                "Process at most 4 actions in this batch"));
+
+        List<ItemState> occupied = new ArrayList<>();
+        for (int i = 0; i < 25; i++)
+            occupied.add(new ItemState(30_000 + i, "Protected item " + i, 1));
+        GameData limited = GameData.builder(MethodIntelligenceTest.account(0))
+                .inventory(new ItemsState(occupied, true))
+                .equipment(new ItemsState(Collections.emptyList(), true))
+                .bank(new ItemsState(
+                        MethodIntelligenceTest.carried(526, "Bones", 10),
+                        System.currentTimeMillis()))
+                .build();
+        TrainingPlan limitedPrayer = selector.rankedCandidates(limited,
+                Skill.PRAYER, 80, StrategyMode.BALANCED,
+                SessionIntent.ONE_HOUR, false, false).stream()
+                .filter(plan -> plan.method().id.equals("prayer_f2p_bones")
+                        && plan.readiness.actionable())
+                .findFirst().orElseThrow(AssertionError::new);
+        assertEquals(3, limitedPrayer.readiness.batch);
+        assertTrue(limitedPrayer.readiness.guidance(81).getAction().contains(
+                "Withdraw observed bank stock: 3 Bones"));
     }
 
     private CuratedTrainingMethod method(Skill skill, String id)

@@ -9,7 +9,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class QuestItemAcquisitionGuidanceTest
+public class QuestItemAcquisitionGuidanceTest extends CatalogHostTest
 {
     private final ItemRequirementEvaluator evaluator = new ItemRequirementEvaluator();
 
@@ -54,7 +54,7 @@ public class QuestItemAcquisitionGuidanceTest
     @Test
     public void verifiedMissingAlternativeChoosesOneConcreteBranch()
     {
-        ItemRule requirement = ItemRule.anyOf(
+        ItemRule requirement = TestFixtures.anyOf(
                 ItemRule.item("Death rune", 5,
                         ItemRequirementScope.OWNED_OR_RETRIEVABLE),
                 ItemRule.item("Chaos rune", 10,
@@ -114,11 +114,48 @@ public class QuestItemAcquisitionGuidanceTest
         assertFalse(result.getGuidance().getAction().contains("members"));
     }
 
+    @Test
+    public void questPreparationUsesTypedWildernessPreference()
+    {
+        ResourceSourceCatalog sources = new WildernessProbeCatalog();
+        QuestRequirementResolver resolver = new QuestRequirementResolver(
+                sources, new ResourceDependencyResolver(
+                sources, new ResourceDependencyCatalog()));
+        ItemRule requirement = ItemRule.item("Wilderness test item", 1,
+                ItemRequirementScope.OWNED_OR_RETRIEVABLE);
+        QuestDefinition quest = new QuestDefinition("Wilderness test quest",
+                false, Collections.emptyList(), Collections.emptyList(),
+                Collections.<Skill, Integer>emptyMap(), Collections.emptyList(),
+                requirement, 0, 0, Collections.emptyList(), "Test location",
+                Collections.emptyList(), Collections.<Skill, Integer>emptyMap(),
+                Collections.emptyList());
+        GameData data = GameData.builder(account(1))
+                .inventory(new ItemsState(Collections.emptyList()))
+                .equipment(new ItemsState(Collections.emptyList()))
+                .bank(new ItemsState(Collections.emptyList(), 1L)).build();
+
+        QuestResolution safe = resolver.resolve(quest, context(data, false));
+        QuestResolution enabled = resolver.resolve(
+                quest, context(data, false, true));
+
+        assertFalse(safe.getGuidance().getAction().contains(
+                "Reviewed Wilderness probe route"));
+        assertTrue(enabled.getGuidance().getAction().contains(
+                "Reviewed Wilderness probe route"));
+    }
+
     private static StrategyContext context(GameData data,
             boolean useGroupStorage)
     {
+        return context(data, useGroupStorage, false);
+    }
+
+    private static StrategyContext context(GameData data,
+            boolean useGroupStorage, boolean allowWilderness)
+    {
         return new StrategyContext(data, null, null, null, null,
-                useGroupStorage, false, new PreferenceProfile());
+                useGroupStorage, false, allowWilderness,
+                new PreferenceProfile());
     }
 
     private static AccountSnapshot account(int type)
@@ -142,5 +179,19 @@ public class QuestItemAcquisitionGuidanceTest
     private static ItemState item(String name, int quantity)
     {
         return new ItemState(-1, name, quantity);
+    }
+
+    private static final class WildernessProbeCatalog extends ResourceSourceCatalog
+    {
+        @Override
+        public java.util.List<String> suggestions(String itemName,
+                AccountMode mode, Membership membership,
+                boolean allowWilderness)
+        {
+            return allowWilderness
+                    ? Collections.singletonList(
+                            "Reviewed Wilderness probe route")
+                    : Collections.emptyList();
+        }
     }
 }

@@ -12,12 +12,12 @@ import static org.junit.Assert.assertFalse;
 /**
  * Guards the distinction between milestone variety and explicit snoozing.
  */
-public class RecommendationEngineMilestoneTest
+public class RecommendationEngineMilestoneTest extends CatalogHostTest
 {
     @Test
     public void completedSkillRemainsEligibleDespiteLargeSoftPenalty()
     {
-        TrainingMethodSelector selector = new TrainingMethodSelector(new TrainingMethodDatabase(), null, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
+        TrainingMethodSelector selector = TestFixtures.trainingMethodSelector(new TrainingMethodDatabase(), null, new TrainingMethodPolicy(), new MethodStrategyKnowledgeCatalog(), new UimInventoryResolutionService());
         RecommendationEngine engine = TestFixtures.recommendationEngine(selector);
         PreferenceProfile profile = new PreferenceProfile();
 
