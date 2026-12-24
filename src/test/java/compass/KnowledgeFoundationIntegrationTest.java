@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class KnowledgeFoundationIntegrationTest
+public class KnowledgeFoundationIntegrationTest extends CatalogHostTest
 {
     @Test
     public void reviewedWikiLevelBoundaryChangesThePlayerFacingSmithingRecommendation()

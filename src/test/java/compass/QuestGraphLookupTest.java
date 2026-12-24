@@ -5,7 +5,7 @@ import net.runelite.api.Quest;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class QuestGraphLookupTest
+public class QuestGraphLookupTest extends CatalogHostTest
 {
     @Test
     public void normalizationRetainsPunctuationWhitespaceAndUnicodeRules()

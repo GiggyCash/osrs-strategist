@@ -33,20 +33,20 @@ lexically exact comment remover.
 `audit-source-size.py` now reports both boundaries without conflating them. The
 owner-designated isolated tokenizer is
 `~/.local/share/gielinor-audit-venv/bin/python scripts/audit-source-size.py`.
-On the current 2026-12-20 worktree:
+On the current 2026-12-24 integration worktree:
 
-- internal readability-preserving measure: 71 files, 1,040,380 characters,
-  260,095 `ceil(characters / 4)` estimated tokens, comments and whitespace
+- internal readability-preserving measure: 71 files, 1,040,689 characters,
+  260,173 `ceil(characters / 4)` estimated tokens, comments and whitespace
   included;
-- reproduced third-party input: 967,081 regex-comment-stripped characters,
-  268,631 per-file `char / 3.6` estimated tokens;
-- exact `o200k_base` count: **199,242 tokens**. This exact tokenizer result is
+- reproduced third-party input: 967,536 regex-comment-stripped characters,
+  268,759 per-file `char / 3.6` estimated tokens;
+- exact `o200k_base` count: **199,353 tokens**. This exact tokenizer result is
   the owner's primary engineering measurement; the character estimates are
   secondary diagnostics.
 
 The owner has set an internal ceiling of 200,000 exact tokens and a preferred
-target of 180,000. The current input is therefore 758 below the ceiling and
-19,242 above the preferred target; it is 8,950 below the owner's 208,192 baseline
+target of 180,000. The current input is therefore 647 below the ceiling and
+19,353 above the preferred target; it is 8,839 below the owner's 208,192 baseline
 from 2026-11-26. These are internal engineering requirements, not verified
 official RuneLite limits or proof of rejection. Continue size-neutral or
 reducing work, remove only demonstrated duplication, and obtain an authoritative

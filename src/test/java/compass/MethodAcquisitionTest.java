@@ -7,7 +7,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class MethodAcquisitionTest
+public class MethodAcquisitionTest extends CatalogHostTest
 {
     private final MethodPreparationService preparation = new MethodPreparationService(
             new AccountResourcePlanner(null, new ResourceSourceCatalog()));

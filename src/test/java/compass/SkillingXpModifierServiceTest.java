@@ -11,7 +11,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
-public class SkillingXpModifierServiceTest
+public class SkillingXpModifierServiceTest extends CatalogHostTest
 {
     @Test
     public void onlyCompleteObservedSkillingOutfitsApplyTheFullSetBonus()

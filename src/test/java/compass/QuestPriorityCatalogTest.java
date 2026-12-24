@@ -7,7 +7,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 
-public class QuestPriorityCatalogTest
+public class QuestPriorityCatalogTest extends CatalogHostTest
 {
     @Test
     public void normalizesNamesAndExposesAnImmutableReviewedSnapshot()

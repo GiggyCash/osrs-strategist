@@ -6,7 +6,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class SmithingMethodIntelligenceTest
+public class SmithingMethodIntelligenceTest extends CatalogHostTest
 {
     private final MethodIntelligenceCatalog catalog = new MethodIntelligenceCatalog();
     private final TrainingMethod method = new TrainingMethodCatalog().curatedFor(Skill.SMITHING).stream()

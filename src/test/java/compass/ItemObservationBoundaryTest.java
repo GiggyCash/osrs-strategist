@@ -4,7 +4,7 @@ import java.util.*;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class ItemObservationBoundaryTest
+public class ItemObservationBoundaryTest extends CatalogHostTest
 {
     @Test
     public void nonNullUnknownContainersCannotProveOwnership()

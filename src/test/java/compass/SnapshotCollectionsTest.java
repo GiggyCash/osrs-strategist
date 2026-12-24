@@ -13,7 +13,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-public class SnapshotCollectionsTest
+public class SnapshotCollectionsTest extends CatalogHostTest
 {
     @Test
     public void diarySnapshotDefensivelyCopiesNestedMaps()

@@ -5,7 +5,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.*;
 
-public class MethodProfileTest
+public class MethodProfileTest extends CatalogHostTest
 {
     @Test
     public void blankActionTermsCannotMatchEveryAction()

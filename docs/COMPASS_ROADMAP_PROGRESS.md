@@ -7,9 +7,28 @@
 
 - Current phase: P0 semantic integrity is green for current RuneLite 1.13.10; all 221 RuneLite quest identities reconcile with reviewed structured data, and local non-release correctness work continues independently of publication gates
 - Current task: P7.5 — recurring-pressure skilling-view duplication and scan-cost audit
-- Verified local facts (2026-12-21): branch `codex/cooking-intelligence` at local `30d78cd`; the authoritative dirty Foundation/Moons worktree is preserved with nothing staged; `quest-knowledge.json` parses as 221 unique quests; current RuneLite 1.13.10 production and all 233 test sources compile as Java 11, the fresh recurring-pressure/provider/injection/account-mode/lifecycle boundary passes 68/68, the complete 217-class corpus passes 1,251/1,251, and Python passes 28/28. The owner tokenizer measures 199,226 exact `o200k_base` tokens, 774 below the internal ceiling.
+- Verified integration facts (2026-12-24): branch `cursor/integrate-compass-histories-b4d5` reconciles `remote-development` `fa439159`, `december-local` `12c009a1`, and the three Plugin Hub compatibility commits through `c27fa780`. `quest-knowledge.json` parses as 221 unique quests. Fresh Java 11 compilation against RuneLite 1.13.10 compiled 71 production and 234 test sources. The complete 217-class corpus passed 1,254/1,254 with zero failures, errors, or skips. Python passed 28/28. Knowledge validate/check passed for 6 Smithing, 12 Fletching, and 9 Cooking recipes. Freshness passed 16 families. Content census reported 221 quests, 0 raw-only, 0 unsupported expressions, 0 parse failures, and 0 missing source fields. The owner tokenizer measures 199,353 exact `o200k_base` tokens, 647 below the internal ceiling.
 - Current blocker: Publication repair, official installed settings/sidebar verification, and the logged-in performance reference scene remain owner/approval-gated. They do not block independent local size, correctness, test, or UX work.
 - Release readiness: NOT VERIFIED
+- P7.5 status: UNIMPLEMENTED. `UimRecurringPressureService.skillingMethods` still concatenates `curatedFor` and `f2pFor` for every skill, then filters UIM-eligible verified methods. Catalog JSON currently shows 180 curated IDs and 30 F2P IDs with three overlapping identities (`firemaking_f2p_logs`, `prayer_f2p_bones`, `runecraft_f2p_body`); after the current UIM-eligibility filter, `prayer_f2p_bones` remains duplicated in that concatenated source. The existing `skillingViewPrecomputesStaticUimEligibility` test pins filter behavior, not uniqueness or scan cost. Execute P7.5 next: prove whether any method is scanned twice, and retain only a behavior-identical measured reduction under 200,000 tokens.
+
+## Integrated milestone reconciliation — 2026-12-24
+
+This table classifies master-roadmap phases against the integrated source. It is not a release claim.
+
+| Phase | Classification | Integrated evidence |
+|---|---|---|
+| P0 Baseline and integrity | PARTIALLY IMPLEMENTED; live validation still required | Three histories reconciled; 221/221 quest identities; fresh tests recorded. Official Plugin Hub install and current runtime reference scene remain owner-gated. |
+| P1 Runtime / privacy | PARTIALLY IMPLEMENTED; live validation still required | Automated lifecycle, injection, client-Gson catalog loading, and Plugin Hub compliance tests pass. Logged-in smoke remains owner-gated. |
+| P2 Knowledge / data | PARTIALLY IMPLEMENTED | Reviewed Smithing/Fletching/Cooking projections and explicit exclusions pass. Broader entity coverage remains incomplete. |
+| P3 Prerequisite engine | PARTIALLY IMPLEMENTED | Quest preparation modeling from November and December safety matrices are present. Broader golden scenarios remain. |
+| P4 Methods / economics | PARTIALLY IMPLEMENTED | Reviewed recipe, ownership, UIM/GIM storage, and mixed-economics honesty tests pass. Exhaustive recipe/economics coverage remains. |
+| P5 Goal intelligence | PARTIALLY IMPLEMENTED | Moons access vs grind-ready automation is present. Other goals and live-game evidence remain. |
+| P6 UX / trust | PARTIALLY IMPLEMENTED; live validation still required | Automated presentation and overlay ownership tests pass. Real-client visual review remains. |
+| P7 Performance | PARTIALLY IMPLEMENTED; P7.5 unimplemented | Coalescing, cache bounds, and catalog ownership work is present. P7.5 scan-cost audit has not been executed. Live JFR scene remains owner-gated. |
+| P8 Regression / ranking | PARTIALLY IMPLEMENTED; live validation still required | Fresh 1,254/1,254 Java and 28/28 Python gates pass. Blinded live comparisons remain. |
+| P9 Real RuneLite beta | BLOCKED / OWNER-GATED | Requires real-client manual signoff. |
+| P10 Release / maintenance | BLOCKED / OWNER-GATED | Requires review, changelog, and explicit publication authorization. Plugin Hub was not updated. |
 
 ## Phase scorecard (not a percentage)
 
@@ -28,6 +47,16 @@
 | P10 Release / maintenance | OWNER-GATED | Review, changelog, authorization |
 
 ## Most recent development checkpoint
+
+**UTC time:** 2026-12-24T20:35:00Z
+**Phase / task:** Integration — reconcile `remote-development`, `december-local`, and Plugin Hub compatibility
+**What changed:** Created `cursor/integrate-compass-histories-b4d5` from `remote-development` `fa439159` and merged `december-local` `12c009a1`. Conflicted files kept the later December checkpoint after verifying that all 216 November quest identities and preparation routes are present, Defender of Varrock retains the typed barronite-or-pickaxe expression, and December adds the five later RuneLite quests. Plugin Hub PvM-addition tolerance, long-price fail-closed quotes, and current clue PluginManager lookup were already present. The remaining Plugin Hub startup fix now loads bundled catalogs through RuneLite's injected host Gson and fails closed when the host injector is absent. Tests and the census main obtain that host dependency through `CatalogHostTest`. No safety, membership, account-mode, UIM, or restricted-build rule was weakened.
+**Files touched:** Merge of December docs/catalogs/tests; `src/main/java/compass/BundledCatalogLoader.java`; `src/test/java/compass/CatalogHostTest.java`; `src/test/java/compass/BundledCatalogLoaderTest.java`; catalog-loading test classes; `src/test/java/compass/ContentCensusReporter.java`; this ledger; `docs/SOURCE_SIZE_INTERVENTION.md`.
+**Validation:** Java 11 `./gradlew clean test` passed 1,254/1,254 across 217 classes with zero failures, errors, or skips. `./gradlew check jar contentCensus` passed and built `osrs-strategist-0.2.0.jar` at 1,239,385 bytes. Python passed 28/28. Knowledge validate/check passed for all three reviewed domains. Freshness passed 16 families. Strategy-source snapshot validated 53 sources. Content-change detector self-test passed 5 statuses. Working-tree `git diff --check` is clean. Private-file/credential scan found no untracked secrets.
+**Source-size / review:** Production is **199,353 exact `o200k_base` tokens**, 1,040,689 raw Java characters, 967,536 stripped characters, and 27,989 lines across 71 files. That is 647 below the internal 200,000 ceiling. The +108 token growth versus `december-local` is the host-Gson loader.
+**Game fact sources:** N/A for the Gson loader. Quest and catalog facts remain those already reviewed on the December checkpoint.
+**Risk / blocked / owner action:** Automated gates do not replace logged-in RuneLite QA, official Plugin Hub install verification, or a current enabled-versus-disabled performance scene. Release readiness remains NOT VERIFIED. No Plugin Hub publication occurred.
+**Next single task:** P7.5 — census the injected training catalog's curated-plus-F2P projection used by `UimRecurringPressureService`: record total and unique method identities, prove whether any method is scanned twice, and inspect whether immutable filtering/indexing can reduce recurring UIM refresh work without changing level/build/membership gates or catalog ownership.
 
 **UTC time:** 2026-12-21T04:38:30Z  
 **Phase / task:** P7.4 — UIM recurring-pressure eager-construction and catalog-ownership audit  

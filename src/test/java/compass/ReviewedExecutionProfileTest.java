@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class ReviewedExecutionProfileTest
+public class ReviewedExecutionProfileTest extends CatalogHostTest
 {
     private final MethodExecutionProfileCatalog profiles = new MethodExecutionProfileCatalog();
     private final UniversalActionRecipeResolver resolver = new UniversalActionRecipeResolver();

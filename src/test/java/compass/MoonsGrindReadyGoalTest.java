@@ -15,7 +15,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class MoonsGrindReadyGoalTest
+public class MoonsGrindReadyGoalTest extends CatalogHostTest
 {
     private static final String ACTIVITY = "pvm:lunar_chests";
     private final PvmCandidateProvider provider = new PvmCandidateProvider();

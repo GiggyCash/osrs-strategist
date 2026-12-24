@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class ProgressionFoundationTest
+public class ProgressionFoundationTest extends CatalogHostTest
 {
     @Test
     public void f2pIronGetsAnAvailableStepAndAReviewedBlockedNextUnlock()

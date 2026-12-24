@@ -17,7 +17,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /** End-to-end ownership boundaries for one shared reviewed recipe contract. */
-public class ReviewedRecipeAccountSafetyMatrixTest
+public class ReviewedRecipeAccountSafetyMatrixTest extends CatalogHostTest
 {
     private static final int RAW_SALMON = 331;
     private static final String BANK_METHOD = "cooking_f2p_fish";

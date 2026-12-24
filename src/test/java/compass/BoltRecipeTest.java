@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class BoltRecipeTest
+public class BoltRecipeTest extends CatalogHostTest
 {
     private final UniversalActionRecipeResolver resolver = new UniversalActionRecipeResolver();
 

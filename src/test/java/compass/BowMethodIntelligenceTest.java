@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class BowMethodIntelligenceTest
+public class BowMethodIntelligenceTest extends CatalogHostTest
 {
     private final MethodIntelligenceCatalog catalog = new MethodIntelligenceCatalog();
     private final TrainingMethod method = new TrainingMethodCatalog().curatedFor(Skill.FLETCHING).stream()

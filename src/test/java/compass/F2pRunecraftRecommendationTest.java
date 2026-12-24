@@ -14,7 +14,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-public class F2pRunecraftRecommendationTest
+public class F2pRunecraftRecommendationTest extends CatalogHostTest
 {
     @Test
     public void levelOneF2pRunecraftGetsConcreteAirRuneMethod()

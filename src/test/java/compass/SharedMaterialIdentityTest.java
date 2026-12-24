@@ -4,7 +4,7 @@ import java.util.*;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class SharedMaterialIdentityTest
+public class SharedMaterialIdentityTest extends CatalogHostTest
 {
     private final AccountResourcePlanner planner = new AccountResourcePlanner(null, new ResourceSourceCatalog());
     private final List<MethodInput> needs = Collections.singletonList(new MethodInput("Uncut sapphire", 1623, 10));

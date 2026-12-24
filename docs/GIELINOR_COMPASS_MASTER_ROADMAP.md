@@ -5,6 +5,8 @@
 **Applies to:** the existing Gielinor Compass RuneLite plugin, development branch `codex/cooking-intelligence`, and its existing Codex Goal.  
 **North star:** *Your account. Your next move.* The most trustworthy, actionable, personalized progression planner available to an OSRS player inside RuneLite.
 
+**Integration note (2026-12-24):** `cursor/integrate-compass-histories-b4d5` reconciles `remote-development`, `december-local`, and the Plugin Hub compatibility fixes. Phase boxes below remain the original plan. Current evidence and classifications live in `docs/COMPASS_ROADMAP_PROGRESS.md`. Release readiness is **NOT VERIFIED**. The next unimplemented performance task is **P7.5**.
+
 > **Important:** This is a forward-looking plan, **not** a statement that the application or any milestone is already complete. "100%" means all explicitly scoped release gates pass with recorded evidence and human sign-off. It is not a promise of universal perfection, complete knowledge of future game updates, or superiority over competitors without comparison tests. The local worktree, untracked files, account data, and unverified work must be preserved.
 
 ## 0. Autonomous mission — read on every new supervisor-initiated Codex turn

@@ -7,7 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 
-public class SlayerMasterCatalogTest
+public class SlayerMasterCatalogTest extends CatalogHostTest
 {
     @Test
     public void preservesSourceOrderNormalizedIdsAliasesAndImmutability()

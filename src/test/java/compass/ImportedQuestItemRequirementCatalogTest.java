@@ -8,7 +8,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-public class ImportedQuestItemRequirementCatalogTest
+public class ImportedQuestItemRequirementCatalogTest extends CatalogHostTest
 {
     @Test
     public void freezesImportedExpressionsAndNormalizesQuestNames()

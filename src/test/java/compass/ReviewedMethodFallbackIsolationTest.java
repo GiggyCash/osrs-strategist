@@ -11,7 +11,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /** Pins the reviewed-contract boundary before obsolete legacy branches are removed. */
-public class ReviewedMethodFallbackIsolationTest
+public class ReviewedMethodFallbackIsolationTest extends CatalogHostTest
 {
     private final MethodIntelligenceCatalog intelligence =
             new MethodIntelligenceCatalog();

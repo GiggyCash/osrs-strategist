@@ -10,7 +10,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.*;
 
-public class AccountProfileStoreTest
+public class AccountProfileStoreTest extends CatalogHostTest
 {
     private final FakeProfileConfiguration config =
             new FakeProfileConfiguration();

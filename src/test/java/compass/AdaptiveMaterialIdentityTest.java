@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class AdaptiveMaterialIdentityTest
+public class AdaptiveMaterialIdentityTest extends CatalogHostTest
 {
     private final AdaptiveActionSelector selector =
             TestFixtures.adaptiveActionSelector();

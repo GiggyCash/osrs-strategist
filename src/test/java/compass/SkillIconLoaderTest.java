@@ -20,7 +20,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-public class SkillIconLoaderTest
+public class SkillIconLoaderTest extends CatalogHostTest
 {
     @Test
     public void callbackFromPriorRecommendationCannotOverwriteClearedIcon()

@@ -10,7 +10,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-public class SlayerTaskProfileCatalogTest
+public class SlayerTaskProfileCatalogTest extends CatalogHostTest
 {
     @Test
     public void everyReviewedAliasRoundTripsWithoutCollisions()

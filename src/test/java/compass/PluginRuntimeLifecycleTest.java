@@ -34,7 +34,7 @@ import static org.mockito.Mockito.*;
 import org.mockito.ArgumentCaptor;
 
 /** Exercises actual startup/shutdown and RuneLite's client-thread queue. */
-public class PluginRuntimeLifecycleTest
+public class PluginRuntimeLifecycleTest extends CatalogHostTest
 {
     private final OsrsStrategistPlugin plugin = new OsrsStrategistPlugin();
     private final AtomicBoolean onClientThread = new AtomicBoolean();

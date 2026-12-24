@@ -4,7 +4,7 @@ import java.util.*;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class ItemsStateQuantityTest
+public class ItemsStateQuantityTest extends CatalogHostTest
 {
     @Test
     public void repeatedRequestedIdsCannotReuseTheSameStack()

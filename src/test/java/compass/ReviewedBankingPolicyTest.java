@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class ReviewedBankingPolicyTest
+public class ReviewedBankingPolicyTest extends CatalogHostTest
 {
     private final TrainingMethodCatalog methods = new TrainingMethodCatalog();
     private final MethodStrategyKnowledgeCatalog strategy = new MethodStrategyKnowledgeCatalog();

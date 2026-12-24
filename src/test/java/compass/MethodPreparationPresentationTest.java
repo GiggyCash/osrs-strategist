@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class MethodPreparationPresentationTest
+public class MethodPreparationPresentationTest extends CatalogHostTest
 {
     @Test
     public void sidebarAdvancesFromSuppliesToMissingToolToProcessing()

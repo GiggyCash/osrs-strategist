@@ -8,7 +8,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-public class ContentAccessRulesTest
+public class ContentAccessRulesTest extends CatalogHostTest
 {
     @Test
     public void f2pAllowsCoreFreeSkillsAndBlocksMembersSkills()

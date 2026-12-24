@@ -17,7 +17,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-public class ProfileMemoryStoreTest
+public class ProfileMemoryStoreTest extends CatalogHostTest
 {
     @Test
     public void accessMemorySwitchesProfilesAndSuppressesDuplicateWrites()

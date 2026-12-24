@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class BowRecipeTest
+public class BowRecipeTest extends CatalogHostTest
 {
     private final UniversalActionRecipeResolver resolver = new UniversalActionRecipeResolver();
     private final MethodProfile profile = new MethodExecutionProfileCatalog().forMethod("fletching_bows");

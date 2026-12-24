@@ -5,7 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class FletchingMethodIntelligenceTest
+public class FletchingMethodIntelligenceTest extends CatalogHostTest
 {
     private final MethodIntelligenceCatalog catalog = new MethodIntelligenceCatalog();
     private final MethodReadinessService readiness = new MethodReadinessService(catalog,

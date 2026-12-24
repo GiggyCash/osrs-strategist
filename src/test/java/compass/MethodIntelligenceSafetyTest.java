@@ -6,7 +6,7 @@ import org.junit.Test;
 import static compass.MethodIntelligenceTest.*;
 import static org.junit.Assert.*;
 
-public class MethodIntelligenceSafetyTest
+public class MethodIntelligenceSafetyTest extends CatalogHostTest
 {
     @Test
     public void duplicateRequestsCannotSpendTheSameStockTwice()

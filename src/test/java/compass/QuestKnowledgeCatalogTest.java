@@ -8,7 +8,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 
-public class QuestKnowledgeCatalogTest
+public class QuestKnowledgeCatalogTest extends CatalogHostTest
 {
     @Test
     public void preservesSourceOrderNormalizedLookupAndImmutableExposure()

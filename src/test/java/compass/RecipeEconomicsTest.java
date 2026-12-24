@@ -8,7 +8,7 @@ import net.runelite.api.Skill;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-public class RecipeEconomicsTest
+public class RecipeEconomicsTest extends CatalogHostTest
 {
     private static final String SHORT = "shortbow_cutting", LONG = "longbow_cutting";
     private static final String YEW = "yew_longbow_cutting";

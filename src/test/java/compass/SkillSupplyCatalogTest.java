@@ -5,7 +5,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.*;
 
-public class SkillSupplyCatalogTest
+public class SkillSupplyCatalogTest extends CatalogHostTest
 {
     @Test
     public void farmingRequirementsPreserveQuantitiesAndLevelOrder()

@@ -6,7 +6,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-public class GoalRecommendationContextTest
+public class GoalRecommendationContextTest extends CatalogHostTest
 {
     @Test
     public void automaticIsDistinctFromTheMaxGoal()

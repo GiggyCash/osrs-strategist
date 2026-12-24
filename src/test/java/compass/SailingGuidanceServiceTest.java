@@ -14,7 +14,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-public class SailingGuidanceServiceTest
+public class SailingGuidanceServiceTest extends CatalogHostTest
 {
     private final SailingGuidanceService service = new SailingGuidanceService();
 

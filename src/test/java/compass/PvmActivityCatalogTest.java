@@ -12,7 +12,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
-public class PvmActivityCatalogTest
+public class PvmActivityCatalogTest extends CatalogHostTest
 {
     @Test
     public void runeLiteBossCatalogProvidesBroadCurrentCoverage()

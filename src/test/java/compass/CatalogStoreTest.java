@@ -5,7 +5,7 @@ import org.junit.Test;
 
 import static org.junit.Assert.*;
 
-public class CatalogStoreTest
+public class CatalogStoreTest extends CatalogHostTest
 {
     private static final String VALUES = "/catalog-tests/catalog-store-values.json";
 
