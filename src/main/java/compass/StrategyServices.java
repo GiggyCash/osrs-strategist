@@ -1361,6 +1361,7 @@ class RecommendationIntelligenceService
         var guidance = recommendation.guidance;
 
         score += readinessValue(recommendation, guidance);
+        score += heldSupplyValue(recommendation);
         score += goalValue(recommendation, context.goal());
         score += questRewardValue(recommendation, context);
         score += sessionValue(recommendation, context.intent());
@@ -1384,6 +1385,23 @@ class RecommendationIntelligenceService
         // verbose or easily verified candidate must not beat a better action
         // merely because it supplied more text fields.
         return 0.0;
+    }
+
+    /** Owned ready/retrieved supplies raise DO NEXT; buy routes stay comparable to unreviewed methods. */
+    private static double heldSupplyValue(Recommendation recommendation)
+    {
+        MethodReadiness readiness = recommendation.trainingPlan == null
+                ? null : recommendation.trainingPlan.readiness;
+        if (readiness == null || !readiness.actionable() || readiness.preparation == null) return 0;
+        if (readiness.preparation.state == MethodPreparation.State.READY) return 10;
+        boolean retrieved = false;
+        for (MethodPreparation.Step step : readiness.preparation.steps)
+        {
+            if (step.kind == MethodPreparation.Kind.BUY
+                    || step.kind == MethodPreparation.Kind.ACQUIRE) return 0;
+            retrieved |= step.kind == MethodPreparation.Kind.RETRIEVE;
+        }
+        return retrieved ? 4 : 0;
     }
 
     static double goalValue(Recommendation recommendation, GoalType selectedGoal)

@@ -34,7 +34,8 @@ final class MethodCapacity
         required.addAll(recipe.tools);
         for (MethodIntelligenceCatalog.Ingredient input : required)
             for (ItemState item : inventory.getItems())
-                if (item != null && item.itemId == input.itemId && !input.stackable && item.quantity > 1)
+                if (item != null && item.itemId == input.itemId && !item.isNoted()
+                    && !input.stackable && item.quantity > 1)
                     return new MethodCapacity(RequirementState.CHECK_NEEDED, RequirementState.CHECK_NEEDED,
                             RequirementState.CHECK_NEEDED, 0,
                             "Non-stackable inputs require an exact slot observation.");
@@ -59,7 +60,7 @@ final class MethodCapacity
         if (occupied > 28) return false;
         Map<Integer, Long> quantities = new HashMap<>();
         for (ItemState item : inventory.getItems())
-            if (item != null && item.quantity > 0)
+            if (item != null && item.quantity > 0 && !item.isNoted())
                 quantities.merge(item.itemId, (long) item.quantity, Long::sum);
         // Tools remain occupied throughout processing. Equipped use must be explicitly modeled.
         for (MethodIntelligenceCatalog.Ingredient tool : recipe.tools)

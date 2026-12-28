@@ -198,7 +198,7 @@ public class OsrsStrategistPanel extends PluginPanel
         var identityRow = new JPanel(new BorderLayout(7, 0));
         identityRow.setOpaque(false);
         identityRow.setAlignmentX(LEFT_ALIGNMENT);
-        identityRow.setMaximumSize(new Dimension(INNER_WIDTH, 34));
+        identityRow.setMaximumSize(new Dimension(INNER_WIDTH, Integer.MAX_VALUE));
 
         recommendationIcon.setHorizontalAlignment(SwingConstants.CENTER);
         recommendationIcon.setVerticalAlignment(SwingConstants.CENTER);
@@ -247,7 +247,7 @@ public class OsrsStrategistPanel extends PluginPanel
         var feedbackGrid = new JPanel(new GridLayout(2, 2, 6, 6));
         feedbackGrid.setOpaque(false);
         feedbackGrid.setAlignmentX(LEFT_ALIGNMENT);
-        feedbackGrid.setMaximumSize(new Dimension(INNER_WIDTH, 74));
+        feedbackGrid.setMaximumSize(new Dimension(INNER_WIDTH, Integer.MAX_VALUE));
         feedbackGrid.add(laterButton);
         feedbackGrid.add(notTodayButton);
         feedbackGrid.add(dislikeButton);
@@ -434,8 +434,7 @@ public class OsrsStrategistPanel extends PluginPanel
                 TEXT_WIDTH);
         alternativeTwo.setVisible(recommendations.size() > 2);
         alternativesCard.setVisible(recommendations.size() > 1);
-        revalidate();
-        repaint();
+        refreshPreservingScroll();
     }
 
     public void updateOpportunities(List<Opportunity> opportunities)
@@ -445,6 +444,7 @@ public class OsrsStrategistPanel extends PluginPanel
             setWrappedText(opportunityOne, "", TEXT_WIDTH);
             setWrappedText(opportunityTwo, "", TEXT_WIDTH);
             opportunitiesCard.setVisible(false);
+            refreshPreservingScroll();
             return;
         }
 
@@ -454,8 +454,31 @@ public class OsrsStrategistPanel extends PluginPanel
                 TEXT_WIDTH);
         opportunityTwo.setVisible(opportunities.size() > 1);
         opportunitiesCard.setVisible(true);
+        refreshPreservingScroll();
+    }
+
+    @Override
+    public void revalidate()
+    {
+        JScrollBar bar = scrollBar();
+        int value = bar == null ? -1 : bar.getValue();
+        super.revalidate();
+        if (bar != null && value >= 0)
+            bar.setValue(min(value, max(0, bar.getMaximum() - bar.getVisibleAmount())));
+    }
+
+    private void refreshPreservingScroll()
+    {
         revalidate();
         repaint();
+    }
+
+    private JScrollBar scrollBar()
+    {
+        for (Container parent = getParent(); parent != null; parent = parent.getParent())
+            if (parent instanceof JScrollPane)
+                return ((JScrollPane) parent).getVerticalScrollBar();
+        return null;
     }
 
     private void updateProgress(Recommendation recommendation)
@@ -687,7 +710,7 @@ public class OsrsStrategistPanel extends PluginPanel
      * asks for dimensions. This keeps complete words inside the sidebar rather
      * than relying on JLabel HTML width hints.
      */
-    private static void setWrappedText(JTextArea area, String text, int width)
+    static void setWrappedText(JTextArea area, String text, int width)
     {
         if (area == null) return;
         var value = text == null ? "" : text;

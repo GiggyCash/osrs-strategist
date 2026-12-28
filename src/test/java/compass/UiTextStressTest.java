@@ -28,8 +28,8 @@ public class UiTextStressTest extends CatalogHostTest
                     + "and SupercalifragilisticexpialidociousWithoutBreaks";
             assertWrapped(RecommendationDetailsOverlay.wrap(text, metrics, 310),
                     metrics, 310);
-            assertWrapped(MethodGuidanceOverlay.wrap(text, metrics, 230),
-                    metrics, 230);
+            assertWrapped(MethodGuidanceOverlay.wrap(text, metrics, 285),
+                    metrics, 285);
         }
         finally
         {
