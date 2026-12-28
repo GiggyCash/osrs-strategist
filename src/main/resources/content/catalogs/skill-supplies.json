@@ -1,0 +1,19 @@
+[
+  {"key":"rake","id":"resource:rake","label":"Rake","quantity":1,"itemIds":[5341],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"dibber","id":"resource:dibber","label":"Seed dibber","quantity":1,"itemIds":[5343],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"spade","id":"resource:spade","label":"Spade","quantity":1,"itemIds":[952],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"potato-seeds","id":"resource:potato_seeds","label":"Three potato seeds","quantity":3,"itemIds":[5318],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"watermelon-seeds","id":"resource:watermelon_seeds","label":"Three watermelon seeds","quantity":3,"itemIds":[5321],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"rune-essence","id":"resource:runecraft_essence","label":"Rune or pure essence","quantity":1,"itemIds":[1436,7936],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+
+  {"key":"herb-seeds","id":"resource:herb_seeds","label":"Usable herb seed","quantity":1,"minimumLevels":[9,14,19,26,32,38,44,50,56,62,67,73,79,85],"itemIds":[5291,5292,5293,5294,5295,5296,5297,5298,5299,5300,5301,5302,5303,5304],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+
+  {"key":"tree-saplings","id":"resource:tree_saplings","label":"Usable tree sapling","quantity":1,"minimumLevels":[15,30,45,60,75],"itemIds":[5370,5371,5372,5373,5374],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+
+  {"key":"runecraft_f2p_air","id":"resource:runecraft_air_entry","label":"Air talisman or air tiara","quantity":1,"itemIds":[1438,5527],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"runecraft_f2p_mind","id":"resource:runecraft_mind_entry","label":"Mind talisman or mind tiara","quantity":1,"itemIds":[1448,5529],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"runecraft_f2p_water","id":"resource:runecraft_water_entry","label":"Water talisman or water tiara","quantity":1,"itemIds":[1444,5531],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"runecraft_f2p_earth","id":"resource:runecraft_earth_entry","label":"Earth talisman or earth tiara","quantity":1,"itemIds":[1440,5535],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"runecraft_f2p_fire","id":"resource:runecraft_fire_entry","label":"Fire talisman or fire tiara","quantity":1,"itemIds":[1442,5537],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"},
+  {"key":"runecraft_f2p_body","id":"resource:runecraft_body_entry","label":"Body talisman or body tiara","quantity":1,"itemIds":[1446,5533],"provenance":"RuneLite gameval ItemID 1.13.8; verified 2026-11-27"}
+]

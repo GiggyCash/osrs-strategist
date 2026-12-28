@@ -1,0 +1,11 @@
+[
+  {
+    "key": "invalid-level-array",
+    "id": "resource:invalid",
+    "label": "Invalid",
+    "quantity": 1,
+    "minimumLevels": [1, 2],
+    "itemIds": [1],
+    "provenance": "test"
+  }
+]
