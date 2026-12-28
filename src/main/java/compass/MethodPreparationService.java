@@ -116,7 +116,13 @@ final class MethodPreparationService
 
     static int quantity(ItemsState items, int id)
     {
-        return items == null || !items.isObserved() ? 0 : items.quantityOf(id);
+        // Noted stacks occupy space but are not immediately usable processing inputs.
+        if (items == null || !items.isObserved()) return 0;
+        long total = 0;
+        for (ItemState item : items.getItems())
+            if (item != null && item.itemId == id && !item.isNoted() && item.quantity > 0)
+                total += item.quantity;
+        return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
     private static void add(List<MethodPreparation.Step> steps, MethodPreparation.Kind kind,

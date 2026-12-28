@@ -96,6 +96,7 @@ public final class ProgressViewPanel extends JPanel
         lastSessionCard.setVisible(false);
         content.add(lastSessionCard);
         add(content, BorderLayout.NORTH);
+        wrapProgressText();
     }
 
     public void setSnapshot(ProgressSessionSnapshot snapshot)
@@ -109,6 +110,7 @@ public final class ProgressViewPanel extends JPanel
             chart.setBuckets(null);
             milestones.setText("");
             milestoneCard.setVisible(false);
+            wrapProgressText();
             return;
         }
         sessionXp.setText(format(snapshot.getTotalXpGained()) + " XP");
@@ -124,6 +126,7 @@ public final class ProgressViewPanel extends JPanel
                                 + format(value.getXpGained())),
                         () -> leadingSkill.setText(get(1161)));
         updateMilestones(snapshot.milestones);
+        wrapProgressText();
     }
 
     public void setPlan(StrategicPlan plan)
@@ -131,6 +134,7 @@ public final class ProgressViewPanel extends JPanel
         if (plan == null)
         {
             planPath.setText(get(1160));
+            wrapProgressText();
             return;
         }
         var text = new StringBuilder();
@@ -144,6 +148,7 @@ public final class ProgressViewPanel extends JPanel
             text.append("\nStep ").append(plan.getCurrentIndex() + 1)
                     .append(" of ").append(steps);
         planPath.setText(text.toString());
+        wrapProgressText();
     }
 
     public void setHistory(ProgressHistory history)
@@ -154,6 +159,7 @@ public final class ProgressViewPanel extends JPanel
         {
             lastSession.setText("");
             lastSessionCard.setVisible(false);
+            wrapProgressText();
             return;
         }
         var summary = sessions.get(sessions.size() - 1);
@@ -180,6 +186,7 @@ public final class ProgressViewPanel extends JPanel
         }
         lastSession.setText(text.toString());
         lastSessionCard.setVisible(true);
+        wrapProgressText();
     }
 
 
@@ -238,6 +245,7 @@ public final class ProgressViewPanel extends JPanel
         panel.setBorder(StrategistTheme.cardBorder());
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setAlignmentX(LEFT_ALIGNMENT);
+        panel.setMaximumSize(new Dimension(197, Integer.MAX_VALUE));
         return panel;
     }
 
@@ -262,6 +270,12 @@ public final class ProgressViewPanel extends JPanel
         area.setFocusable(false);
         area.setAlignmentX(LEFT_ALIGNMENT);
         return area;
+    }
+
+    private void wrapProgressText()
+    {
+        for (JTextArea area : new JTextArea[] {target, leadingSkill, planPath, milestones, lastSession})
+            OsrsStrategistPanel.setWrappedText(area, area.getText(), 175);
     }
 
     private static String format(long value)
